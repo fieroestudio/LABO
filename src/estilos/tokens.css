@@ -1,0 +1,84 @@
+/* LABO — tokens del sistema visual "fichas gruesas"
+   Fuente: claude/sistema-visual.md y claude/decisiones-sistema-y-app.md (secciones 3, 4 y 15).
+   Si hay contradicción, manda el documento de decisiones. */
+
+:root {
+  /* Color: relleno / canto */
+  --kraft: #EFE6D4;       --kraft-canto: #CDBFA3;
+  --papel: #FFFBF2;       --papel-canto: #D9CDB6;
+  --carbon: #2A2320;      --carbon-canto: #6B5A4E; /* único canto más claro que su cara */
+  --calendula: #F5B82E;   --calendula-canto: #C48A12;
+  --cobalto: #2F5BD3;     --cobalto-canto: #1E3E9C;
+  --tomate: #E8553D;      --tomate-canto: #B03A25;
+  --hoja: #3E9A5C;        --hoja-canto: #276F40;
+  --chicle: #F39BB8;      --chicle-canto: #CF6F8F;
+  --ciruela: #8E5BC9;     --ciruela-canto: #6A3FA0;   /* reserva: editor */
+  --mandarina: #F2833A;   --mandarina-canto: #C2601F; /* reserva: editor */
+  --cielo: #6EC1EA;       --cielo-canto: #3F95C2;     /* reserva: editor */
+
+  /* Áreas */
+  --area-crear: var(--calendula);
+  --area-numeros: var(--cobalto);
+  --area-letras: var(--tomate);
+  --area-musica: var(--hoja);
+
+  /* Tipografía */
+  --font: "Bricolage Grotesque", system-ui, sans-serif;
+  --fs-palabra: 48px;  --lh-palabra: 56px;
+  --fs-titulo: 32px;   --lh-titulo: 40px;
+  --fs-boton: 24px;    --lh-boton: 32px;
+  --fs-etiqueta: 20px; --lh-etiqueta: 24px;
+  --fs-mayores: 16px;  --lh-mayores: 24px;
+
+  /* Espaciado (base 8) */
+  --s-half: 4px;
+  --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s6: 48px;
+
+  /* Retícula */
+  --cols: 4;
+  --margen: 24px;
+  --calle: 16px;
+  --ancho-max: 960px; /* escritorio: pendiente de confirmar (800–960) */
+
+  /* Tamaños táctiles */
+  --tactil-min: 72px;
+  --boton-s: 72px; --boton-m: 88px; --boton-l: 96px;
+  --tecla-w: 50px; --tecla-h: 64px;
+
+  /* Ficha */
+  --canto: 8px;
+  --canto-s: 4px;          /* caras de menos de 56 px */
+  --cordon: 10px;
+  --trazo-dibujo-min: 6px;
+  --encajada-reborde: 2px;
+  --inactiva-mezcla: 55%;
+  --ayuda-aro: 6px;      --ayuda-sep: 4px;
+  --seleccion-trazo: 4px; --seleccion-sep: 6px;
+  --arrastre-offset: 40px; /* solo con dedo o lápiz */
+
+  /* Movimiento (solo transform) */
+  --t-bajar: 70ms;
+  --t-subir: 120ms;
+  --t-arrastre-offset: 100ms;
+  --t-encajar: 150ms;  --t-encajar-bajar: 60ms;
+  --t-rebote: 80ms;    --rebote: 8px;
+  --t-volver: 250ms;
+  --ease-out: cubic-bezier(.2, .8, .3, 1);
+  --ease-in-out: cubic-bezier(.45, 0, .55, 1);
+}
+
+@media (max-width: 367px) {
+  :root { --margen: 16px; }
+}
+
+@media (min-width: 768px) {
+  :root { --cols: 8; --margen: 40px; --calle: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-bajar: 0ms; --t-subir: 0ms; --t-arrastre-offset: 0ms;
+    --t-encajar: 0ms; --t-encajar-bajar: 0ms; --t-rebote: 0ms;
+    --t-volver: 120ms; /* el regreso se mantiene para entender qué ha pasado */
+  }
+}

@@ -1,0 +1,87 @@
+# LABO — instrucciones para Claude Code
+
+LABO (nombre provisional) es una web app instalable (PWA) de juegos educativos para niños de unos 6 años (1º de primaria). Uso privado, no es una app pública. Todo en español.
+
+Este archivo resume las reglas que no se pueden romper. La fuente de verdad son los documentos de diseño, fuera del repositorio:
+- `../00_brief/decisiones-sistema-y-app.md`: todas las decisiones de producto, sistema y juegos. **Si algo de aquí lo contradice, manda ese documento.**
+- `../01_diseno/sistema-visual.md`: referencia práctica de color, tipografía, retícula y piezas.
+- `../01_diseno/recortes/prototipo-hoja-recortes-01.html`: prototipo aprobado del generador de recortes.
+
+Ojo: este repositorio irá a GitHub Pages y en la versión gratuita será público. Aquí va solo el código de la app. Nunca: datos personales, nombres de niños, contraseñas, PIN, correos, claves ni los documentos de diseño. Los commits se firman con el correo privado de GitHub (`…@users.noreply.github.com`), no con el correo real.
+
+## Técnica (decidido)
+- PWA que funciona sin conexión (service worker + manifest). Prioridad Android; compatible con iPhone/iPad y con navegador de escritorio.
+- Móvil en vertical como base. Ninguna pantalla se rompe al girar el móvil.
+- Ratón y táctil con el mismo código: eventos de puntero (`pointerdown/move/up/cancel`). Nada depende del hover. "Mantener pulsado" funciona igual con ratón.
+- Pantallas anchas: composición de tablet centrada, ancho máximo ~800–960 px, kraft a los lados.
+- Datos solo en el dispositivo: sin cuentas, sin servidor, sin analítica. Perfiles desde el primer día.
+- Coste cero: ningún servicio de pago.
+- Audio: sonidos de interfaz e instrumentos como archivos incluidos; voz solo con la del dispositivo (Web Speech API, es-ES) y solo cuando el niño la pide. El audio se desbloquea con el toque en JUGAR de la pantalla de arranque.
+- Rendimiento: color plano y cantos sólidos. Sin filtros, desenfoques ni texturas. Animar solo con `transform`, nunca trazados.
+- Alojamiento: GitHub Pages.
+
+## Base técnica (decidido el 04/12/2026)
+- **JavaScript sin framework**, módulos ES nativos.
+- **Sin herramienta de build:** GitHub Pages sirve `04_codigo` tal cual. Nada de Vite ni empaquetadores. Si algún día hace falta, se añade sin reescribir el código.
+- **Cero dependencias:** `package.json` solo tiene comandos. No se instala ningún paquete sin permiso del autor.
+- **Guardado: IndexedDB** detrás de `src/datos/almacen.js` (get/put/delete/list). El resto de la app no toca IndexedDB directamente. Los tests usan `src/datos/memoria.js`, con la misma interfaz. Pedir `navigator.storage.persist()`. El esquema guarda `versionEsquema` para migrar.
+- **Tests: `node --test`** con `node:assert`. En `pruebas/`, con la misma forma que `src/`. Lo táctil y visual se prueba a mano en Android.
+- Tests de foto fija del generador: SVG de piezas de referencia guardados; si cambian, el test falla (protege los monstruos guardados).
+- Pruebas en Android sobre GitHub Pages (https): por wifi con http el service worker no funciona.
+- Fuente Bricolage Grotesque alojada en `recursos/fuentes/` (licencia OFL), nunca desde Google Fonts.
+- Rutas siempre relativas: la web vive en una subcarpeta de github.io.
+
+## Comandos
+- `npm test`: tests automáticos.
+- `npm run servir`: servidor local (`scripts/servir.js`, Node sin dependencias).
+- `npm run recortes`: exporta los SVG fijos a `recursos/recortes/`.
+- `npm run version`: actualiza la lista de archivos y la versión de la caché del service worker. Ejecutarlo antes de cada commit: `npm test` falla si `sw.js` no está al día.
+
+## Estructura
+```
+index.html, manifest.webmanifest, sw.js (en la raíz), package.json
+recursos/   iconos/ fuentes/ sonidos/ recortes/ (SVG exportados, no se editan)
+src/        main.js, navegacion.js
+  estilos/    tokens.css, base.css
+  recortes/   generador (no importa nada del resto)
+  datos/      almacen, memoria, perfiles, nevera y papelera
+  audio/      sonidos y voz
+  interfaz/   piezas reutilizables: ficha, arrastre y encaje, bandeja, herramientas, mano fantasma, tira de tanda
+  pantallas/  arranque, primera vez, casa, área, nevera, tirar, rincón de mayores
+  juegos/<juego>/  pantalla.js + logica.js (sin DOM, con test) + niveles o datos
+pruebas/    tests automáticos
+scripts/    servir.js, exportar-recortes.js, version.js
+```
+Reglas:
+1. `recortes/` no importa nada del resto; funciona igual en Node y en el navegador.
+2. `interfaz/` usa `recortes/`; `pantallas/` y `juegos/` usan `interfaz/`, `datos/` y `audio/`.
+3. Un juego nunca importa de otro juego. Lo compartido sube a `interfaz/`.
+4. Todo `logica.js` es puro (sin DOM ni guardado) y tiene test.
+5. Nombres de archivo en español, minúsculas, sin tildes, eñes ni espacios.
+
+Decidido: copia de seguridad (exportar e importar en un archivo) desde el rincón de mayores; el formato de guardado tiene que permitirlo.
+
+## Generador de recortes (sección 15 del documento de decisiones)
+- Única fuente de todas las piezas gráficas. Módulo ES sin dependencias en `src/recortes/recortes.js`, el mismo en Node y en el navegador.
+- Interfaz: `cut(forma, ancho, alto, { id, giro })`, `ficha({...})`, `pegatina({...})`, `cordon(d, color)`.
+- Determinista: semilla = FNV-1a de `id|talla|nº de contorno` → mulberry32. **Sin semilla global**: la del prototipo es solo un control de la hoja de pruebas.
+- Lo que no cambia se exporta a SVG con `npm run recortes`; esos SVG nunca se editan a mano. Lo que tiene estados o lo crea el niño se genera en tiempo real, con caché por (id, forma, medida, giro, versión).
+- Lo guardado (un monstruo) guarda ids, parámetros y la versión del generador, nunca el SVG.
+
+## Sistema visual (resumen; detalle en sistema-visual.md y `src/estilos/tokens.css`)
+- Fichas de cartón con borde a tijera, todas las esquinas vivas, ningún ángulo de menos de ~35°. Canto de 8 px (4 en fichas de 48).
+- Estados: reposo, pulsada (baja 4), arrastrada (+40 px sobre el dedo, solo con dedo o lápiz), encajada (a ras con reborde de 2 px), inactiva.
+- El color identifica el área: Crear caléndula, Números y lógica cobalto, Letras tomate, Música hoja. El tomate nunca significa error.
+- Bricolage Grotesque. Solo mayúsculas para los niños.
+- Retícula de 8 px. Zonas táctiles de 72 px mínimo (teclas del teclado de letras: 50 × 64). "Volver" siempre arriba a la izquierda.
+- Sin trazo fino en la interfaz. Excepción: lo que dibuja el niño dentro de un lienzo de juego (mínimo ~6 px).
+
+## Reglas de juego y anti-enganche (secciones 3 y 10)
+- Fallo: la ficha rebota y vuelve sola, sin rojo, sin cruz y sin sonido feo. Ayuda tras unos segundos atascado; nunca se resuelve sola.
+- Todo se entiende sin sonido (excepto el área de Música, con aviso visual de volumen).
+- Tandas cortas con final. Sin puntos, rachas, monedas, premios al azar, cuentas atrás, anuncios ni notificaciones.
+- Nada arranca solo; salir siempre es fácil; nunca se corta a mitad de reto.
+- El monstruo no habla ni presiona. LABO es el nombre de la app, nunca de un personaje.
+
+## Fase 1 (sección 12)
+Base de la app (arranque, primera vez, casa, perfiles, navegación, nevera con tirar y papelera, sistema visual, sonidos, mano fantasma) y cinco juegos: Monstruos, Mesa de recortes, Robot (niveles 1 y 2), Taller de palabras y Eco de ritmos.

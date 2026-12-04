@@ -1,0 +1,11 @@
+{
+  "name": "labo",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "test": "node --test",
+    "servir": "node scripts/servir.js",
+    "version": "node scripts/version.js"
+  }
+}

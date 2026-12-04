@@ -1,0 +1,36 @@
+/* LABO — base: fuente local, reinicio y composición centrada sobre kraft. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../../recursos/fuentes/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--kraft);
+  color: var(--carbon);
+  font-family: var(--font);
+  font-size: var(--fs-mayores);
+  line-height: var(--lh-mayores);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#app {
+  min-height: 100%;
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding:
+    env(safe-area-inset-top) max(var(--margen), env(safe-area-inset-right))
+    env(safe-area-inset-bottom) max(var(--margen), env(safe-area-inset-left));
+  touch-action: manipulation;
+}
