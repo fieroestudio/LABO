@@ -336,6 +336,7 @@ export function ficha({ recorte, color, estado = 'reposo', fondo = 'kraft', pega
   const [relleno, bordeCanto] = colorDe(color);
   const [fondoRelleno, fondoCanto] = colorDe(fondo);
   const d = BAJADA[estado] * canto;
+  const cara = estado === 'inactiva' ? mezclar(relleno, fondoRelleno, MEZCLA_INACTIVA) : relleno;
   let g = '';
 
   // Contorno exterior (cara + copia inferior, sin los tramos del canto) para los aros.
@@ -359,8 +360,7 @@ export function ficha({ recorte, color, estado = 'reposo', fondo = 'kraft', pega
     } else if (d < canto) {
       g += cantoDesde(d);
     }
-    const cara = estado === 'inactiva' ? mezclar(relleno, fondoRelleno, MEZCLA_INACTIVA) : relleno;
-    g += `<g${tactil ? ' class="ficha-cara"' : ''}${d ? ` transform="translate(0 ${d})"` : ''}><path d="${trazado(contornos)}" fill="${cara}" fill-rule="evenodd"/>${pegatinas}</g>`;
+    g += `<g${tactil ? ' class="ficha-cara"' : ''}${d ? ` transform="translate(0 ${d})"` : ''}><path d="${trazado(contornos)}" fill="${cara}" fill-rule="evenodd"/>${pegatinas.includes('var(--cara)') ? `<g style="--cara:${cara}">${pegatinas}</g>` : pegatinas}</g>`;
   }
 
   const alturaCaja = alto + canto;
@@ -368,8 +368,10 @@ export function ficha({ recorte, color, estado = 'reposo', fondo = 'kraft', pega
 }
 
 // Recorte plano (sin canto) en la posición (x, y) de la cara donde se pega.
+// El color 'cara' es el de la cara de la ficha donde va pegada (también hundida): los huecos de los iconos.
 export function pegatina({ recorte, color, x = 0, y = 0 }) {
-  return `<path transform="translate(${r1(x)} ${r1(y)})" d="${trazado(recorte.contornos)}" fill="${colorDe(color)[0]}" fill-rule="evenodd"/>`;
+  const relleno = color === 'cara' ? 'style="fill:var(--cara)"' : `fill="${colorDe(color)[0]}"`;
+  return `<path transform="translate(${r1(x)} ${r1(y)})" d="${trazado(recorte.contornos)}" ${relleno} fill-rule="evenodd"/>`;
 }
 
 // Cordón: trazo de 10 px con puntas redondas, sin tijera ni canto.
