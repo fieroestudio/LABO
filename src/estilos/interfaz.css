@@ -91,6 +91,7 @@
 
 /* Monstruo: la miniatura suelta (casa, primera vez) ocupa su sitio; ojos y bocas de la bandeja van sobre un trozo de cuerpo. */
 .miniatura.suelta { position: relative; }
+.miniatura.hoja { background: var(--papel); }
 .sobre-cuerpo { position: relative; }
 .sobre-cuerpo > svg + svg {
   position: absolute;

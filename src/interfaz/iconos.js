@@ -94,6 +94,14 @@ const ICONOS = {
     { forma: 'cuadrado', x: 10, y: 26, w: 44, h: 32 },
     { forma: 'circulo', color: 'papel', x: 27, y: 35, w: 10, h: 10 },
   ],
+  // una papelera: cubo (cuadrado) con tapa y asa
+  papelera: [
+    { forma: 'cuadrado', x: 22, y: 6, w: 20, h: 10 },
+    { forma: 'cuadrado', x: 8, y: 14, w: 48, h: 10 },
+    { forma: 'cuadrado', x: 14, y: 26, w: 36, h: 34 },
+    { forma: 'cuadrado', color: 'papel', x: 24, y: 32, w: 6, h: 22 },
+    { forma: 'cuadrado', color: 'papel', x: 34, y: 32, w: 6, h: 22 },
+  ],
   // tecla de borrar: flecha hacia la izquierda con un rombo dentro
   borrar: [
     { forma: 'triangulo', giro: 270, x: 4, y: 16, w: 22, h: 32 },

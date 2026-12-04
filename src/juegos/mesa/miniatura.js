@@ -6,12 +6,13 @@ import { dimensiones } from './logica.js';
 const LADO_MINIMO = 8;   // la pieza más pequeña de una miniatura
 
 // La escena a escala dentro de la cara de la tarjeta (ancho × alto), centrada y sin deformarse.
-export function miniatura({ contenido, lienzo }, ancho, alto) {
+// `suelta`: ocupa su sitio en la página, sobre una hoja de papel, en vez de ir encima de una tarjeta.
+export function miniatura({ contenido, lienzo }, ancho, alto, { suelta = false } = {}) {
   const escala = Math.min(ancho / lienzo.ancho, alto / lienzo.alto);
   const w = lienzo.ancho * escala;
   const h = lienzo.alto * escala;
   const el = document.createElement('div');
-  el.className = 'miniatura';
+  el.className = suelta ? 'miniatura suelta hoja' : 'miniatura';
   el.style.cssText = `width:${ancho}px;height:${alto}px`;
   el.innerHTML = contenido.piezas.map((pieza) => {
     const { ancho: pw, alto: ph } = dimensiones(pieza);

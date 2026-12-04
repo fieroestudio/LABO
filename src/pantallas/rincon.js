@@ -1,10 +1,11 @@
 // LABO — rincón de mayores: pide el PIN, o la pregunta de mayores si aún no hay PIN o se ha olvidado.
-// Nunca se borra nada sin querer. Dentro (rincon-dentro.js): PIN, copia de seguridad y empezar de cero (la papelera llega después).
+// Nunca se borra nada sin querer. Dentro (rincon-dentro.js): PIN, copia de seguridad, papelera y empezar de cero.
 //
 // `estado` lleva el paso y lo tecleado, así que girar el móvil no pierde nada. Pasos:
 //   entrar → (PIN bien) dentro            pregunta → (acierta) nuevo → repetir → dentro
 //   entrar → "he olvidado" → pregunta     dentro → "cambiar PIN" → nuevo
 //   dentro → "empezar de cero" → borrar (VOLVER → dentro)
+//   dentro → "papelera" (VOLVER → dentro)
 // `motivo`: crear (primera vez), recuperar (olvidado) o cambiar (desde dentro); solo decide a dónde lleva VOLVER.
 
 import { boton, LADO_TACTIL } from '../interfaz/boton.js';
@@ -14,12 +15,13 @@ import { anchoTeclado, teclado, visor } from '../interfaz/teclado.js';
 import { CIFRAS_PIN, comprobarPin, guardarPin, hayPin } from '../datos/pin.js';
 import { crearPregunta, esRespuesta } from '../datos/pregunta-mayores.js';
 import { pintarDentro as dentro } from './rincon-dentro.js';
+import { pintarPapelera } from './rincon-papelera.js';
 
 const CIFRAS_RESPUESTA = 3;
 const HUECO_APAISADO = 8; // el de .pantalla.pin en rincon.css
 const TEXTOS = { entrar: 'Escribe el PIN', nuevo: `Elige un PIN de ${CIFRAS_PIN} cifras`, repetir: 'Escríbelo otra vez' };
 
-export function rincon(contenedor, { ancho, ir, estado, almacen, perfil }) {
+export function rincon(contenedor, { ancho, ir, estado, almacen, perfil, miniaturas }) {
   const pantalla = div('pantalla pin');
   contenedor.append(pantalla);
 
@@ -49,7 +51,7 @@ export function rincon(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const { paso, motivo } = estado;
     if (paso === 'pregunta' && motivo === 'recuperar') cambiarA('entrar');
     else if ((paso === 'nuevo' || paso === 'repetir') && motivo === 'cambiar') cambiarA('dentro');
-    else if (paso === 'borrar') cambiarA('dentro');
+    else if (paso === 'borrar' || paso === 'papelera') cambiarA('dentro');
     else return ir('casa');
     pintar();
   }
@@ -58,6 +60,7 @@ export function rincon(contenedor, { ancho, ir, estado, almacen, perfil }) {
   function pintar() {
     estado.repintar = pintar;
     if (!pantalla.isConnected) return;
+    if (estado.paso === 'papelera') return pintarLaPapelera();
     if (estado.paso === 'dentro' || estado.paso === 'borrar') return pintarDentro();
     pantalla.className = 'pantalla pin';
     const { paso, aviso } = estado;
@@ -139,6 +142,12 @@ export function rincon(contenedor, { ancho, ir, estado, almacen, perfil }) {
       volver: atras,
       cambiarPin: () => { cambiarA('nuevo', { motivo: 'cambiar' }); pintar(); },
       abrirBorrar: () => { cambiarA('borrar'); pintar(); },
+      abrirPapelera: () => { cambiarA('papelera'); pintar(); },
     });
+  }
+
+  function pintarLaPapelera() {
+    pantalla.className = 'pantalla nevera'; // como la nevera: la lista se desplaza, la pantalla no
+    pintarPapelera({ pantalla, ancho, estado, almacen, perfil, miniaturas, repintar: () => estado.repintar(), volver: atras });
   }
 }

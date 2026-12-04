@@ -58,7 +58,8 @@ const registroLegible = (v) => esObjeto(v) && typeof v.id === 'string' && esquem
 const VALIDAR = {
   perfil: (clave, v) => registroLegible(v) && clave === `perfil/${v.id}` && (v.casa === undefined || typeof v.casa === 'string'),
   creacion: (clave, v) => registroLegible(v) && clave.split('/')[2] === v.id && typeof v.juego === 'string'
-    && Number.isFinite(v.creada) && Number.isFinite(v.modificada) && esObjeto(v.contenido),
+    && Number.isFinite(v.creada) && Number.isFinite(v.modificada) && esObjeto(v.contenido)
+    && (v.tirada === undefined || Number.isFinite(v.tirada)),
   visto: (_clave, v) => v === true,
 };
 
