@@ -59,6 +59,11 @@
   .pantalla.monstruo .cabecera-titulo { display: none; }
 }
 
+/* Mesa y Monstruos son libres: su consigna es una invitación, y cede ante el escenario cuando no hay sitio (girado o vertical bajo). */
+@media (orientation: landscape) and (max-height: 560px), (orientation: portrait) and (max-height: 600px) {
+  .pantalla.mesa > .consigna { display: none; }
+}
+
 /* Móvil vertical bajo (p. ej. 320 × 568): menos aire entre cabecera, escenario y zona de abajo para que el escenario conserve su alto. */
 @media (orientation: portrait) and (max-height: 640px) {
   .pantalla.mesa { gap: var(--s1); }

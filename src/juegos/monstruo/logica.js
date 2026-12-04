@@ -9,6 +9,8 @@ import { piezaDe } from '../../interfaz/monstruo.js';
 export { COLORES, COLOR_INICIAL, escenaVacia, girar, cambiarTam, puedeCambiarTam, mover, quitar } from '../../interfaz/escena.js';
 export { CAJONES, PIEZAS, piezaDe, piezasDe, dimensiones, capas } from '../../interfaz/monstruo.js';
 
+export const CONSIGNA = 'HAZ TU MONSTRUO';
+
 // Si la pieza se puede pintar: los cuerpos, sí; los ojos y las bocas mantienen papel y carbón.
 export const puedePintar = ({ pieza }) => piezaDe(pieza)?.color === null;
 

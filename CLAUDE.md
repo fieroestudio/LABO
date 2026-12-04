@@ -47,7 +47,7 @@ src/        main.js, navegacion.js
   recortes/   generador (no importa nada del resto)
   datos/      almacen, memoria, perfiles, nevera y papelera
   audio/      sonidos y voz
-  interfaz/   piezas reutilizables: ficha, arrastre y encaje, bandeja, herramientas, mano fantasma, tira de tanda
+  interfaz/   piezas reutilizables: ficha, arrastre y encaje, bandeja, herramientas, mano fantasma, tira de tanda, consigna
   pantallas/  arranque, primera vez, casa, área, nevera, tirar, rincón de mayores
   juegos/<juego>/  pantalla.js + logica.js (sin DOM, con test) + niveles o datos
 pruebas/    tests automáticos

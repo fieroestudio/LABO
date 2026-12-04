@@ -7,6 +7,7 @@
 import { entero } from '../../datos/azar.js';
 
 export const PADS = 4;
+export const CONSIGNA = 'ESCUCHA Y REPITE';
 export const LARGOS = [2, 3, 3, 4, 4]; // un reto por largo; el ajuste llega con el rincón de mayores
 export const PROPUESTAS = [
   'DA 3 PALMADAS\nY QUE ALGUIEN\nTE LAS COPIE',

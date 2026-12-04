@@ -9,6 +9,7 @@
 import { arrastrable, cancelarArrastre, fantasmaFicha } from '../../interfaz/arrastre.js';
 import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
+import { consigna } from '../../interfaz/consigna.js';
 import { div, APAISADO } from '../../interfaz/dom.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
 import { fichaPieza } from '../../interfaz/monstruo.js';
@@ -17,7 +18,7 @@ import { preguntaSalirSinGuardar } from '../../interfaz/pregunta.js';
 import { crearSoltar } from '../../interfaz/soltar.js';
 import { guardarMonstruo } from '../../datos/monstruos.js';
 import {
-  CAJONES, COLORES, COLOR_INICIAL, escenaVacia, anadir, mover, girar, cambiarTam, puedeCambiarTam, pintar, puedePintar, quitar,
+  CAJONES, CONSIGNA, COLORES, COLOR_INICIAL, escenaVacia, anadir, mover, girar, cambiarTam, puedeCambiarTam, pintar, puedePintar, quitar,
   piezasDe, capas, dimensiones,
 } from './logica.js';
 
@@ -69,7 +70,7 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
     alVolver: volver,
     accion: { etiqueta: 'LISTO', color: 'calendula', inactivo: estado.escena.piezas.length === 0, alPulsar: terminar },
   });
-  pantalla.append(hacerCabecera(), escenario, inferior);
+  pantalla.append(hacerCabecera(), consigna(CONSIGNA), escenario, inferior);
   contenedor.append(pantalla);
 
   const apaisado = matchMedia(APAISADO).matches;

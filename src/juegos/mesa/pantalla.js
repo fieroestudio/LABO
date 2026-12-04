@@ -8,6 +8,7 @@
 import { arrastrable, cancelarArrastre, fantasmaFicha } from '../../interfaz/arrastre.js';
 import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
+import { consigna } from '../../interfaz/consigna.js';
 import { div, APAISADO } from '../../interfaz/dom.js';
 import { fichaForma } from '../../interfaz/forma.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
@@ -16,7 +17,7 @@ import { preguntaSalirSinGuardar } from '../../interfaz/pregunta.js';
 import { crearSoltar } from '../../interfaz/soltar.js';
 import { guardar } from '../../datos/nevera.js';
 import {
-  FORMAS, COLORES, COLOR_INICIAL, TAM_INICIAL,
+  CONSIGNA, FORMAS, COLORES, COLOR_INICIAL, TAM_INICIAL,
   escenaVacia, anadir, mover, alFrente, alFondo, puedeIrAlFondo, girar, cambiarTam, puedeCambiarTam, pintar, quitar, dimensiones,
 } from './logica.js';
 
@@ -65,7 +66,7 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
     alVolver: volver,
     accion: { etiqueta: 'LISTO', color: 'calendula', inactivo: estado.escena.piezas.length === 0, alPulsar: terminar },
   });
-  pantalla.append(hacerCabecera(), escenario, inferior);
+  pantalla.append(hacerCabecera(), consigna(CONSIGNA), escenario, inferior);
   contenedor.append(pantalla);
 
   // Móvil girado: el escenario ocupa la izquierda y abajo pasa a columnas a la derecha.

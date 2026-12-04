@@ -7,6 +7,7 @@
 
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
+import { consigna } from '../../interfaz/consigna.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, rebotar } from '../../interfaz/dom.js';
@@ -16,7 +17,7 @@ import { crearPlazos } from '../../interfaz/plazos.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { acorde, finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { grupo, NOTAS, tocar } from '../../audio/sonidos.js';
-import { avanzar, escuchado, nuevaTanda, retoCompleto, retosHechos, siguientePad, tocarPad, LARGOS } from './logica.js';
+import { avanzar, CONSIGNA, escuchado, nuevaTanda, retoCompleto, retosHechos, siguientePad, tocarPad, LARGOS } from './logica.js';
 
 const JUEGO = 'eco-ritmos';
 // De grave a agudo, en orden de lectura; los colores van de oscuro a claro (una pista más para distinguirlos).
@@ -199,6 +200,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
         accion: accionDemo(completo, demostrar),
       }),
       tira({ total: LARGOS.length, hechas: retosHechos(tanda), color: 'hoja' }),
+      consigna(CONSIGNA),
       cajaPads,
       elementoMarcas,
       inferior,
