@@ -5,6 +5,8 @@
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
+import { entero } from '../../datos/azar.js';
+
 export const DIRECCIONES = { izquierda: [-1, 0], arriba: [0, -1], abajo: [0, 1], derecha: [1, 0] };
 export const ORDEN = Object.keys(DIRECCIONES); // el de la bandeja y los botones: como las flechas de un teclado, de izquierda a derecha
 export const COLUMNAS = 4;
@@ -21,7 +23,6 @@ export const PROPUESTAS = [
 
 const DISTANCIAS = [2, 3, 4]; // las posibles; los retos de nivel 2 las siguen en este orden
 
-const entero = (n, azar) => Math.floor(azar() * n);
 const igual = (a, b) => a.x === b.x && a.y === b.y;
 const distancia = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const dentro = ({ x, y }, { columnas, filas }) => x >= 0 && y >= 0 && x < columnas && y < filas;

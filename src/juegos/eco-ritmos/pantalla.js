@@ -8,13 +8,14 @@
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
+import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, rebotar } from '../../interfaz/dom.js';
 import { pad } from '../../interfaz/pad.js';
 import { manoFantasma } from '../../interfaz/mano.js';
+import { crearPlazos } from '../../interfaz/plazos.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { acorde, finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { grupo, NOTAS, tocar } from '../../audio/sonidos.js';
-import { marcarVisto, yaVisto } from '../../datos/vistos.js';
 import { avanzar, escuchado, nuevaTanda, retoCompleto, retosHechos, siguientePad, tocarPad, LARGOS } from './logica.js';
 
 const JUEGO = 'eco-ritmos';
@@ -39,17 +40,13 @@ const SEPARACION = 8;
 export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda();
   estado.ayuda ??= false;
-  estado.vistoPrevio ??= yaVisto(almacen, perfil.id, JUEGO).catch(() => true); // sin guardado no hay demostración sola
-  const plazos = new Set(); // temporizadores vivos: todos se cancelan al girar o salir
+  const plazos = crearPlazos(); // todos se cancelan al salir
   const secuencia = grupo(); // lo que suena de la secuencia: cancelarlo no deja sonidos colgados
   let limpiarPantalla = () => {};
   let sonando = false;
   let pads = [];
 
-  const esperar = (ms, hacer) => {
-    const id = setTimeout(() => { plazos.delete(id); hacer(); }, ms);
-    plazos.add(id);
-  };
+  const esperar = (ms, hacer) => { plazos.esperar(ms).then(hacer); };
   const encender = (i) => {
     pads[i]?.classList.add('encendido');
     esperar(LUZ, () => pads[i]?.classList.remove('encendido'));
@@ -70,7 +67,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
   return () => {
     limpiarPantalla();
     secuencia.cancelar();
-    plazos.forEach(clearTimeout);
+    plazos.cancelar();
   };
 
   function construir() {
@@ -199,7 +196,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
       cabecera({
         titulo: 'ECO DE\nRITMOS',
         alVolver: () => ir('area', { area: 'musica' }),
-        accion: { etiqueta: 'VER CÓMO SE JUEGA', icono: 'mano', disposicion: 'solo', color: 'papel', inactivo: completo, alPulsar: demostrar },
+        accion: accionDemo(completo, demostrar),
       }),
       tira({ total: LARGOS.length, hechas: retosHechos(tanda), color: 'hoja' }),
       cajaPads,
@@ -213,23 +210,8 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
     crearPads(Math.max(LADO_TACTIL, Math.min(GRANDE, Math.floor((Math.min(caja.width, caja.height) - SEPARACION) / 2))));
 
     // La ayuda cuenta desde el último toque, solo con la secuencia ya oída. Una vez encendida se queda hasta acertar.
-    if (tanda.reto.escuchado && !estado.ayuda && !completo) {
-      temporizador.reiniciar();
-      pantalla.addEventListener('pointerdown', temporizador.reiniciar);
-    }
-
-    // La primera vez que el perfil entra en el juego, la mano hace el gesto una vez.
-    if (!estado.demoHecha) {
-      estado.vistoPrevio.then((visto) => {
-        if (visto || estado.demoHecha || !pantalla.isConnected) return;
-        // Se anota al empezar de verdad: si se gira antes, la siguiente pantalla la repite.
-        esperar(500, () => {
-          estado.demoHecha = true;
-          marcarVisto(almacen, perfil.id, JUEGO).catch((error) => console.error('No se pudo anotar la demostración', error));
-          demostrar();
-        });
-      });
-    }
+    if (tanda.reto.escuchado && !estado.ayuda && !completo) temporizador.vigilar(pantalla);
+    demostrarLaPrimeraVez({ estado, almacen, perfil, juego: JUEGO, pantalla, esperar: plazos.esperar, demostrar });
 
     return () => {
       temporizador.parar();

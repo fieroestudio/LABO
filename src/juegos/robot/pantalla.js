@@ -9,14 +9,17 @@
 import { bandeja, medidasBandeja } from '../../interfaz/bandeja.js';
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { ANCHO_ACCION, cabecera } from '../../interfaz/cabecera.js';
+import { fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
+import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, esApaisado, rebotar } from '../../interfaz/dom.js';
 import { manoFantasma } from '../../interfaz/mano.js';
 import { miniatura } from '../../interfaz/monstruo.js';
+import { crearPlazos } from '../../interfaz/plazos.js';
+import { dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { cantoDe, cordon, cut, ficha, PALETA } from '../../recortes/recortes.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
-import { marcarVisto, yaVisto } from '../../datos/vistos.js';
 import { monstruoDeCasa } from '../../datos/monstruos.js';
 import { bloque, botonBloque, galleta, LADO_BLOQUE } from './piezas.js';
 import {
@@ -29,23 +32,18 @@ const PASO = 250;          // ms que tarda el monstruo en cruzar una casilla
 const PASO_PLAY = 400;     // ms por bloque al ejecutar un programa (sin prisa)
 const VUELTA = 300;        // ms que tarda en volver a la salida
 const SALTO = 500;         // ms del salto al comer
-const ESPERA_DEMO = 500;   // ms antes de que la mano salga sola
 const LADO_CASILLA_MAX = 80;
 const HUECO_PROGRAMA = 10; // entre bloques de la tira: cabe el aro de la ayuda
-const MARGEN_SOLTAR = 16;  // px que se agranda la tira al soltar, para no exigir puntería
 const ANCHO_SIGUIENTE = 160;
 const GROSOR_LINEA = 4;
 const ANCHO_PLAY = 176;
 const ANCHO_PLAY_APAISADO = 140; // la columna de robot.css
 
 const mismaCasilla = (a, b) => a.x === b.x && a.y === b.y;
-const dentroDe = ({ left, top, right, bottom }, x, y, margen) => x >= left - margen && x <= right + margen && y >= top - margen && y <= bottom + margen;
 
 export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda();
   estado.ayuda ??= false;
-  estado.demos ??= {}; // juego → ¿la mano ya salió sola en esta visita?
-  estado.vistos ??= {}; // juego → ¿ya vio la demostración? (se lee una vez por visita; sin guardado no hay demostración sola)
   // El monstruo de casa se lee una vez por visita, como en la casa.
   estado.lectura ??= monstruoDeCasa(almacen, perfil)
     .catch((error) => { console.error('No se pudo leer el monstruo de casa', error); })
@@ -77,7 +75,8 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const nivel = reto.nivel;
     const completo = retoCompleto(tanda);
     const apaisado = esApaisado();
-    const plazos = new Set(); // temporizadores vivos: todos se cancelan al girar o salir
+    const plazos = crearPlazos(); // todos se cancelan al girar o salir
+    const arrastres = fantasmasDeBandeja();
     const refs = { botones: {}, casillas: {}, huecos: [], play: null, borrar: null };
     let ejecutando = false; // el programa se está animando
     let ocupado = false;    // el monstruo se mueve: los toques se ignoran, sin cola
@@ -85,17 +84,13 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
     let lado = 0;           // de cada casilla del tablero
     let ladoPrograma = 0;   // de cada bloque de la tira
     let cancelarMano = () => {};
-    let ultimaCasilla = null;
     let galletaEl = null;
     let cuerpo = null;
     let monstruo = null;
     let rastroSvg = null;
     let programaEl = null;
 
-    const esperar = (ms) => new Promise((resolver) => {
-      const id = setTimeout(() => { plazos.delete(id); resolver(); }, ms);
-      plazos.add(id);
-    });
+    const { esperar } = plazos;
     const temporizador = temporizadorAyuda(() => {
       // Nunca a mitad de un paso ni de una ejecución: se espera otros 8 s.
       if (ocupado || ejecutando) { temporizador.reiniciar(); return; }
@@ -264,20 +259,11 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
         etiqueta: direccion.toUpperCase(),
         html: bloque({ direccion, estado: ejecutando ? 'inactiva' : 'reposo', fondo: 'papel', ayuda: jugada?.direccion === direccion }),
         ancho: LADO_TACTIL,
-        crearFantasma: (casilla) => {
-          ultimaCasilla = casilla;
-          const elemento = div('arrastre-ficha');
-          elemento.innerHTML = bloque({ direccion, estado: 'arrastrada' });
-          const c = centro(casilla);
-          return { elemento, ancho: LADO_BLOQUE, alto: LADO_BLOQUE, origenX: c.x, origenY: c.y };
-        },
+        crearFantasma: (casilla) => arrastres.crear(casilla, { html: bloque({ direccion, estado: 'arrastrada' }), ancho: LADO_BLOQUE, alto: LADO_BLOQUE }),
         // Soltar sobre la tira lo pone al final (no se inserta en medio). Fuera, o con la tira llena: vuelve deslizándose y rebota.
         alSoltar: ({ centroX, centroY }) => {
           const nueva = enLaTira(centroX, centroY) ? anadirBloque(estado.tanda, direccion) : estado.tanda;
-          if (nueva === estado.tanda) {
-            if (ultimaCasilla) rebotar(ultimaCasilla);
-            return false;
-          }
+          if (nueva === estado.tanda) return arrastres.fallar();
           estado.tanda = nueva;
           tocado();
           return true;
@@ -325,11 +311,11 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const cab = cabecera({
       titulo: 'ROBOT',
       alVolver: () => ir('area', { area: 'numeros' }),
-      accion: { etiqueta: 'VER CÓMO SE JUEGA', icono: 'mano', disposicion: 'solo', color: 'papel', inactivo: completo, alPulsar: demostrar },
+      accion: accionDemo(completo, demostrar),
     });
     if (nivel === 2 && !completo) { // mientras se ejecuta, la mano se ve inactiva (VOLVER sigue activo: salir siempre es fácil)
       cab.lastElementChild.classList.add('robot-mano');
-      const inactiva = boton({ ancho: ANCHO_ACCION, alto: 72, color: 'papel', etiqueta: 'VER CÓMO SE JUEGA', icono: 'mano', disposicion: 'solo', inactivo: true });
+      const inactiva = boton({ ancho: ANCHO_ACCION, alto: 72, ...accionDemo(true) });
       inactiva.classList.add('robot-mano-inactiva');
       cab.append(inactiva);
     }
@@ -399,30 +385,15 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
     }
 
     // La ayuda cuenta desde el último toque. Una vez encendida se queda hasta que el niño haga algo que cambia la partida.
-    if (!estado.ayuda && !completo) {
-      temporizador.reiniciar();
-      pantalla.addEventListener('pointerdown', () => { if (!ejecutando && !ocupado) temporizador.reiniciar(); });
-    }
+    if (!estado.ayuda && !completo) temporizador.vigilar(pantalla, () => !ejecutando && !ocupado);
 
     // La primera vez que el perfil entra (nivel 1), y al llegar al nivel 2, la mano hace el gesto una vez.
-    const clave = JUEGOS[nivel];
-    if (!completo && !estado.demos[clave]) {
-      estado.vistos[clave] ??= yaVisto(almacen, perfil.id, clave).catch(() => true);
-      estado.vistos[clave].then((visto) => {
-        if (visto || estado.demos[clave] || !pantalla.isConnected) return;
-        // Se anota al empezar de verdad: si se gira antes, la siguiente pantalla la repite.
-        esperar(ESPERA_DEMO).then(() => {
-          estado.demos[clave] = true;
-          marcarVisto(almacen, perfil.id, clave).catch((error) => console.error('No se pudo anotar la demostración', error));
-          demostrar();
-        });
-      });
-    }
+    if (!completo) demostrarLaPrimeraVez({ estado, almacen, perfil, juego: JUEGOS[nivel], pantalla, esperar, demostrar });
 
     return () => {
       temporizador.parar();
       cancelarMano();
-      plazos.forEach(clearTimeout);
+      plazos.cancelar();
     };
   }
 }

@@ -9,33 +9,32 @@
 import { bandeja, medidasBandeja } from '../../interfaz/bandeja.js';
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
+import { fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
-import { centro, div, esApaisado, rebotar } from '../../interfaz/dom.js';
+import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
+import { centro, div, esApaisado } from '../../interfaz/dom.js';
 import { manoFantasma } from '../../interfaz/mano.js';
+import { crearPlazos } from '../../interfaz/plazos.js';
+import { dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
-import { alCambiarVoces, decir, hayVoz } from '../../audio/voz.js';
-import { marcarVisto, yaVisto } from '../../datos/vistos.js';
+import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, pasajero, tarjeta, trenDe } from './piezas.js';
 import { ASIENTOS, avanzar, colocar, llenaElVagon, nombre, nuevaTanda, partes, retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada, subir } from './logica.js';
 
 const CLAVE_VISTO = 'tren';
 const ESPERA_LLENO = 700; // ms que se ve el vagón lleno antes de encogerse
-const ESPERA_DEMO = 500;  // ms antes de que la mano salga sola
 const VUELO = 500;        // ms que tarda el vagón en irse con los llenos
-const MARGEN_SOLTAR = 16; // px que se agranda la zona de soltar, para no exigir puntería
 const ANCHO_SIGUIENTE = 160;
 const ESCALA_MAX = 1.5;   // el tren crece como mucho esto en pantallas grandes
 const HUECO_NUMERO = { ancho: 128, alto: 64, altoApaisado: 56 };
 
-const dentroDe = ({ left, top, right, bottom }, x, y) => x >= left - MARGEN_SOLTAR && x <= right + MARGEN_SOLTAR && y >= top - MARGEN_SOLTAR && y <= bottom + MARGEN_SOLTAR;
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda();
   estado.ayuda ??= false;
   estado.llenando ??= false; // el vagón recién llenado, antes de encogerse
-  estado.visto ??= null;     // ¿ya vio la demostración? (se lee una vez por visita; sin guardado no hay demostración sola)
   let limpiarPantalla = () => {};
   dibujar();
   return () => limpiarPantalla();
@@ -61,14 +60,9 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
     const llenando = estado.llenando; // el vagón recién llenado; solo es cierto tras subir y antes de colocar
     const habiaVoz = hayVoz();
     const jugada = estado.ayuda && !llenando ? siguienteJugada(tanda) : null;
-    const plazos = new Set(); // temporizadores vivos: todos se cancelan al girar o salir
+    const plazos = crearPlazos(); // todos se cancelan al girar o salir
+    const arrastres = fantasmasDeBandeja();
     let cancelarMano = () => {};
-    let ultimaCasilla = null;
-
-    const esperar = (ms) => new Promise((resolver) => {
-      const id = setTimeout(() => { plazos.delete(id); resolver(); }, ms);
-      plazos.add(id);
-    });
     const temporizador = temporizadorAyuda(() => { estado.ayuda = true; dibujar(); });
 
     // ---------- lo que se ve: el número (o su hueco), el tren y el andén ----------
@@ -101,18 +95,9 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
     zona.append(trenEl);
 
     // Soltar vale sobre el vagón abierto (el pasajero) o sobre el número (la tarjeta), con un margen.
-    const enElVagon = (x, y) => dentroDe(abierto.getBoundingClientRect(), x, y);
-    const enElNumero = (x, y) => dentroDe(numero.getBoundingClientRect(), x, y);
+    const enElVagon = (x, y) => dentroDe(abierto.getBoundingClientRect(), x, y, MARGEN_SOLTAR);
+    const enElNumero = (x, y) => dentroDe(numero.getBoundingClientRect(), x, y, MARGEN_SOLTAR);
     // Un fallo no se anota: la pieza vuelve deslizándose y, al llegar, rebota un poco.
-    const fantasma = (html, ancho, alto) => (casilla) => { // `html`: función, para no dibujar el fantasma hasta que se arrastra
-      ultimaCasilla = casilla;
-      const elemento = div('arrastre-ficha');
-      elemento.innerHTML = html();
-      const c = centro(casilla);
-      return { elemento, ancho, alto, origenX: c.x, origenY: c.y };
-    };
-    const fallar = () => { if (ultimaCasilla) rebotar(ultimaCasilla); return false; };
-
     const anden = div('tren-anden');
     if (completo) {
       anden.append(boton({
@@ -125,9 +110,9 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
         etiqueta: 'PASAJERO',
         html: pasajero({ lado: LADO_PASAJERO, ayuda: jugada?.tipo === 'pasajero' }),
         ancho: LADO_TACTIL,
-        crearFantasma: fantasma(() => pasajero({ lado: LADO_PASAJERO, estado: 'arrastrada' }), LADO_PASAJERO, LADO_PASAJERO),
+        crearFantasma: (casilla) => arrastres.crear(casilla, { html: pasajero({ lado: LADO_PASAJERO, estado: 'arrastrada' }), ancho: LADO_PASAJERO, alto: LADO_PASAJERO }),
         alSoltar: ({ centroX, centroY }) => {
-          if (!enElVagon(centroX, centroY)) return fallar();
+          if (!enElVagon(centroX, centroY)) return arrastres.fallar();
           estado.tanda = subir(tanda);
           estado.ayuda = false;
           estado.llenando = llenaElVagon(tanda);
@@ -140,11 +125,11 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
         etiqueta: String(numeroTarjeta),
         html: tarjeta({ valor: numeroTarjeta, ancho: anchoTarjeta, ayuda: jugada?.valor === numeroTarjeta }),
         ancho: anchoTarjeta,
-        crearFantasma: fantasma(() => tarjeta({ valor: numeroTarjeta, ancho: anchoTarjeta, estado: 'arrastrada' }), anchoTarjeta, ALTO_TARJETA),
+        crearFantasma: (casilla) => arrastres.crear(casilla, { html: tarjeta({ valor: numeroTarjeta, ancho: anchoTarjeta, estado: 'arrastrada' }), ancho: anchoTarjeta, alto: ALTO_TARJETA }),
         alSoltar: ({ centroX, centroY }) => {
-          if (!enElNumero(centroX, centroY)) return fallar();
+          if (!enElNumero(centroX, centroY)) return arrastres.fallar();
           const { tanda: nueva, acierto } = colocar(tanda, numeroTarjeta);
-          if (!acierto) return fallar();
+          if (!acierto) return arrastres.fallar();
           estado.tanda = nueva;
           estado.ayuda = false;
           estado.encajado = true;
@@ -180,7 +165,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
       cabecera({
         titulo: 'TREN',
         alVolver: () => ir('area', { area: 'numeros' }),
-        accion: { etiqueta: 'VER CÓMO SE JUEGA', icono: 'mano', disposicion: 'solo', color: 'papel', inactivo: completo || llenando, alPulsar: demostrar },
+        accion: accionDemo(completo || llenando, demostrar),
       }),
       tira({ total: RETOS_POR_TANDA, hechas: retosHechos(tanda), color: 'cobalto' }),
       numero, zona, anden,
@@ -193,7 +178,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
     trenEl.style.transform = `scale(${escala})`;
 
     if (llenando) { // el vagón lleno se ve un momento y luego se encoge hacia los llenos
-      esperar(ESPERA_LLENO).then(() => {
+      plazos.esperar(ESPERA_LLENO).then(() => {
         const { left, top, width, height } = abierto.getBoundingClientRect();
         estado.vuelo = { left, top, width, height };
         estado.llenando = false;
@@ -213,33 +198,15 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
     }
 
     // La ayuda cuenta desde el último toque. Una vez encendida se queda hasta que el niño haga algo que cambia la partida.
-    if (!estado.ayuda && !completo && !llenando) {
-      temporizador.reiniciar();
-      pantalla.addEventListener('pointerdown', temporizador.reiniciar);
-    }
-
-    // La primera vez que el perfil entra, la mano hace el gesto una vez.
-    if (!completo && !llenando && !estado.demo) {
-      estado.visto ??= yaVisto(almacen, perfil.id, CLAVE_VISTO).catch(() => true);
-      estado.visto.then((yaLaVio) => {
-        if (yaLaVio || estado.demo || !pantalla.isConnected) return;
-        // Se anota al empezar de verdad: si se gira antes, la siguiente pantalla la repite.
-        esperar(ESPERA_DEMO).then(() => {
-          estado.demo = true;
-          marcarVisto(almacen, perfil.id, CLAVE_VISTO).catch((error) => console.error('No se pudo anotar la demostración', error));
-          demostrar();
-        });
-      });
-    }
-
-    // Las voces pueden llegar tarde: solo se redibuja si cambia que haya voz (si no, se perdería la mano o la cuenta de la ayuda).
-    const quitarAvisoVoces = alCambiarVoces(() => { if (hayVoz() !== habiaVoz) dibujar(); });
+    if (!estado.ayuda && !completo && !llenando) temporizador.vigilar(pantalla);
+    if (!completo && !llenando) demostrarLaPrimeraVez({ estado, almacen, perfil, juego: CLAVE_VISTO, pantalla, esperar: plazos.esperar, demostrar });
+    const quitarAvisoVoces = alAparecerVoz(habiaVoz, dibujar);
 
     return () => {
       quitarAvisoVoces();
       temporizador.parar();
       cancelarMano();
-      plazos.forEach(clearTimeout);
+      plazos.cancelar();
     };
   }
 }
