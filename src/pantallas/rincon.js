@@ -1,0 +1,132 @@
+// LABO — rincón de mayores: pide el PIN, o la pregunta de mayores si aún no hay PIN o se ha olvidado.
+// Nunca se borra nada. Dentro, de momento, solo se puede cambiar el PIN (la copia de seguridad y la papelera llegan después).
+//
+// `estado` lleva el paso y lo tecleado, así que girar el móvil no pierde nada. Pasos:
+//   entrar → (PIN bien) dentro            pregunta → (acierta) nuevo → repetir → dentro
+//   entrar → "he olvidado" → pregunta     dentro → "cambiar PIN" → nuevo
+// `motivo`: crear (primera vez), recuperar (olvidado) o cambiar (desde dentro); solo decide a dónde lleva VOLVER.
+
+import { boton } from '../interfaz/boton.js';
+import { cabecera } from '../interfaz/cabecera.js';
+import { div } from '../interfaz/dom.js';
+import { teclado, visor } from '../interfaz/teclado.js';
+import { CIFRAS_PIN, comprobarPin, guardarPin, hayPin } from '../datos/pin.js';
+import { crearPregunta, esRespuesta } from '../datos/pregunta-mayores.js';
+
+const CIFRAS_RESPUESTA = 3;
+const TEXTOS = { entrar: 'Escribe el PIN', nuevo: `Elige un PIN de ${CIFRAS_PIN} cifras`, repetir: 'Escríbelo otra vez' };
+
+export function rincon(contenedor, { ancho, ir, estado, almacen }) {
+  const pantalla = div('pantalla pin');
+  contenedor.append(pantalla);
+
+  if (!estado.paso) {
+    estado.inicio ??= hayPin(almacen).catch((error) => {
+      console.error('No se pudo leer el PIN', error);
+      return false;
+    }).then((hay) => (hay ? cambiarA('entrar') : cambiarA('pregunta', { motivo: 'crear' })));
+    pantalla.append(cabecera({ titulo: '', alVolver: () => ir('casa') })); // VOLVER ya mientras se lee
+    estado.inicio.then(() => estado.repintar?.());
+    estado.repintar = pintar;
+    return;
+  }
+  pintar();
+
+  function cambiarA(paso, extra = {}) {
+    Object.assign(estado, { paso, digitos: '', aviso: undefined, ...extra });
+    if (paso === 'pregunta') estado.pregunta = crearPregunta();
+  }
+
+  function atras() {
+    const { paso, motivo } = estado;
+    if (paso === 'pregunta' && motivo === 'recuperar') cambiarA('entrar');
+    else if ((paso === 'nuevo' || paso === 'repetir') && motivo === 'cambiar') cambiarA('dentro');
+    else return ir('casa');
+    pintar();
+  }
+
+  // Si se gira el móvil mientras se comprueba algo, quien termina repinta la pantalla viva (la última dibujada).
+  function pintar() {
+    estado.repintar = pintar;
+    if (!pantalla.isConnected) return;
+    if (estado.paso === 'dentro') return pintarDentro();
+    const { paso, aviso } = estado;
+    const longitud = paso === 'pregunta' ? CIFRAS_RESPUESTA : CIFRAS_PIN;
+    const pantallaVisor = visor({ casillas: longitud, oculto: paso !== 'pregunta' });
+    pantallaVisor.poner(estado.digitos);
+
+    const cabeza = cabecera({ titulo: '', alVolver: atras });
+    cabeza.querySelector('.cabecera-titulo').replaceWith(pantallaVisor.el);
+
+    const lineas = paso === 'pregunta' ? ['Pregunta de mayores', estado.pregunta.texto] : [TEXTOS[paso]];
+    if (aviso) lineas.push(aviso);
+    const texto = div('pin-texto');
+    texto.innerHTML = lineas.map((l) => `<p>${l}</p>`).join('');
+
+    const teclas = teclado({
+      ancho,
+      alTeclear: (cifra) => {
+        if (estado.ocupado || estado.digitos.length >= longitud) return;
+        estado.digitos += cifra;
+        pantallaVisor.poner(estado.digitos);
+        if (estado.digitos.length === longitud) resolver();
+      },
+      alBorrar: () => {
+        if (estado.ocupado) return;
+        estado.digitos = estado.digitos.slice(0, -1);
+        pantallaVisor.poner(estado.digitos);
+      },
+    });
+
+    pantalla.replaceChildren(cabeza, texto, teclas);
+    if (paso === 'entrar') {
+      pantalla.append(boton({
+        ancho: Math.floor(ancho * 0.6), alto: 88, color: 'papel', etiqueta: 'HE OLVIDADO\nEL PIN',
+        alPulsar: () => { cambiarA('pregunta', { motivo: 'recuperar' }); pintar(); },
+      }));
+    }
+  }
+
+  // Se ha completado el PIN o la respuesta: decide el siguiente paso.
+  async function resolver() {
+    estado.ocupado = true;
+    const { paso, digitos } = estado;
+    try {
+      if (paso === 'entrar') {
+        if (await comprobarPin(almacen, digitos)) cambiarA('dentro');
+        else cambiarA('entrar', { aviso: 'Ese no es. Prueba otra vez.' });
+      } else if (paso === 'pregunta') {
+        if (esRespuesta(estado.pregunta, digitos)) cambiarA('nuevo');
+        else cambiarA('pregunta', { aviso: 'No es esa. Te pongo otra.' });
+      } else if (paso === 'nuevo') {
+        cambiarA('repetir', { elegido: digitos });
+      } else if (digitos === estado.elegido) { // repetir
+        await guardarPin(almacen, digitos);
+        cambiarA('dentro', { aviso: 'PIN guardado.' });
+      } else {
+        cambiarA('nuevo', { aviso: 'No coinciden. Elige el PIN otra vez.' });
+      }
+    } catch (error) {
+      // Un fallo del guardado nunca abre ni salta pasos: se repite el mismo (o la elección del PIN si fallaba al guardarlo).
+      console.error('No se pudo comprobar o guardar el PIN', error);
+      if (paso === 'repetir') cambiarA('nuevo', { aviso: 'No se pudo guardar. Prueba otra vez.' });
+      else cambiarA(paso, { aviso: 'No se pudo comprobar. Prueba otra vez.' });
+    } finally {
+      estado.ocupado = false;
+    }
+    estado.repintar();
+  }
+
+  function pintarDentro() {
+    const texto = div('pin-texto');
+    texto.innerHTML = estado.aviso ? `<p>${estado.aviso}</p>` : '';
+    pantalla.replaceChildren(
+      cabecera({ titulo: 'Rincón de mayores', alVolver: () => ir('casa') }),
+      texto,
+      boton({
+        ancho, alto: 96, color: 'papel', etiqueta: 'CAMBIAR PIN', icono: 'candado', disposicion: 'fila',
+        alPulsar: () => { cambiarA('nuevo', { motivo: 'cambiar' }); pintar(); },
+      }),
+    );
+  }
+}

@@ -3,7 +3,7 @@
 // Sin skipWaiting: la versión nueva entra al cerrar la app, nunca a mitad de un reto.
 
 // <generado>
-const VERSION = 'd8526af5f1';
+const VERSION = 'b063511d3b';
 const ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
@@ -22,11 +22,14 @@ const ARCHIVOS = [
   "src/datos/monstruos.js",
   "src/datos/nevera.js",
   "src/datos/perfiles.js",
+  "src/datos/pin.js",
+  "src/datos/pregunta-mayores.js",
   "src/datos/vistos.js",
   "src/estilos/base.css",
   "src/estilos/fichas.css",
   "src/estilos/interfaz.css",
   "src/estilos/mesa.css",
+  "src/estilos/rincon.css",
   "src/estilos/taller.css",
   "src/estilos/tanda.css",
   "src/estilos/tokens.css",
@@ -42,11 +45,13 @@ const ARCHIVOS = [
   "src/interfaz/iconos.js",
   "src/interfaz/logo.js",
   "src/interfaz/mano.js",
+  "src/interfaz/mantener.js",
   "src/interfaz/monstruo.js",
   "src/interfaz/paleta.js",
   "src/interfaz/pregunta.js",
   "src/interfaz/soltar.js",
   "src/interfaz/tanda.js",
+  "src/interfaz/teclado.js",
   "src/juegos/mesa/logica.js",
   "src/juegos/mesa/miniatura.js",
   "src/juegos/mesa/pantalla.js",
@@ -65,6 +70,7 @@ const ARCHIVOS = [
   "src/pantallas/casa.js",
   "src/pantallas/nevera.js",
   "src/pantallas/primera-vez.js",
+  "src/pantallas/rincon.js",
   "src/recortes/recortes.js",
 ];
 // </generado>
