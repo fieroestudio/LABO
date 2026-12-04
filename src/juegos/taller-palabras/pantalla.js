@@ -8,7 +8,7 @@ import { bandeja } from '../../interfaz/bandeja.js';
 import { boton } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
-import { fantasmasDeBandeja } from '../../interfaz/arrastre.js';
+import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div } from '../../interfaz/dom.js';
@@ -42,12 +42,13 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
 
   // Cada cambio redibuja la pantalla entera desde `estado`, igual que al girar el móvil.
   function dibujar() {
+    cancelarArrastre(); // un arrastre a medias (girar el móvil, aparecer la voz) no puede dejar el fantasma ni bloquear los siguientes
     limpiarPantalla();
     contenedor.replaceChildren();
     limpiarPantalla = construir();
   }
   dibujar();
-  return () => limpiarPantalla();
+  return () => { cancelarArrastre(); limpiarPantalla(); };
 
   function construir() {
     const { tanda } = estado;
@@ -99,7 +100,10 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
       ancho: ANCHO_CASILLA,
       crearFantasma: (casilla) => arrastres.crear(casilla, { html: letraEn(letra, 'arrastrada'), ancho: LADO_LETRA, alto: LADO_LETRA }),
       alSoltar: ({ centroX, centroY }) => {
-        const hueco = masCercano(elementosHueco, centroX, centroY, MARGEN_SOLTAR);
+        // Solo cuentan los huecos vacíos: uno ya lleno, a 8 px, no debe quitarle el acierto al que toca.
+        const vacios = elementosHueco.flatMap((el, i) => (tanda.reto.huecos[i] === null ? [i] : []));
+        const cerca = masCercano(vacios.map((i) => elementosHueco[i]), centroX, centroY, MARGEN_SOLTAR);
+        const hueco = cerca < 0 ? -1 : vacios[cerca];
         const { tanda: nueva, acierto } = hueco < 0 ? { acierto: false } : colocar(tanda, id, hueco);
         if (!acierto) return arrastres.fallar();
         estado.tanda = nueva;
