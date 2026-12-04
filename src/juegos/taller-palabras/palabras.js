@@ -4,12 +4,44 @@
 // el generador de recortes, nunca con emojis (cambian en cada móvil).
 // Sin tomate: en la app lo rojo son las letras. Solo letras sin tilde ni Ñ.
 
+import { contornoDe } from '../../recortes/trazos.js';
+
 export const CAJA_DIBUJO = { ancho: 200, alto: 150 };
 
 const OJO = (x, y, lado) => [
   { forma: 'circulo', color: 'papel', x, y, w: lado, h: lado },
   { forma: 'circulo', color: 'carbon', x: x + lado * 0.3, y: y + lado * 0.3, w: lado * 0.45, h: lado * 0.45 },
 ];
+
+// Polígonos (silueta convencional, regla de iconos funcionales) para lo que las formas base no dibujan bien.
+const redondeo = (n) => Math.round(n * 10) / 10;
+
+// Media luna clásica abierta a la derecha: el círculo grande menos otro desplazado. Con estos
+// valores los cuernos miden unos 36° (la regla es que ningún ángulo baje de ~35°). Dos arcos:
+// el generador los trata como curvas (borde a tijera suave) y solo deja vivos los cuernos.
+function creciente(R = 60, d = 36, grados = 56) {
+  const th = (grados * Math.PI) / 180;
+  const hx = R * Math.cos(th);
+  const hy = R * Math.sin(th);
+  const r = Math.hypot(hx - d, hy);
+  const deg = (a) => (a * 180) / Math.PI;
+  const cuerno = deg(Math.atan2(hy, hx - d)); // ángulo del cuerno visto desde el círculo interior
+  const contorno = contornoDe([
+    ['A', R, R, R, grados, 360 - grados],
+    ['A', R + d, R, r, -cuerno, cuerno - 360],
+  ]);
+  return { forma: { contornos: [contorno] }, w: redondeo(R + hx), h: 2 * R };
+}
+
+// Estrella de cuatro puntas de radio `radio`.
+function estrella(radio) {
+  const puntos = Array.from({ length: 8 }, (_, i) => {
+    const largo = i % 2 === 0 ? radio : radio * 0.42;
+    const a = (i * Math.PI) / 4 - Math.PI / 2;
+    return [redondeo(radio + largo * Math.cos(a)), redondeo(radio + largo * Math.sin(a))];
+  });
+  return { forma: { poligono: puntos }, w: 2 * radio, h: 2 * radio };
+}
 
 export const PALABRAS = [
   {
@@ -25,9 +57,9 @@ export const PALABRAS = [
   {
     texto: 'LUNA',
     dibujo: [
-      { forma: 'semicirculo', color: 'calendula', giro: 270, x: 40, y: 45, w: 120, h: 60 },
-      { forma: 'cuadrado', color: 'cielo', giro: 45, x: 130, y: 20, w: 20, h: 20 },
-      { forma: 'cuadrado', color: 'cielo', giro: 45, x: 150, y: 100, w: 14, h: 14 },
+      { ...creciente(), color: 'calendula', x: 50, y: 15 },
+      { ...estrella(18), color: 'ciruela', x: 140, y: 22 },
+      { ...estrella(11), color: 'ciruela', x: 150, y: 100 },
     ],
   },
   {
