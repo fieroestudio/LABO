@@ -95,6 +95,7 @@ export const PALABRAS = [
   {
     texto: 'CASA',
     dibujo: [
+      { forma: 'cuadrado', color: 'cobalto', x: 122, y: 14, w: 18, h: 34 },
       { forma: 'cuadrado', color: 'calendula', x: 45, y: 65, w: 110, h: 80 },
       { forma: 'triangulo', color: 'ciruela', x: 35, y: 10, w: 130, h: 60 },
       { forma: 'cuadrado', color: 'cobalto', x: 70, y: 95, w: 28, h: 50 },
@@ -130,8 +131,8 @@ export const PALABRAS = [
   {
     texto: 'FLOR',
     dibujo: [
-      { forma: 'cuadrado', color: 'hoja', x: 92, y: 70, w: 16, h: 80 },
-      { forma: 'triangulo', color: 'hoja', giro: 90, x: 108, y: 100, w: 36, h: 36 },
+      { forma: 'cuadrado', color: 'hoja', x: 92, y: 70, w: 16, h: 70 },
+      { ...hoja(46, 24), giro: -30, color: 'hoja', x: 100, y: 92 },
       { forma: 'circulo', color: 'chicle', x: 82, y: 4, w: 36, h: 36 },
       { forma: 'circulo', color: 'chicle', x: 82, y: 56, w: 36, h: 36 },
       { forma: 'circulo', color: 'chicle', x: 56, y: 30, w: 36, h: 36 },
