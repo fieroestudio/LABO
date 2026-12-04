@@ -58,7 +58,11 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
       estado.guardando = false;
     }
   }
-  const volver = () => (hayCambios() ? ir('mesa', { ...estado, preguntaSalir: true }) : ir('area', { area: 'crear' }));
+  // Mientras se guarda, VOLVER no hace nada: si no, el estado con `guardando` cruzaría a la pregunta y, si el guardado falla, LISTO quedaría muerto.
+  const volver = () => {
+    if (estado.guardando) return;
+    return hayCambios() ? ir('mesa', { ...estado, preguntaSalir: true }) : ir('area', { area: 'crear' });
+  };
 
   // LISTO está inactivo mientras el papel esté vacío: la cabecera se rehace con cada cambio.
   const hacerCabecera = () => cabecera({

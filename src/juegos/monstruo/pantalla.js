@@ -62,7 +62,10 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
       estado.guardando = false;
     }
   }
-  const volver = () => (hayCambios() ? ir('monstruo', { ...estado, preguntaSalir: true }) : aDondeVolver());
+  const volver = () => { // mientras se guarda no hace nada: el estado con `guardando` cruzaría a la pregunta y, si falla, LISTO quedaría muerto
+    if (estado.guardando) return;
+    return hayCambios() ? ir('monstruo', { ...estado, preguntaSalir: true }) : aDondeVolver();
+  };
 
   // LISTO está inactivo mientras el escenario esté vacío: la cabecera se rehace con cada cambio.
   const hacerCabecera = () => cabecera({

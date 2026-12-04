@@ -20,13 +20,22 @@ test('Cabecera: la regla de 320 px va después de la regla base del título (si 
   assert.ok(base > 0 && estrecha > base);
 });
 
-test('Taller: redibujar o salir cancela el arrastre en curso', () => {
-  const fuente = leer('src/juegos/taller-palabras/pantalla.js');
-  assert.match(fuente, /function dibujar\(\) \{\s*cancelarArrastre\(\);/);
-  assert.match(fuente, /return \(\) => \{ cancelarArrastre\(\);/);
+test('Taller, Robot y Tren: redibujar o salir cancela el arrastre en curso', () => {
+  for (const juego of ['taller-palabras', 'robot', 'tren']) {
+    const fuente = leer(`src/juegos/${juego}/pantalla.js`);
+    assert.match(fuente, /function dibujar\(\) \{\s*cancelarArrastre\(\);/, juego);
+    assert.match(fuente, /cancelarArrastre\(\);\s*limpiarPantalla\(\)/, juego);
+  }
 });
 
 test('Taller: al soltar solo cuentan los huecos vacíos', () => {
   const fuente = leer('src/juegos/taller-palabras/pantalla.js');
   assert.ok(!/masCercano\(elementosHueco,/.test(fuente));
+});
+
+test('Mesa y Monstruo: VOLVER no hace nada mientras se guarda', () => {
+  for (const juego of ['mesa', 'monstruo']) {
+    const fuente = leer(`src/juegos/${juego}/pantalla.js`);
+    assert.match(fuente, /const volver = \(\) => \{[^}]*if \(estado\.guardando\) return;/s, juego);
+  }
 });
