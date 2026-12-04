@@ -8,7 +8,7 @@
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
-import { div } from '../../interfaz/dom.js';
+import { centro, div, rebotar } from '../../interfaz/dom.js';
 import { pad } from '../../interfaz/pad.js';
 import { manoFantasma } from '../../interfaz/mano.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
@@ -35,11 +35,6 @@ const ANCHO_ESCUCHA = 160;
 const ALTO_ESCUCHA = 96;
 const LADO_ALTAVOZ = 72;
 const SEPARACION = 8;
-
-const centro = (el) => {
-  const r = el.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-};
 
 export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda();
@@ -129,18 +124,13 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
         estado.ayuda = false;
         dibujar();
         encender(i);
-        if (fallo) rebotar(i);
+        if (fallo) rebotar(pads[i]);
       } else {
-        if (fallo) rebotar(i);
+        if (fallo) rebotar(pads[i]);
         const nuevo = marcas();
         elementoMarcas.replaceWith(nuevo);
         elementoMarcas = nuevo;
       }
-    };
-    const rebotar = (i) => {
-      pads[i].classList.remove('rebota');
-      void pads[i].offsetWidth; // reinicia la animación si ya estaba puesta
-      pads[i].classList.add('rebota');
     };
 
     const cajaPads = div('eco-pads');

@@ -28,7 +28,7 @@ const TAMANOS = [
 // Cada pantalla: cómo llegar desde la casa (o el arranque) con acciones de texto de botón.
 // Pasos: texto de un botón para pulsarlo; { segundo } para pulsar el segundo con ese texto; { hold } para mantenerlo pulsado (3,3 s: vale también para el de 2 s de TIRAR); { teclear } para el teclado de cifras;
 // { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario. `montar`: pantalla a la que no se llega
-// jugando (el final de tanda): se dibuja directamente. `sin`: ejecutar con el perfil vacío (sin monstruo ni PIN).
+// jugando (el final de tanda, el Robot de nivel 2): se dibuja directamente. `sin`: ejecutar con el perfil vacío (sin monstruo ni PIN).
 const PANTALLAS = [
   { nombre: 'arranque', sin: true, pasos: [] },
   { nombre: 'primera vez', sin: true, pasos: ['JUGAR'] },
@@ -48,6 +48,12 @@ const PANTALLAS = [
   { nombre: 'eco de ritmos', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS'] },
   { nombre: 'eco de ritmos: secuencia sonando', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS', 'ESCUCHA', { esperar: 300 }] },
   { nombre: 'eco de ritmos: secuencia oída', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS', 'ESCUCHA', { esperar: 2200 }] },
+  { nombre: 'números', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA'] },
+  { nombre: 'robot nivel 1', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'ROBOT'] },
+  { nombre: 'robot nivel 2', montar: 'robot-2', pasos: ['JUGAR'] },
+  { nombre: 'robot nivel 2: tira llena', montar: 'robot-2-llena', pasos: ['JUGAR'] },
+  { nombre: 'robot nivel 2: con la ayuda', montar: 'robot-2-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'robot nivel 2: reto completo', montar: 'robot-2-completo', pasos: ['JUGAR'] },
   { nombre: 'final de tanda', montar: 'finDeTanda', pasos: ['JUGAR'] },
   { nombre: 'nevera', pasos: ['JUGAR', 'LA NEVERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'monstruo de la nevera', pasos: ['JUGAR', 'LA NEVERA', 'ABRIR'] },
@@ -129,6 +135,19 @@ async function montar(cual) {
   const app = document.getElementById('app');
   const estilo = getComputedStyle(app);
   const ancho = Math.floor(app.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight));
+  if (cual.startsWith('robot-2')) { // el nivel 2 no se alcanza sin completar dos retos: se monta con una tanda ya en el reto 3 (distancia 4)
+    const { robot } = await import('./src/juegos/robot/pantalla.js');
+    const logica = await import('./src/juegos/robot/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    const reto = { ...logica.nuevoReto(2, 4, null, () => 0.5), programa: cual === 'robot-2-llena' ? ['derecha', 'abajo', 'derecha', 'abajo', 'izquierda'] : [] };
+    const tanda = { indice: 2, terminada: false, propuesta: logica.PROPUESTAS[0], reto: cual === 'robot-2-completo' ? { ...reto, comida: true, posicion: reto.galleta } : reto };
+    const estado = { tanda, ayuda: cual === 'robot-2-ayuda', vistos: { 'robot-2': Promise.resolve(true) }, leido: true };
+    app.replaceChildren();
+    robot(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
+  }
   if (cual === 'finDeTanda') {
     const { finDeTanda } = await import('./src/interfaz/tanda.js');
     const propuesta = 'ESCRIBE UNA\nPALABRA EN UN\nPAPEL Y DIBÚJALA'; // la más ancha de las propuestas

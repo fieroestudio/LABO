@@ -1,0 +1,138 @@
+// LABO — Robot (niveles 1 y 2): el monstruo se mueve por un tablero hasta la galleta. Lógica pura (sin DOM, sin tiempos, sin guardado).
+// Nivel 1: el niño toca una flecha y el monstruo da un paso. Nivel 2: arrastra hasta 5 flechas a la tira y pulsa PLAY.
+// Una tanda es { indice, reto, propuesta, terminada }. El reto en curso es
+// { nivel, columnas, filas, salida, galleta, posicion, programa, comida }; las casillas son { x, y }.
+// Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
+// `azar` es una función () => número en [0, 1): se inyecta para poder probar.
+
+export const DIRECCIONES = { izquierda: [-1, 0], arriba: [0, -1], abajo: [0, 1], derecha: [1, 0] };
+export const ORDEN = Object.keys(DIRECCIONES); // el de la bandeja y los botones: como las flechas de un teclado, de izquierda a derecha
+export const COLUMNAS = 4;
+export const FILAS = 4;
+export const CAPACIDAD = 5; // bloques que caben en la tira del programa
+export const NIVELES = [1, 1, 2, 2, 2]; // un reto por nivel: dos de "muevo yo" y tres de "planifico y le doy a play"
+export const RETOS_POR_TANDA = NIVELES.length;
+export const PROPUESTAS = [
+  'HAZ UN TABLERO\nEN EL SUELO\nY QUE ALGUIEN\nSEA EL ROBOT',
+  'ESCONDE ALGO\nY GUÍA A\nALGUIEN CON\nFLECHAS',
+  'DIBUJA FLECHAS\nEN PAPELES\nPARA IR A\nLA COCINA',
+  'JUEGA A\nSER EL ROBOT:\nTE DICEN PASOS\nY LOS HACES',
+];
+
+const DISTANCIAS = [2, 3, 4]; // las posibles; los retos de nivel 2 las siguen en este orden
+
+const entero = (n, azar) => Math.floor(azar() * n);
+const igual = (a, b) => a.x === b.x && a.y === b.y;
+const distancia = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+const dentro = ({ x, y }, { columnas, filas }) => x >= 0 && y >= 0 && x < columnas && y < filas;
+const sumar = ({ x, y }, direccion) => ({ x: x + DIRECCIONES[direccion][0], y: y + DIRECCIONES[direccion][1] });
+
+// Un reto con salida y galleta a esa distancia de Manhattan (si es `null`, una de 2 a 4 al azar, pensado para el nivel 1). En el nivel 2, a 3 y 4 de
+// distancia la galleta no está en la misma fila ni columna que la salida: hace falta girar. Nunca igual a `anterior`.
+export function nuevoReto(nivel, distanciaPedida, anterior, azar = Math.random) {
+  const metros = distanciaPedida ?? DISTANCIAS[entero(DISTANCIAS.length, azar)];
+  const hayQueGirar = nivel === 2 && metros >= 3;
+  const casillas = Array.from({ length: COLUMNAS * FILAS }, (_, i) => ({ x: i % COLUMNAS, y: Math.floor(i / COLUMNAS) }));
+  const pares = casillas.flatMap((salida) => casillas
+    .filter((galleta) => distancia(salida, galleta) === metros && !(hayQueGirar && (salida.x === galleta.x || salida.y === galleta.y)))
+    .filter((galleta) => !(anterior && igual(anterior.salida, salida) && igual(anterior.galleta, galleta)))
+    .map((galleta) => ({ salida, galleta })));
+  const { salida, galleta } = pares[entero(pares.length, azar)];
+  return { nivel, columnas: COLUMNAS, filas: FILAS, salida, galleta, posicion: salida, programa: [], comida: false };
+}
+
+const retoNumero = (indice, anterior, azar) => {
+  const nivel = NIVELES[indice];
+  const metros = nivel === 2 ? DISTANCIAS[indice - NIVELES.indexOf(2)] : null;
+  return nuevoReto(nivel, metros, anterior, azar);
+};
+
+export function nuevaTanda({ azar = Math.random } = {}) {
+  return { indice: 0, terminada: false, reto: retoNumero(0, null, azar), propuesta: PROPUESTAS[entero(PROPUESTAS.length, azar)] };
+}
+
+const conReto = (tanda, cambios) => ({ ...tanda, reto: { ...tanda.reto, ...cambios } });
+
+export const retoCompleto = (tanda) => tanda.reto.comida;
+
+// ---------- nivel 1 ----------
+
+// Un paso en esa dirección: { tanda, paso: { desde, hasta, choca, come } }. Contra el borde no se mueve (hasta === desde).
+// Fuera del nivel 1, o con el reto ya completo, no hace nada (paso es null).
+export function mover(tanda, direccion) {
+  const { reto } = tanda;
+  if (reto.nivel !== 1 || reto.comida) return { tanda, paso: null };
+  const desde = reto.posicion;
+  const destino = sumar(desde, direccion);
+  const choca = !dentro(destino, reto);
+  const hasta = choca ? desde : destino;
+  const come = !choca && igual(hasta, reto.galleta);
+  return { tanda: conReto(tanda, { posicion: hasta, comida: come }), paso: { desde, hasta, choca, come } };
+}
+
+// ---------- nivel 2 ----------
+
+// Añade un bloque al final de la tira; con la tira llena (o fuera del nivel 2) no hace nada.
+export function anadirBloque(tanda, direccion) {
+  const { reto } = tanda;
+  if (reto.nivel !== 2 || reto.comida || reto.programa.length >= CAPACIDAD) return tanda;
+  return conReto(tanda, { programa: [...reto.programa, direccion] });
+}
+
+export function quitarUltimo(tanda) {
+  const { reto } = tanda;
+  return reto.comida || !reto.programa.length ? tanda : conReto(tanda, { programa: reto.programa.slice(0, -1) });
+}
+
+// Lo que hace el programa desde la salida, para que la pantalla lo anime: { pasos: [{ x, y, bloque }], choque, llega }.
+// Se para en la galleta (los bloques que sobran no cuentan: `llega`) o en el primer paso que se sale del tablero
+// (`choque` es el índice de ese bloque; ese paso no está en `pasos`). Si acaba en otra casilla, ni llega ni choca.
+export function ejecutar(reto) {
+  const pasos = [];
+  let aqui = reto.salida;
+  for (const [bloque, direccion] of reto.programa.entries()) {
+    aqui = sumar(aqui, direccion);
+    if (!dentro(aqui, reto)) return { pasos, choque: bloque, llega: false };
+    pasos.push({ ...aqui, bloque });
+    if (igual(aqui, reto.galleta)) return { pasos, choque: null, llega: true };
+  }
+  return { pasos, choque: null, llega: false };
+}
+
+// Tras animar un programa que llega: la galleta se come y el monstruo se queda donde estaba.
+export const marcarComida = (tanda) => conReto(tanda, { posicion: tanda.reto.galleta, comida: true });
+
+// ---------- ayuda ----------
+
+// Primera flecha (la horizontal primero) que acerca `desde` a la galleta.
+function flechaHacia(desde, galleta) {
+  if (desde.x !== galleta.x) return galleta.x > desde.x ? 'derecha' : 'izquierda';
+  return galleta.y > desde.y ? 'abajo' : 'arriba';
+}
+
+// La jugada que se enseña ahora (ayuda y mano fantasma): { tipo: 'flecha', direccion } | { tipo: 'play' } | { tipo: 'borrar' },
+// o null con el reto completo. Nivel 2: si el programa ya llega, PLAY; si todos sus pasos acercan y queda hueco, la
+// siguiente flecha que acerca; si no, BORRAR.
+export function siguienteJugada(tanda) {
+  const { reto } = tanda;
+  if (reto.comida) return null;
+  if (reto.nivel === 1) return { tipo: 'flecha', direccion: flechaHacia(reto.posicion, reto.galleta) };
+  const { pasos, llega } = ejecutar(reto);
+  if (llega) return { tipo: 'play' };
+  const recorrido = [reto.salida, ...pasos];
+  const acercan = pasos.length === reto.programa.length && recorrido.every((c, i) => i === 0 || distancia(c, reto.galleta) < distancia(recorrido[i - 1], reto.galleta));
+  if (acercan && reto.programa.length < CAPACIDAD) return { tipo: 'flecha', direccion: flechaHacia(recorrido.at(-1), reto.galleta) };
+  return { tipo: 'borrar' };
+}
+
+// ---------- tanda ----------
+
+// Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.
+export function avanzar(tanda, azar = Math.random) {
+  const indice = tanda.indice + 1;
+  if (indice >= RETOS_POR_TANDA) return { ...tanda, terminada: true };
+  return { ...tanda, indice, reto: retoNumero(indice, tanda.reto, azar) };
+}
+
+// Retos terminados: los que quedan atrás, y el actual si ya está completo.
+export const retosHechos = (tanda) => tanda.indice + (retoCompleto(tanda) ? 1 : 0);

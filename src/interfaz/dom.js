@@ -20,3 +20,16 @@ export function espacioDe(pantalla, alto) {
   const estilo = getComputedStyle(pantalla);
   return { libre: alto - parseFloat(estilo.paddingTop) - parseFloat(estilo.paddingBottom), hueco: parseFloat(estilo.rowGap) || 0 };
 }
+
+// Centro de un elemento en pantalla (para la mano fantasma y el arrastre).
+export function centro(el) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+// Rebote de un fallo: reinicia la animación de `clase` (los fotogramas están en tanda.css) aunque ya estuviera puesta.
+export function rebotar(el, clase = 'rebota') {
+  el.classList.remove(clase);
+  void el.offsetWidth; // fuerza el reflujo para que la animación empiece de nuevo
+  el.classList.add(clase);
+}

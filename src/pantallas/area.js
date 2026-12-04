@@ -27,6 +27,11 @@ const AREAS = {
     color: 'tomate',
     juegos: [{ etiqueta: 'TALLER DE\nPALABRAS', icono: 'letras', pantalla: 'taller' }],
   },
+  numeros: {
+    titulo: 'NÚMEROS\nY LÓGICA',
+    color: 'cobalto',
+    juegos: [{ etiqueta: 'ROBOT', icono: 'robot', pantalla: 'robot' }],
+  },
   musica: {
     titulo: 'MÚSICA',
     color: 'hoja',

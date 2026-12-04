@@ -34,3 +34,8 @@
 .mano-puntos path { stroke-dasharray: 0 22; } /* trazo con puntas redondas y sin largo: una fila de puntos */
 .mano-pieza, .mano-ficha, .mano-dedo { position: absolute; left: 0; top: 0; }
 .mano-pieza svg { display: block; }
+
+/* Fallo: la pieza rebota un poco. Lo usan el Taller, Eco y el Robot (`rebotar` de interfaz/dom.js). */
+@keyframes rebota {
+  50% { transform: translateY(calc(-1 * var(--rebote))); }
+}

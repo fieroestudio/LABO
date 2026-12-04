@@ -46,7 +46,8 @@ export const MANO = {
 // El recorte de la mano, igual para el icono y para la mano fantasma (mismo id: se corta una sola vez).
 export const recorteMano = () => cut(MANO.forma, TAMANO_ICONO, TAMANO_ICONO, { id: 'icono/mano/0', detalle: DETALLE_MANO });
 
-const SIGUIENTE = trazo(pol([[58, 32], [34, 8], [34, 22], [6, 22], [6, 42], [34, 42], [34, 56]]));
+const PUNTOS_SIGUIENTE = [[58, 32], [34, 8], [34, 22], [6, 22], [6, 42], [34, 42], [34, 56]];
+const SIGUIENTE = trazo(pol(PUNTOS_SIGUIENTE));
 const espejo = (pieza) => ({ ...pieza, forma: { contornos: pieza.forma.contornos.map((c) => c.map(([x, y, v]) => [pieza.w - x, y, v])) } });
 
 const ICONOS = {
@@ -108,6 +109,11 @@ const ICONOS = {
   bocas: [
     { forma: 'semicirculo', giro: 180, x: 6, y: 16, w: 52, h: 26 },
     { forma: 'cuadrado', color: 'papel', x: 18, y: 18, w: 9, h: 9 },
+  ],
+  // el icono de Robot (identidad de juego, formas básicas): un bloque de la tira, con su pestaña, y una flecha de papel encima
+  robot: [
+    trazo([['M', 8, 10], ['L', 46, 10], ['L', 46, 24], ['A', 46, 32, 8, -90, 90], ['L', 46, 54], ['L', 8, 54]]),
+    hueco(trazo(pol([[20, 22], [40, 32], [20, 42]]))),
   ],
   // flechas: volver es siguiente en espejo
   volver: [espejo(SIGUIENTE)],
@@ -206,4 +212,20 @@ export function icono(nombre, { color, cara = 'papel', x = 0, y = 0 }) {
 // SVG suelto de un icono (una insignia sobre una tarjeta de papel), de `lado` px.
 export function insignia(nombre, color, lado) {
   return `<svg class="insignia" width="${lado}" height="${lado}" viewBox="0 0 ${TAMANO_ICONO} ${TAMANO_ICONO}" aria-hidden="true">${icono(nombre, { color })}</svg>`;
+}
+
+// La flecha de `siguiente` girada hacia una dirección (la silueta convencional: es un icono funcional), como una pegatina de
+// `lado` px con su esquina superior izquierda en (x, y). La usan los bloques del Robot.
+const GIRO_FLECHA = { derecha: 0, abajo: 90, izquierda: 180, arriba: 270 };
+export function flecha(direccion, { color, x = 0, y = 0, lado = TAMANO_ICONO }) {
+  if (!Object.hasOwn(GIRO_FLECHA, direccion)) throw new Error(`Dirección desconocida: ${direccion}`);
+  const u = (GIRO_FLECHA[direccion] * Math.PI) / 180;
+  const k = lado / TAMANO_ICONO;
+  const centro = TAMANO_ICONO / 2;
+  const puntos = PUNTOS_SIGUIENTE.map(([px, py]) => [
+    (centro + (px - centro) * Math.cos(u) - (py - centro) * Math.sin(u)) * k,
+    (centro + (px - centro) * Math.sin(u) + (py - centro) * Math.cos(u)) * k,
+  ]);
+  const recorte = cut({ contornos: [contornoDe(pol(puntos))] }, lado, lado, { id: `icono/flecha/${direccion}/${lado}`, detalle: DETALLE });
+  return pegatina({ recorte, color, x, y });
 }
