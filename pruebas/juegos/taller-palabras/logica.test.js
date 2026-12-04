@@ -116,3 +116,10 @@ test('completar la palabra y avanzar hasta el final de la tanda', () => {
   assert.equal(tanda.terminada, true);
   assert.equal(tanda.indice, RETOS_POR_TANDA - 1);
 });
+
+test('una palabra más larga que el total del nivel no desborda la bandeja ni rompe la ayuda', () => {
+  const reto = nuevoReto('ABCDEFGH', 'facil', azarCon(1));
+  assert.equal(reto.bandeja.length, 8); // solo las letras, sin relleno negativo
+  const tanda = { palabras: ['AB'], indice: 0, reto: { huecos: [null, null], bandeja: [{ id: 0, letra: 'Z' }] } };
+  assert.equal(siguienteJugada(tanda), null); // ninguna ficha vale: sin jugada, no excepción
+});
