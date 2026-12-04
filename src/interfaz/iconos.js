@@ -169,6 +169,13 @@ const ICONOS = {
     hueco({ forma: 'circulo', x: 21, y: 12, w: 10, h: 10 }),
     hueco({ forma: 'circulo', x: 35, y: 12, w: 10, h: 10 }),
   ],
+  // el icono de Eco de ritmos (identidad de juego, formas básicas): cuatro cuadrados como los pads, con un hueco entre ellos
+  ritmos: [
+    { forma: 'cuadrado', x: 4, y: 4, w: 26, h: 26 },
+    { forma: 'cuadrado', x: 34, y: 4, w: 26, h: 26 },
+    { forma: 'cuadrado', x: 4, y: 34, w: 26, h: 26 },
+    { forma: 'cuadrado', x: 34, y: 34, w: 26, h: 26 },
+  ],
   // altavoz: caja con cono y dos ondas en arco
   escuchar: [
     trazo(pol([[3, 21], [15, 21], [30, 7], [30, 57], [15, 43], [3, 43]])),

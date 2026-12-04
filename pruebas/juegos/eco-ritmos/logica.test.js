@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  nuevaSecuencia, nuevaTanda, escuchado, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PADS, LARGOS, PROPUESTAS,
+} from '../../../src/juegos/eco-ritmos/logica.js';
+
+function azarCon(semilla) {
+  let a = semilla;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const sinTresSeguidos = (s) => s.every((p, i) => i < 2 || !(p === s[i - 1] && p === s[i - 2]));
+
+test('la tanda tiene retos de 2, 3, 3, 4 y 4 notas', () => {
+  assert.deepEqual(LARGOS, [2, 3, 3, 4, 4]);
+  for (let semilla = 0; semilla < 50; semilla++) {
+    const azar = azarCon(semilla);
+    let tanda = nuevaTanda({ azar });
+    const largos = [];
+    while (!tanda.terminada) {
+      largos.push(tanda.reto.secuencia.length);
+      tanda = avanzar(tanda, azar);
+    }
+    assert.deepEqual(largos, LARGOS);
+  }
+});
+
+test('ninguna secuencia repite un pad tres veces seguidas ni es igual a la anterior', () => {
+  for (let semilla = 0; semilla < 300; semilla++) {
+    const azar = azarCon(semilla);
+    let anterior = [];
+    for (const largo of [...LARGOS, 6, 8]) {
+      const s = nuevaSecuencia(largo, anterior, azar);
+      assert.equal(s.length, largo);
+      assert.ok(s.every((p) => Number.isInteger(p) && p >= 0 && p < PADS));
+      assert.ok(sinTresSeguidos(s), s.join());
+      assert.notEqual(s.join(), anterior.join());
+      anterior = s;
+    }
+  }
+});
+
+test('con azar extremo tampoco se queda colgado ni repite tres', () => {
+  for (const valor of [0, 0.999999]) {
+    const s = nuevaSecuencia(5, [], () => valor);
+    assert.ok(sinTresSeguidos(s), s.join());
+  }
+});
+
+test('la tanda empieza sin escuchar y con una propuesta sin pantalla', () => {
+  const tanda = nuevaTanda({ azar: azarCon(1) });
+  assert.equal(tanda.indice, 0);
+  assert.equal(tanda.terminada, false);
+  assert.deepEqual([tanda.reto.hechas, tanda.reto.escuchado], [0, false]);
+  assert.ok(PROPUESTAS.includes(tanda.propuesta));
+});
+
+test('tocar antes de escuchar no cuenta', () => {
+  const tanda = nuevaTanda({ azar: azarCon(2) });
+  const { tanda: despues, acierto } = tocarPad(tanda, tanda.reto.secuencia[0]);
+  assert.equal(acierto, false);
+  assert.equal(despues, tanda);
+});
+
+test('acierto avanza una nota; fallo vuelve a cero sin tocar la tanda de entrada', () => {
+  const tanda = escuchado(nuevaTanda({ azar: azarCon(3) }));
+  const [a, b] = tanda.reto.secuencia;
+  const uno = tocarPad(tanda, a);
+  assert.equal(uno.acierto, true);
+  assert.equal(uno.tanda.reto.hechas, 1);
+  assert.equal(tanda.reto.hechas, 0, 'la tanda de entrada no cambia');
+  const malo = (b + 1) % PADS;
+  const fallo = tocarPad(uno.tanda, malo);
+  assert.equal(fallo.acierto, false);
+  assert.equal(fallo.tanda.reto.hechas, 0);
+  assert.equal(uno.tanda.reto.hechas, 1, 'la tanda de entrada no cambia');
+  assert.equal(fallo.tanda.reto.escuchado, true, 'sigue oída: no hace falta volver a escuchar');
+});
+
+test('completar el reto, avanzar y terminar con una propuesta', () => {
+  const azar = azarCon(4);
+  let tanda = nuevaTanda({ azar });
+  for (let i = 0; i < LARGOS.length; i++) {
+    assert.equal(retosHechos(tanda), i);
+    assert.equal(retoCompleto(tanda), false);
+    tanda = escuchado(tanda);
+    for (const pad of [...tanda.reto.secuencia]) {
+      assert.equal(siguientePad(tanda), pad);
+      tanda = tocarPad(tanda, pad).tanda;
+    }
+    assert.equal(retoCompleto(tanda), true);
+    assert.equal(siguientePad(tanda), null);
+    assert.equal(retosHechos(tanda), i + 1);
+    assert.equal(tocarPad(tanda, 0).acierto, false, 'un reto completo no admite más toques');
+    tanda = avanzar(tanda, azar);
+  }
+  assert.equal(tanda.terminada, true);
+  assert.ok(PROPUESTAS.includes(tanda.propuesta));
+});
+
+test('escuchar de nuevo en mitad del reto empieza la secuencia desde la primera nota', () => {
+  let tanda = escuchado(nuevaTanda({ azar: azarCon(5) }));
+  tanda = tocarPad(tanda, tanda.reto.secuencia[0]).tanda;
+  assert.equal(escuchado(tanda).reto.hechas, 0);
+});

@@ -22,9 +22,9 @@
 .ficha-cara { transition: transform var(--t-subir) var(--ease-out); }
 .ficha-canto-medio { display: none; }
 
-.pulsado .ficha-cara {
+.pulsado .ficha-cara, .encendido .ficha-cara { /* encendido: un pad que suena solo, hundido sin que nadie lo toque */
   transform: translateY(var(--d));
   transition-duration: var(--t-bajar);
 }
-.pulsado .ficha-canto-entero { display: none; }
-.pulsado .ficha-canto-medio { display: inline; }
+.pulsado .ficha-canto-entero, .encendido .ficha-canto-entero { display: none; }
+.pulsado .ficha-canto-medio, .encendido .ficha-canto-medio { display: inline; }

@@ -16,7 +16,7 @@ Ojo: este repositorio irá a GitHub Pages y en la versión gratuita será públi
 - Pantallas anchas: composición de tablet centrada, ancho máximo ~800–960 px, kraft a los lados.
 - Datos solo en el dispositivo: sin cuentas, sin servidor, sin analítica. Perfiles desde el primer día.
 - Coste cero: ningún servicio de pago.
-- Audio: sonidos de interfaz e instrumentos como archivos incluidos; voz solo con la del dispositivo (Web Speech API, es-ES) y solo cuando el niño la pide. El audio se desbloquea con el toque en JUGAR de la pantalla de arranque.
+- Audio: sonidos de interfaz e instrumentos **generados en el navegador con Web Audio** (`src/audio/sonidos.js`), sin archivos de sonido; voz solo con la del dispositivo (Web Speech API, es-ES) y solo cuando el niño la pide. El audio se desbloquea con el toque en JUGAR de la pantalla de arranque.
 - Rendimiento: color plano y cantos sólidos. Sin filtros, desenfoques ni texturas. Animar solo con `transform`, nunca trazados.
 - Alojamiento: GitHub Pages.
 
@@ -41,7 +41,7 @@ Ojo: este repositorio irá a GitHub Pages y en la versión gratuita será públi
 ## Estructura
 ```
 index.html, manifest.webmanifest, sw.js (en la raíz), package.json
-recursos/   iconos/ fuentes/ sonidos/ recortes/ (SVG exportados, no se editan)
+recursos/   iconos/ fuentes/ recortes/ (SVG exportados, no se editan)
 src/        main.js, navegacion.js
   estilos/    tokens.css, base.css
   recortes/   generador (no importa nada del resto)

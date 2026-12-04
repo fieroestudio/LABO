@@ -1,0 +1,249 @@
+// LABO — Eco de ritmos (puerta Música): la app toca una secuencia de pads y el niño la repite, al ritmo que quiera.
+// Tanda de 5 retos con tira arriba. La secuencia solo suena cuando el niño pulsa ESCUCHA. Un fallo no suena a error:
+// el pad suena como cualquier instrumento y las marcas vuelven a vacío (hay que repetir desde la primera nota).
+// Pasados unos segundos atascado, el pad que toca se rodea de caléndula (nunca toca solo).
+// Todo lo que importa vive en `estado` (la tanda, la ayuda): girar el móvil redibuja desde él.
+// La mano fantasma sale sola la primera vez que el perfil entra y después con el botón de la mano.
+
+import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
+import { cabecera } from '../../interfaz/cabecera.js';
+import { temporizadorAyuda } from '../../interfaz/ayuda.js';
+import { div } from '../../interfaz/dom.js';
+import { pad } from '../../interfaz/pad.js';
+import { manoFantasma } from '../../interfaz/mano.js';
+import { finDeTanda, tira } from '../../interfaz/tanda.js';
+import { acorde, finalDeTanda, retoLogrado } from '../../audio/acordes.js';
+import { grupo, NOTAS, tocar } from '../../audio/sonidos.js';
+import { marcarVisto, yaVisto } from '../../datos/vistos.js';
+import { avanzar, escuchado, nuevaTanda, retoCompleto, retosHechos, siguientePad, tocarPad, LARGOS } from './logica.js';
+
+const JUEGO = 'eco-ritmos';
+// De grave a agudo, en orden de lectura; los colores van de oscuro a claro (una pista más para distinguirlos).
+const PADS = [
+  { nombre: 'TAMBOR', instrumento: 'tambor', color: 'ciruela' },
+  { nombre: 'CAJA CHINA', instrumento: 'cajaChina', color: 'hoja' },
+  { nombre: 'XILÓFONO', instrumento: 'xilofono', nota: NOTAS.sol, color: 'mandarina' },
+  { nombre: 'CAMPANITA', instrumento: 'campanita', nota: NOTAS.do2, color: 'cielo' },
+];
+const ESPERA_INICIO = 0.4;   // s antes de la primera nota de la secuencia
+const ENTRE_NOTAS = 0.65;    // s entre notas
+const LUZ = 300;             // ms que un pad queda encendido
+const DEMO_PULSA = 1500;     // ms que tarda la mano en llegar al pad (el 60 % de su recorrido)
+const AVISO_COMPLETO = 350;  // ms entre la última nota del niño y el botón SIGUIENTE
+const GRANDE = 160;          // el pad más grande
+const ANCHO_ESCUCHA = 160;
+const ALTO_ESCUCHA = 96;
+const LADO_ALTAVOZ = 72;
+const SEPARACION = 8;
+
+const centro = (el) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+
+export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
+  estado.tanda ??= nuevaTanda();
+  estado.ayuda ??= false;
+  estado.vistoPrevio ??= yaVisto(almacen, perfil.id, JUEGO).catch(() => true); // sin guardado no hay demostración sola
+  const plazos = new Set(); // temporizadores vivos: todos se cancelan al girar o salir
+  const secuencia = grupo(); // lo que suena de la secuencia: cancelarlo no deja sonidos colgados
+  let limpiarPantalla = () => {};
+  let sonando = false;
+  let pads = [];
+
+  const esperar = (ms, hacer) => {
+    const id = setTimeout(() => { plazos.delete(id); hacer(); }, ms);
+    plazos.add(id);
+  };
+  const encender = (i) => {
+    pads[i]?.classList.add('encendido');
+    esperar(LUZ, () => pads[i]?.classList.remove('encendido'));
+  };
+  const sonarPad = (i) => {
+    const { instrumento, nota } = PADS[i];
+    tocar(instrumento, nota);
+    encender(i);
+  };
+
+  // Cada cambio grande redibuja la pantalla entera desde `estado`, igual que al girar el móvil.
+  function dibujar() {
+    limpiarPantalla();
+    contenedor.replaceChildren();
+    limpiarPantalla = construir();
+  }
+  dibujar();
+  return () => {
+    limpiarPantalla();
+    secuencia.cancelar();
+    plazos.forEach(clearTimeout);
+  };
+
+  function construir() {
+    const { tanda } = estado;
+    if (tanda.terminada) {
+      if (!estado.finSonado) { estado.finSonado = true; finalDeTanda(); }
+      contenedor.append(finDeTanda({
+        ancho, color: 'hoja', propuesta: tanda.propuesta,
+        alCasa: () => ir('casa'),
+        alOtra: () => ir('eco'),
+      }));
+      pads = [];
+      return () => {};
+    }
+
+    const completo = retoCompleto(tanda);
+    const { secuencia: notas } = tanda.reto;
+    const aroEn = estado.ayuda && !completo ? siguientePad(tanda) : -1;
+    const temporizador = temporizadorAyuda(() => {
+      estado.ayuda = true;
+      dibujar();
+    });
+    let quitarMano = () => {};
+    let plazoDemo = null;
+    const cancelarMano = () => { // la mano y el sonido del pad que enseña van juntos
+      quitarMano();
+      clearTimeout(plazoDemo);
+    };
+
+    const marcas = () => {
+      const el = tira({ total: notas.length, hechas: estado.tanda.reto.hechas, color: (i) => PADS[notas[i]].color });
+      el.classList.add('marcas');
+      return el;
+    };
+    let elementoMarcas = marcas();
+
+    // Los pads responden al instante (pointerdown), no al soltar; con teclado, al "click" sin posición.
+    const pulsar = (i) => {
+      if (sonando) return;
+      sonarPad(i);
+      const antes = estado.tanda;
+      if (retoCompleto(antes)) return; // ya completo: el pad sigue sonando, nada más
+      const { tanda: nueva, acierto } = tocarPad(antes, i);
+      estado.tanda = nueva;
+      const fallo = !acierto && antes.reto.escuchado;
+      if (retoCompleto(nueva)) {
+        temporizador.parar();
+        estado.ayuda = false;
+        esperar(AVISO_COMPLETO, () => { retoLogrado(); dibujar(); });
+      } else if (estado.ayuda) {
+        estado.ayuda = false;
+        dibujar();
+        encender(i);
+        if (fallo) rebotar(i);
+      } else {
+        if (fallo) rebotar(i);
+        const nuevo = marcas();
+        elementoMarcas.replaceWith(nuevo);
+        elementoMarcas = nuevo;
+      }
+    };
+    const rebotar = (i) => {
+      pads[i].classList.remove('rebota');
+      void pads[i].offsetWidth; // reinicia la animación si ya estaba puesta
+      pads[i].classList.add('rebota');
+    };
+
+    const cajaPads = div('eco-pads');
+    // Los pads se crean al final, cuando ya se sabe cuánto sitio sobra (ver abajo).
+    const crearPads = (lado) => {
+      pads = PADS.map(({ nombre, color }, i) => {
+        const el = pad({ lado, color, nombre, ayuda: aroEn === i });
+        el.addEventListener('pointerdown', () => pulsar(i));
+        el.addEventListener('click', (e) => { if (e.detail === 0) pulsar(i); });
+        return el;
+      });
+      cajaPads.append(...pads);
+    };
+
+    // Escuchar: la secuencia no suena sola. Mientras suena, ESCUCHA se ve inactivo y los pads no responden.
+    const escucha = () => {
+      if (sonando) return;
+      sonando = true;
+      temporizador.parar();
+      pantalla.classList.add('escuchando');
+      notas.forEach((numero, k) => {
+        const { instrumento, nota } = PADS[numero];
+        secuencia.tocar(instrumento, nota, ESPERA_INICIO + k * ENTRE_NOTAS);
+        esperar((ESPERA_INICIO + k * ENTRE_NOTAS) * 1000, () => encender(numero));
+      });
+      esperar((ESPERA_INICIO + notas.length * ENTRE_NOTAS) * 1000, () => {
+        sonando = false;
+        estado.tanda = escuchado(estado.tanda);
+        estado.ayuda = false;
+        dibujar();
+      });
+    };
+    // Solo el icono (el triángulo de reproducir, la flecha): con etiqueta no cabe junto al altavoz en 320 px.
+    const botonEscucha = completo
+      ? boton({
+        ancho: ANCHO_ESCUCHA, alto: ALTO_ESCUCHA, color: 'hoja', icono: 'siguiente', disposicion: 'solo',
+        etiqueta: tanda.indice + 1 === LARGOS.length ? 'TERMINAR' : 'SIGUIENTE',
+        alPulsar: () => { estado.tanda = avanzar(estado.tanda); estado.ayuda = false; dibujar(); },
+      })
+      : boton({ ancho: ANCHO_ESCUCHA, alto: ALTO_ESCUCHA, color: 'hoja', icono: 'play', disposicion: 'solo', etiqueta: 'ESCUCHA', alPulsar: escucha });
+    botonEscucha.classList.add('eco-escucha');
+    const escuchaInactiva = boton({ ancho: ANCHO_ESCUCHA, alto: ALTO_ESCUCHA, color: 'hoja', icono: 'play', disposicion: 'solo', etiqueta: 'ESCUCHA', inactivo: true });
+    escuchaInactiva.classList.add('eco-escucha-inactiva');
+    const inferior = div('eco-inferior');
+    inferior.append(
+      botonEscucha,
+      ...(completo ? [] : [escuchaInactiva]),
+      boton({ ancho: LADO_ALTAVOZ, alto: LADO_ALTAVOZ, color: 'papel', etiqueta: 'PROBAR SONIDO', icono: 'escuchar', disposicion: 'solo', alPulsar: acorde }),
+    );
+
+    // La demostración enseña la jugada que tocaría ahora; no toca la partida.
+    const demostrar = () => {
+      if (completo || sonando) return;
+      cancelarMano();
+      if (!tanda.reto.escuchado) {
+        quitarMano = manoFantasma({ hasta: centro(botonEscucha) });
+        return;
+      }
+      const jugada = siguientePad(tanda);
+      quitarMano = manoFantasma({ hasta: centro(pads[jugada]) });
+      plazoDemo = setTimeout(() => sonarPad(jugada), DEMO_PULSA);
+    };
+
+    const pantalla = div('pantalla eco');
+    pantalla.append(
+      cabecera({
+        titulo: 'ECO DE\nRITMOS',
+        alVolver: () => ir('area', { area: 'musica' }),
+        accion: { etiqueta: 'VER CÓMO SE JUEGA', icono: 'mano', disposicion: 'solo', color: 'papel', inactivo: completo, alPulsar: demostrar },
+      }),
+      tira({ total: LARGOS.length, hechas: retosHechos(tanda), color: 'hoja' }),
+      cajaPads,
+      elementoMarcas,
+      inferior,
+    );
+    contenedor.append(pantalla);
+
+    // Los pads llenan la caja que sobra (en cuadrícula de 2 × 2), sin pasar de GRANDE ni bajar de lo táctil.
+    const caja = cajaPads.getBoundingClientRect();
+    crearPads(Math.max(LADO_TACTIL, Math.min(GRANDE, Math.floor((Math.min(caja.width, caja.height) - SEPARACION) / 2))));
+
+    // La ayuda cuenta desde el último toque, solo con la secuencia ya oída. Una vez encendida se queda hasta acertar.
+    if (tanda.reto.escuchado && !estado.ayuda && !completo) {
+      temporizador.reiniciar();
+      pantalla.addEventListener('pointerdown', temporizador.reiniciar);
+    }
+
+    // La primera vez que el perfil entra en el juego, la mano hace el gesto una vez.
+    if (!estado.demoHecha) {
+      estado.vistoPrevio.then((visto) => {
+        if (visto || estado.demoHecha || !pantalla.isConnected) return;
+        // Se anota al empezar de verdad: si se gira antes, la siguiente pantalla la repite.
+        esperar(500, () => {
+          estado.demoHecha = true;
+          marcarVisto(almacen, perfil.id, JUEGO).catch((error) => console.error('No se pudo anotar la demostración', error));
+          demostrar();
+        });
+      });
+    }
+
+    return () => {
+      temporizador.parar();
+      cancelarMano();
+    };
+  }
+}
