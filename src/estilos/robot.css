@@ -1,0 +1,70 @@
+/* LABO — Robot (puerta Números y lógica): tablero, monstruo, tira del programa y mando de abajo. */
+
+.pantalla.robot { justify-content: flex-start; gap: var(--s2); }
+.robot .tira { align-self: center; }
+
+/* Tablero: una hoja de papel sin canto con las casillas separadas por líneas discontinuas; llena el sitio que sobra. */
+.robot-tablero { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+.robot-hoja { position: relative; flex: none; background: var(--papel); }
+.robot-hoja > * { position: absolute; left: 0; top: 0; }
+.robot-lineas, .robot-rastro { pointer-events: none; }
+.robot-salida { background: var(--chicle); }
+.robot-galleta, .robot-cuerpo { display: flex; align-items: center; justify-content: center; }
+.robot-galleta svg, .robot-cuerpo > svg { display: block; }
+/* El monstruo se mueve solo con transform; la duración la pone la pantalla (un paso, o la vuelta a la salida). */
+.robot-monstruo { transition: transform 250ms var(--ease-in-out); }
+.robot-cuerpo { width: 100%; height: 100%; }
+.robot-cuerpo.salta { animation: salta 500ms var(--ease-out); }
+.robot-cuerpo.rebote-borde { animation: rebote-borde 250ms var(--ease-in-out); }
+@keyframes salta {
+  30% { transform: translateY(var(--salto)); }
+  60% { transform: none; }
+  80% { transform: translateY(calc(var(--salto) / 3)); }
+}
+@keyframes rebote-borde {
+  50% { transform: translate(var(--bx), var(--by)); }
+}
+
+/* La tira del programa: cinco huecos hundidos; el bloque que se ejecuta lleva el aro y va por encima de sus vecinos. */
+.robot-programa { align-self: stretch; display: flex; justify-content: center; }
+.robot-hueco { position: relative; }
+.robot-hueco svg { display: block; }
+.robot-activo { z-index: 1; }
+
+/* Lo de abajo: en el nivel 1 la fila de 4 botones; en el 2, la bandeja y BORRAR + PLAY (o SIGUIENTE al completar). */
+.robot-mando { display: flex; flex-direction: column; align-items: center; gap: var(--s1); }
+.robot-botones { display: flex; gap: var(--s1); }
+.robot-bloque { width: 72px; display: flex; justify-content: center; }
+.robot-bloque svg, .robot .bandeja-casilla svg { display: block; }
+.robot .bandeja-casilla.arrastrando { visibility: hidden; }
+.robot .bandeja-casilla.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out) var(--t-volver); } /* rebota: tanda.css */
+.robot-bloqueada { pointer-events: none; } /* mientras se ejecuta, la bandeja no responde */
+.robot-mano-inactiva { display: none; }
+.robot.ejecutando .robot-mano { display: none; }
+.robot.ejecutando .robot-mano-inactiva { display: block; }
+
+@media (max-height: 700px) {
+  .pantalla.robot { gap: var(--s1); }
+}
+
+/* Móvil girado (mismo criterio que mesa.css): a la izquierda el tablero (con la cabecera de la derecha a su lado), la tira y la
+   tanda; a la derecha la cabecera y el mando. El tablero ocupa las dos primeras filas para que no pierda el alto de la cabecera. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.robot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 168px 140px; /* 168: bandeja de 2 columnas; 140: BORRAR y PLAY (de 72 y 88 de ancho) en columna */
+    grid-template-rows: auto 1fr auto auto;
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+    align-items: start;
+  }
+  .pantalla.robot .cabecera-titulo { display: none; } /* con VOLVER y la mano basta */
+  .pantalla.robot > .cabecera { grid-column: 2 / 4; grid-row: 1; justify-content: space-between; }
+  .pantalla.robot > .robot-tablero { grid-column: 1; grid-row: 1 / 3; align-self: stretch; }
+  .pantalla.robot > .robot-programa { grid-column: 1; grid-row: 3; }
+  .pantalla.robot > .tira { grid-column: 1; grid-row: 4; }
+  .pantalla.robot > .robot-mando { display: contents; }
+  .robot-mando > .bandeja { grid-column: 2; grid-row: 2 / 4; width: 168px; align-content: start; }
+  .robot-mando > .robot-botones { grid-column: 3; grid-row: 2 / 4; flex-direction: column; align-items: center; }
+  .robot-mando > .boton { grid-column: 2 / 4; grid-row: 2 / 4; justify-self: center; align-self: center; }
+}

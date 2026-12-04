@@ -33,9 +33,6 @@
 .taller .bandeja-casilla.arrastrando { visibility: hidden; }
 /* Fallo: al volver, la letra rebota un poco. El retraso es lo que tarda en llegar. */
 .taller .bandeja-casilla.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out) var(--t-volver); }
-@keyframes rebota {
-  50% { transform: translateY(calc(-1 * var(--rebote))); }
-}
 .taller-inferior { align-self: center; }
 
 /* Móvil girado (mismo criterio que mesa.css): lo de la izquierda en columna y la bandeja a la derecha. */

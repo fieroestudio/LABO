@@ -7,7 +7,13 @@ export function temporizadorAyuda(alAtascarse, espera = ESPERA_AYUDA) {
   let plazo = null;
   const parar = () => { clearTimeout(plazo); plazo = null; };
   return {
-    reiniciar() { parar(); plazo = setTimeout(alAtascarse, espera); },
+    reiniciar() {
+      parar();
+      plazo = setTimeout(() => {
+        if (globalThis.document?.querySelector('.arrastre')) this.reiniciar(); // nunca a mitad de un arrastre: la pantalla se redibujaría bajo el dedo
+        else alAtascarse();
+      }, espera);
+    },
     parar,
   };
 }

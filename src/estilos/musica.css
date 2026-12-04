@@ -33,7 +33,7 @@
 .pad .luz { display: none; }
 .pad.encendido .velo { display: none; }
 .pad.encendido .luz { display: inline; }
-.pad.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out); } /* rebota: los fotogramas de taller.css */
+.pad.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out); } /* rebota: los fotogramas de tanda.css */
 
 .eco-inferior { display: flex; align-items: center; justify-content: center; gap: var(--s1); }
 .pantalla.eco:not(.escuchando) .eco-escucha-inactiva, .pantalla.eco.escuchando .eco-escucha { display: none; }

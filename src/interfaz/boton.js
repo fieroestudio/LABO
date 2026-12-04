@@ -22,11 +22,23 @@ function etiquetaSvg(lineas, tinta, tipo, x, yArriba, ancla) {
   return `<text font-size="${px}" fill="${fill}" text-anchor="${ancla}">${tspans}</text>`;
 }
 
+// Eventos de puntero: ratón, dedo y lápiz con el mismo código. Lo usa todo lo que se hunde al pulsar.
+export function hundirAlPulsar(el) {
+  const hundir = () => el.classList.add('pulsado');
+  const subir = () => el.classList.remove('pulsado');
+  el.addEventListener('pointerdown', hundir);
+  el.addEventListener('pointerup', subir);
+  el.addEventListener('pointercancel', subir);
+  el.addEventListener('pointerleave', subir);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') hundir(); });
+  el.addEventListener('keyup', subir);
+}
+
 // opciones: { ancho, alto (caja entera), color, etiqueta, icono, disposicion: 'columna' | 'fila' | 'solo', texto: 'normal' | 'grande',
-// fondo (color sobre el que se apoya), seleccionado, inactivo, alPulsar }
+// fondo (color sobre el que se apoya), seleccionado, inactivo, ayuda (aro de caléndula), alPulsar }
 // 'solo': únicamente el icono, o una cara lisa sin icono (un color); `etiqueta` queda como nombre accesible.
 // `inactivo`: ficha hundida y sin respuesta (estado inactiva).
-export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, disposicion = 'columna', texto = 'normal', fondo = 'kraft', seleccionado = false, inactivo = false, alPulsar }) {
+export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, disposicion = 'columna', texto = 'normal', fondo = 'kraft', seleccionado = false, inactivo = false, ayuda = false, alPulsar }) {
   const canto = cantoDe(ancho, alto);
   const cara = alto - canto;
   const recorte = cut('cuadrado', ancho, cara, { id: `boton/${etiqueta}` });
@@ -56,21 +68,13 @@ export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, dispos
   el.className = 'boton';
   el.setAttribute('aria-label', lineas.join(' '));
   if (nombreIcono) pegatinas = `<g class="icono">${pegatinas}</g>`;
-  el.innerHTML = ficha({ recorte, color, fondo, pegatinas, seleccion: seleccionado, ...(inactivo ? { estado: 'inactiva' } : { tactil: true }) });
+  el.innerHTML = ficha({ recorte, color, fondo, pegatinas, seleccion: seleccionado, ayuda, ...(inactivo ? { estado: 'inactiva' } : { tactil: true }) });
   if (inactivo) {
     el.disabled = true;
     return el;
   }
 
-  // Eventos de puntero: ratón, dedo y lápiz con el mismo código.
-  const hundir = () => el.classList.add('pulsado');
-  const subir = () => el.classList.remove('pulsado');
-  el.addEventListener('pointerdown', hundir);
-  el.addEventListener('pointerup', subir);
-  el.addEventListener('pointercancel', subir);
-  el.addEventListener('pointerleave', subir);
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') hundir(); });
-  el.addEventListener('keyup', subir);
+  hundirAlPulsar(el);
   if (alPulsar) el.addEventListener('click', alPulsar);
   return el;
 }

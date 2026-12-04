@@ -8,6 +8,7 @@ import { bandeja } from '../../interfaz/bandeja.js';
 import { boton } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
+import { centro, rebotar } from '../../interfaz/dom.js';
 import { manoFantasma } from '../../interfaz/mano.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { decir, hayVoz, alCambiarVoces } from '../../audio/voz.js';
@@ -35,10 +36,6 @@ const div = (clase) => {
   return el;
 };
 const letraEn = (letra, estado, lado = LADO_LETRA) => fichaLetra({ letra, lado, estado, fondo: estado === 'reposo' ? 'papel' : 'kraft' });
-const centro = (el) => {
-  const r = el.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-};
 
 export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda({ nivel: estado.nivel, excluir: estado.excluir });
@@ -112,12 +109,6 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
     };
 
     // Un fallo no se anota: la ficha vuelve deslizándose y, al llegar, rebota un poco.
-    const rebotar = () => {
-      if (!ultimaCasilla) return;
-      ultimaCasilla.classList.remove('rebota');
-      void ultimaCasilla.offsetWidth; // reinicia la animación si ya estaba puesta
-      ultimaCasilla.classList.add('rebota');
-    };
     const fichas = tanda.reto.bandeja.map(({ id, letra }) => ({
       etiqueta: letra,
       html: letraEn(letra, 'reposo'),
@@ -133,7 +124,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
         const hueco = huecoEn(centroX, centroY);
         const { tanda: nueva, acierto } = hueco < 0 ? { acierto: false } : colocar(tanda, id, hueco);
         if (!acierto) {
-          rebotar();
+          if (ultimaCasilla) rebotar(ultimaCasilla);
           return false;
         }
         estado.tanda = nueva;
