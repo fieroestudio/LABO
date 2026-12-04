@@ -40,12 +40,27 @@ export function anadir(escena, { forma, color, x, y }) {
   return { escena: { piezas: [...escena.piezas, pieza], siguiente: id + 1 }, id };
 }
 
-// Mover pone la pieza encima de todas.
-export function mover(escena, id, x, y) {
+// El orden de `piezas` es el de las capas: la primera está al fondo y la última, delante.
+export function alFrente(escena, id) {
   const pieza = escena.piezas.find((p) => p.id === id);
-  if (!pieza) return escena;
-  const movida = { ...pieza, x: limitar(x, 0, 1), y: limitar(y, 0, 1) };
-  return { ...escena, piezas: [...escena.piezas.filter((p) => p.id !== id), movida] };
+  if (!pieza || escena.piezas.at(-1) === pieza) return escena;
+  return { ...escena, piezas: [...escena.piezas.filter((p) => p !== pieza), pieza] };
+}
+
+export function alFondo(escena, id) {
+  const pieza = escena.piezas.find((p) => p.id === id);
+  if (!pieza || escena.piezas[0] === pieza) return escena;
+  return { ...escena, piezas: [pieza, ...escena.piezas.filter((p) => p !== pieza)] };
+}
+
+// Si la pieza tiene otras detrás: es lo que dice si "al fondo" cambia algo.
+export function puedeIrAlFondo(escena, id) {
+  return escena.piezas.findIndex((p) => p.id === id) > 0;
+}
+
+// Mover pone la pieza delante de todas.
+export function mover(escena, id, x, y) {
+  return alFrente(cambiar(escena, id, (p) => ({ ...p, x: limitar(x, 0, 1), y: limitar(y, 0, 1) })), id);
 }
 
 // Si el tamaño puede cambiar en ese sentido (paso: +1 agranda, −1 achica).

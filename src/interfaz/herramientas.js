@@ -13,8 +13,8 @@ export function medidasFila(ancho, n) {
   return { lado, hueco };
 }
 
-// herramientas: [{ etiqueta, icono, color = 'papel', inactiva, seleccionada, alPulsar }]; `porFila` en las que no caben todas en una.
-export function herramientas({ ancho, porFila = 4, herramientas: lista }) {
+// herramientas: [{ etiqueta, icono, color = 'papel', inactiva, seleccionada, alPulsar }]; `porFila`: cuántas caben por fila (las demás pasan a la siguiente).
+export function herramientas({ ancho, porFila, herramientas: lista }) {
   const { lado, hueco } = medidasFila(ancho, porFila);
   const fila = document.createElement('div');
   fila.className = 'herramientas';
