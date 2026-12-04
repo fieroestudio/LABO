@@ -5,6 +5,7 @@
 import { cut, ficha } from '../recortes/recortes.js';
 import { boton } from './boton.js';
 import { cabecera } from './cabecera.js';
+import { anchoBotonesFinal } from './dom.js';
 
 const MARCA = 24; // lado de cada marca de la tira
 
@@ -23,6 +24,7 @@ export function tira({ total, hechas, color }) {
 
 // color: el del área. propuesta: texto en mayúsculas; un "\n" parte la línea.
 export function finDeTanda({ ancho, color, propuesta, alCasa, alOtra }) {
+  const anchoBotones = anchoBotonesFinal(ancho);
   const el = document.createElement('div');
   el.className = 'pantalla fin-tanda';
   const tarjeta = document.createElement('div');
@@ -37,8 +39,8 @@ export function finDeTanda({ ancho, color, propuesta, alCasa, alOtra }) {
   el.append(
     cabecera({ titulo: 'TANDA\nTERMINADA', alVolver: alCasa }),
     tarjeta,
-    boton({ ancho, alto: 128, texto: 'grande', color, etiqueta: 'A CASA', alPulsar: alCasa }),
-    boton({ ancho: Math.floor(ancho * 0.6), alto: 72, color: 'papel', etiqueta: 'OTRA TANDA', alPulsar: alOtra }),
+    boton({ ancho: anchoBotones, alto: 128, texto: 'grande', color, etiqueta: 'A CASA', alPulsar: alCasa }),
+    boton({ ancho: Math.floor(anchoBotones * 0.6), alto: 72, color: 'papel', etiqueta: 'OTRA TANDA', alPulsar: alOtra }),
   );
   return el;
 }

@@ -6,14 +6,15 @@
 //   entrar → "he olvidado" → pregunta     dentro → "cambiar PIN" → nuevo
 // `motivo`: crear (primera vez), recuperar (olvidado) o cambiar (desde dentro); solo decide a dónde lleva VOLVER.
 
-import { boton } from '../interfaz/boton.js';
+import { boton, LADO_TACTIL } from '../interfaz/boton.js';
 import { cabecera } from '../interfaz/cabecera.js';
-import { div } from '../interfaz/dom.js';
-import { teclado, visor } from '../interfaz/teclado.js';
+import { div, esApaisado } from '../interfaz/dom.js';
+import { anchoTeclado, teclado, visor } from '../interfaz/teclado.js';
 import { CIFRAS_PIN, comprobarPin, guardarPin, hayPin } from '../datos/pin.js';
 import { crearPregunta, esRespuesta } from '../datos/pregunta-mayores.js';
 
 const CIFRAS_RESPUESTA = 3;
+const HUECO_APAISADO = 8; // el de .pantalla.pin en rincon.css
 const TEXTOS = { entrar: 'Escribe el PIN', nuevo: `Elige un PIN de ${CIFRAS_PIN} cifras`, repetir: 'Escríbelo otra vez' };
 
 export function rincon(contenedor, { ancho, ir, estado, almacen }) {
@@ -63,8 +64,10 @@ export function rincon(contenedor, { ancho, ir, estado, almacen }) {
     const texto = div('pin-texto');
     texto.innerHTML = lineas.map((l) => `<p>${l}</p>`).join('');
 
+    const apaisado = esApaisado();
     const teclas = teclado({
       ancho,
+      apaisado,
       alTeclear: (cifra) => {
         if (estado.ocupado || estado.digitos.length >= longitud) return;
         estado.digitos += cifra;
@@ -80,8 +83,10 @@ export function rincon(contenedor, { ancho, ir, estado, almacen }) {
 
     pantalla.replaceChildren(cabeza, texto, teclas);
     if (paso === 'entrar') {
+      // Girado, el botón queda bajo el texto, a la izquierda del teclado, y la etiqueta parte en dos líneas.
       pantalla.append(boton({
-        ancho: Math.floor(ancho * 0.6), alto: 88, color: 'papel', etiqueta: 'HE OLVIDADO\nEL PIN',
+        ancho: apaisado ? ancho - anchoTeclado(ancho, true) - HUECO_APAISADO : ancho, alto: LADO_TACTIL, color: 'papel',
+        etiqueta: apaisado ? 'HE OLVIDADO\nEL PIN' : 'HE OLVIDADO EL PIN',
         alPulsar: () => { cambiarA('pregunta', { motivo: 'recuperar' }); pintar(); },
       }));
     }

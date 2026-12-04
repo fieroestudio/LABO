@@ -1,0 +1,198 @@
+// Comprueba que ninguna pantalla obliga a desplazarse ni se sale de la pantalla, en varios tamaños de móvil.
+// Uso: npm run desbordes   (necesita Playwright instalado aparte; no es una dependencia del proyecto)
+//
+// Recorre cada pantalla con el servidor local, en un navegador sin cabeza, y mide:
+//   - que la página no tenga scroll (la nevera sí puede desplazar su lista: es a propósito),
+//   - que los botones, bandejas y textos queden dentro de la pantalla,
+//   - que cada botón mida al menos 72 × 72 (zona táctil mínima).
+// Sale con código 1 si algo falla. No forma parte de `npm test`: necesita un navegador.
+
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
+const PUERTO = Number(process.env.PUERTO) || 8099;
+const URL_APP = `http://localhost:${PUERTO}/`;
+const TACTIL_MIN = 72;
+const TAMANO = process.env.TAMANO; // p. ej. TAMANO=320x568 para mirar solo un tamaño
+const SOLO = process.env.SOLO && new RegExp(process.env.SOLO, 'i'); // p. ej. SOLO=casa
+
+const TAMANOS = [
+  [320, 568], [360, 640], [412, 915], // móviles en vertical
+  [568, 320], [640, 360], [915, 412], // girados
+  [375, 667], [360, 800], // otros móviles verticales habituales
+  [1280, 720], // ordenador
+];
+
+// Cada pantalla: cómo llegar desde la casa (o el arranque) con acciones de texto de botón.
+// Pasos: texto de un botón para pulsarlo; { hold } para mantenerlo pulsado 3 s; { teclear } para el teclado de cifras;
+// { arrastrar } para llevar la primera casilla de la bandeja al escenario. `montar`: pantalla a la que no se llega
+// jugando (el final de tanda): se dibuja directamente. `sin`: ejecutar con el perfil vacío (sin monstruo ni PIN).
+const PANTALLAS = [
+  { nombre: 'arranque', sin: true, pasos: [] },
+  { nombre: 'primera vez', sin: true, pasos: ['JUGAR'] },
+  { nombre: 'editor (primera vez)', sin: true, pasos: ['JUGAR', 'EMPEZAR'] },
+  { nombre: 'editor con paleta', sin: true, pasos: ['JUGAR', 'EMPEZAR', 'COLOR'] },
+  { nombre: 'casa', pasos: ['JUGAR'] },
+  { nombre: 'crear', pasos: ['JUGAR', 'CREAR'] },
+  { nombre: 'mesa', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES'] },
+  { nombre: 'mesa con paleta', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', 'COLOR'] },
+  { nombre: 'editor de monstruo', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS'] },
+  { nombre: 'editor: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS', { arrastrar: true }, 'VOLVER'] },
+  { nombre: 'mesa: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', { arrastrar: true }, 'VOLVER'] },
+  { nombre: 'letras', pasos: ['JUGAR', 'LETRAS'] },
+  { nombre: 'taller', pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
+  { nombre: 'final de tanda', montar: 'finDeTanda', pasos: ['JUGAR'] },
+  { nombre: 'nevera', pasos: ['JUGAR', 'LA NEVERA'], permiteScroll: '.nevera-lista' },
+  { nombre: 'monstruo de la nevera', pasos: ['JUGAR', 'LA NEVERA', 'ABRIR'] },
+  { nombre: 'rincón: PIN', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
+  { nombre: 'rincón: olvidado', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, 'HE OLVIDADO EL PIN'] },
+  { nombre: 'rincón: pregunta (primera vez)', sin: true, hayMonstruo: true, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
+  { nombre: 'rincón: dentro', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }] },
+];
+
+async function cargarPlaywright() {
+  try {
+    return createRequire(import.meta.url)('playwright');
+  } catch {
+    console.error('Falta Playwright. Instálalo fuera del proyecto (por ejemplo: npm i -g playwright) y vuelve a lanzar esto.');
+    process.exit(2);
+  }
+}
+
+async function esperarServidor() {
+  for (let i = 0; i < 50; i++) {
+    if (await fetch(URL_APP).then((r) => r.ok, () => false)) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('El servidor local no arranca');
+}
+
+// Deja guardado un monstruo en casa y un PIN (1234), como si el perfil ya se hubiera usado.
+async function sembrar(pagina, { monstruo, pin }) {
+  await pagina.evaluate(async ({ monstruo, pin }) => {
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const { guardarMonstruo } = await import('./src/datos/monstruos.js');
+    const { guardarPin } = await import('./src/datos/pin.js');
+    const { escenaVacia, anadir, COLOR_INICIAL } = await import('./src/juegos/monstruo/logica.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    if (monstruo) {
+      const { escena } = anadir(escenaVacia(), { pieza: 'cuerpo-cuadrado', color: COLOR_INICIAL, x: 0.5, y: 0.5 });
+      await guardarMonstruo(almacen, perfil, { contenido: escena, lienzo: { ancho: 300, alto: 300 } });
+    }
+    if (pin) await guardarPin(almacen, '1234');
+  }, { monstruo, pin });
+}
+
+const boton = (pagina, nombre) => pagina.locator(`button[aria-label="${nombre}"]`).first();
+
+async function ejecutarPaso(pagina, paso) {
+  if (typeof paso === 'string') await boton(pagina, paso).click();
+  else if (paso.hold) {
+    const caja = await boton(pagina, paso.hold).boundingBox();
+    await pagina.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+    await pagina.mouse.down();
+    await pagina.waitForTimeout(3300);
+    await pagina.mouse.up();
+  } else if (paso.arrastrar) {
+    const desde = await pagina.locator('.bandeja-casilla').first().boundingBox();
+    const hasta = await pagina.locator('.escenario').boundingBox();
+    await pagina.mouse.move(desde.x + desde.width / 2, desde.y + desde.height / 2);
+    await pagina.mouse.down();
+    await pagina.mouse.move(hasta.x + hasta.width / 2, hasta.y + hasta.height / 2, { steps: 5 });
+    await pagina.mouse.up();
+  } else for (const cifra of paso.teclear) await boton(pagina, cifra).click();
+  await pagina.waitForTimeout(150);
+}
+
+// Corre dentro de la página: dibuja una pantalla suelta en lugar de la actual.
+async function montar(cual) {
+  const app = document.getElementById('app');
+  const estilo = getComputedStyle(app);
+  const ancho = Math.floor(app.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight));
+  if (cual === 'finDeTanda') {
+    const { finDeTanda } = await import('./src/interfaz/tanda.js');
+    const propuesta = 'ESCRIBE UNA\nPALABRA EN UN\nPAPEL Y DIBÚJALA'; // la más ancha de las propuestas
+    app.replaceChildren(finDeTanda({ ancho, color: 'tomate', propuesta, alCasa() {}, alOtra() {} }));
+  }
+}
+
+// Corre dentro de la página. Devuelve la lista de problemas.
+function medir({ tactilMin, permiteScroll }) {
+  const problemas = [];
+  const { innerWidth: w, innerHeight: h } = window;
+  const raiz = document.documentElement;
+  if (raiz.scrollHeight > h + 1) problemas.push(`scroll vertical: la página mide ${raiz.scrollHeight} y caben ${h}`);
+  if (raiz.scrollWidth > w + 1) problemas.push(`scroll horizontal: la página mide ${raiz.scrollWidth} y caben ${w}`);
+  const permitido = permiteScroll ? document.querySelector(permiteScroll) : null;
+  for (const el of document.querySelectorAll('.pantalla *')) {
+    if (el === permitido || (el.closest('svg') !== null && el.tagName !== 'svg')) continue;
+    const { overflowY } = getComputedStyle(el);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) problemas.push(`${nombre(el)} tiene scroll interno`);
+  }
+  const vigilados = document.querySelectorAll('.pantalla button, .bandeja, .paleta, .escenario, .tarjeta, .cabecera, .cabecera-titulo, .pin-texto, .teclado, .visor');
+  for (const el of vigilados) {
+    if (permitido?.contains(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    if (r.left < -0.5 || r.top < -0.5 || r.right > w + 0.5 || r.bottom > h + 0.5) {
+      problemas.push(`${nombre(el)} se sale de la pantalla (${Math.round(r.left)},${Math.round(r.top)} → ${Math.round(r.right)},${Math.round(r.bottom)})`);
+    }
+    if (el.tagName === 'BUTTON' && !el.disabled && (r.width < tactilMin - 0.5 || r.height < tactilMin - 0.5)) {
+      problemas.push(`${nombre(el)} mide ${Math.round(r.width)} × ${Math.round(r.height)}, menos de ${tactilMin}`);
+    }
+  }
+  return problemas;
+
+  function nombre(el) {
+    return el.getAttribute('aria-label') ? `botón "${el.getAttribute('aria-label')}"` : `.${String(el.className).split(' ')[0] || el.tagName.toLowerCase()}`;
+  }
+}
+
+async function main() {
+  const { chromium } = await cargarPlaywright();
+  const servidor = spawn(process.execPath, ['scripts/servir.js'], { cwd: RAIZ, env: { ...process.env, PUERTO: String(PUERTO) }, stdio: 'ignore' });
+  const navegador = await chromium.launch();
+  let fallos = 0;
+  try {
+    await esperarServidor();
+    for (const [w, h] of TAMANOS.filter(([w, h]) => !TAMANO || `${w}x${h}` === TAMANO)) {
+      for (const pantalla of PANTALLAS.filter((p) => !SOLO || SOLO.test(p.nombre))) {
+        const contexto = await navegador.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800, serviceWorkers: 'block' });
+        const pagina = await contexto.newPage();
+        const errores = [];
+        pagina.on('pageerror', (e) => errores.push(`error de la página: ${e.message}`));
+        await pagina.goto(URL_APP);
+        if (!pantalla.sin || pantalla.hayMonstruo) {
+          await sembrar(pagina, { monstruo: !pantalla.sin || pantalla.hayMonstruo, pin: !pantalla.sin });
+          await pagina.reload();
+        }
+        let problemas;
+        try {
+          await pagina.waitForSelector('.pantalla', { timeout: 5000 });
+          for (const paso of pantalla.pasos) await ejecutarPaso(pagina, paso);
+          if (pantalla.montar) await pagina.evaluate(montar, pantalla.montar);
+          await pagina.waitForTimeout(250);
+          problemas = await pagina.evaluate(medir, { tactilMin: TACTIL_MIN, permiteScroll: pantalla.permiteScroll });
+        } catch (error) {
+          problemas = [`no se pudo llegar a la pantalla: ${error.message.split('\n')[0]}`];
+        }
+        problemas.push(...errores);
+        fallos += problemas.length ? 1 : 0;
+        console.log(`${problemas.length ? 'FALLA' : 'ok   '} ${w}x${h} ${pantalla.nombre}`);
+        for (const p of problemas) console.log(`        - ${p}`);
+        await contexto.close();
+      }
+    }
+  } finally {
+    await navegador.close();
+    servidor.kill();
+  }
+  console.log(fallos ? `\n${fallos} pantallas con problemas` : '\nTodas las pantallas caben en todos los tamaños');
+  process.exit(fallos ? 1 : 0);
+}
+
+main();

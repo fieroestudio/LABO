@@ -1,0 +1,61 @@
+/* LABO — pantallas de la app (casa, primera vez, monstruo de la nevera) en móvil girado.
+   Mismo criterio que APAISADO en interfaz/dom.js: en vez de una columna alta, dos columnas para que todo quepa sin desplazar. */
+
+/* En vertical, el contenedor de los botones no existe a efectos de maquetación. */
+.acciones-botones { display: contents; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Casa: a la izquierda el monstruo (con la entrada al rincón) y la nevera; a la derecha las cuatro puertas. */
+  .pantalla.casa {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 1fr auto;
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+    align-items: stretch;
+  }
+  .pantalla.casa > .casa-cabeza { grid-column: 1; grid-row: 1; }
+  .pantalla.casa > .casa-cabeza > .monstruo-casa { margin-right: calc(var(--tactil-min) + var(--s1)); } /* sin pisar el botón del rincón */
+  .pantalla.casa > .boton { grid-column: 1; grid-row: 2; }
+  .pantalla.casa > .puertas { grid-column: 2; grid-row: 1 / -1; align-self: center; gap: var(--s1); }
+
+  /* Primera vez: cabecera y texto a la izquierda; silueta y EMPEZAR a la derecha. */
+  .pantalla.primera-vez {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+    justify-content: space-between;
+  }
+  .pantalla.primera-vez > .cabecera { grid-column: 1; grid-row: 1; align-self: start; }
+  .pantalla.primera-vez > .texto-grande { grid-column: 1; grid-row: 2; align-self: center; }
+  .pantalla.primera-vez > .monstruo-casa { grid-column: 2; grid-row: 1; }
+  .pantalla.primera-vez > .boton { grid-column: 2; grid-row: 2; }
+
+  /* Monstruo de la nevera: la vitrina a la izquierda; VIVE EN CASA y EDITAR, uno sobre otro, a la derecha. */
+  .pantalla.acciones {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+  }
+  .pantalla.acciones > .cabecera { grid-column: 1; grid-row: 1; }
+  .pantalla.acciones .cabecera-titulo { display: none; } /* con VOLVER basta: la vitrina ya dice qué es */
+  .pantalla.acciones > .monstruo-casa { grid-column: 1; grid-row: 2; }
+  .pantalla.acciones > .acciones-botones { display: flex; flex-direction: column; gap: var(--s1); grid-column: 2; grid-row: 1 / -1; align-self: center; }
+
+  /* Final de tanda y pregunta de salir: el texto a la izquierda (bajo VOLVER) y los dos botones a la derecha. */
+  .pantalla.fin-tanda, .pantalla.pregunta {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+  }
+  .pantalla.fin-tanda > .cabecera, .pantalla.pregunta > .cabecera { grid-column: 1; grid-row: 1; align-self: start; }
+  .pantalla.fin-tanda > .fin-tanda-tarjeta { grid-column: 1; grid-row: 2; align-self: start; }
+  .pantalla.fin-tanda > .boton, .pantalla.pregunta > .boton { grid-column: 2; }
+  .pantalla.fin-tanda > .boton:first-of-type, .pantalla.pregunta > .boton:first-of-type { grid-row: 1; }
+  .pantalla.fin-tanda > .boton:last-of-type, .pantalla.pregunta > .boton:last-of-type { grid-row: 2; align-self: start; }
+}

@@ -6,11 +6,11 @@
 // pregunta antes de salir. `estado.base` es la escena tal como se abrió.
 
 import { arrastrable, cancelarArrastre } from '../../interfaz/arrastre.js';
-import { bandeja, RELLENO_BANDEJA, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
+import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { div, APAISADO } from '../../interfaz/dom.js';
 import { fichaForma } from '../../interfaz/forma.js';
-import { herramientas, medidasFila, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
+import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
 import { paleta, NOMBRES_COLOR } from '../../interfaz/paleta.js';
 import { pregunta } from '../../interfaz/pregunta.js';
 import { crearSoltar } from '../../interfaz/soltar.js';
@@ -134,8 +134,10 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   }
 
   function dibujarBandeja() {
-    const { lado } = medidasFila((apaisado ? ANCHO_BANDEJA_APAISADO : ancho) - 2 * RELLENO_BANDEJA, apaisado ? 2 : FORMAS.length);
+    const medidas = medidasBandeja(apaisado ? ANCHO_BANDEJA_APAISADO : ancho, apaisado ? 2 : FORMAS.length);
+    const { lado } = medidas;
     return bandeja({
+      medidas,
       piezas: FORMAS.map((forma) => {
         const alto = forma === 'semicirculo' ? LADO_BANDEJA / 2 : LADO_BANDEJA;
         const nueva = { forma, color: estado.color, giro: 0, tam: TAM_INICIAL };

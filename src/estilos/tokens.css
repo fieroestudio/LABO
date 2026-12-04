@@ -67,7 +67,8 @@
   --ease-in-out: cubic-bezier(.45, 0, .55, 1);
 }
 
-@media (max-width: 367px) {
+/* Móvil estrecho, o girado (donde el ancho sobra más que el alto y los márgenes de 24 se comen sitio que hace falta en la casa y el PIN). */
+@media (max-width: 367px), (orientation: landscape) and (max-height: 560px) {
   :root { --margen: 16px; }
 }
 

@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test",
     "servir": "node scripts/servir.js",
-    "version": "node scripts/version.js"
+    "version": "node scripts/version.js",
+    "desbordes": "node scripts/comprobar-desbordes.js"
   }
 }

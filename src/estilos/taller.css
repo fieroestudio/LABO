@@ -48,6 +48,8 @@
     row-gap: var(--s1);
   }
   .pantalla.taller > .cabecera { grid-column: 1; grid-row: 1; }
+  /* Como en la Mesa: sin título, porque con él la cabecera es más ancha que la columna de la izquierda. */
+  .pantalla.taller .cabecera-titulo { display: none; }
   .pantalla.taller > .tira { grid-column: 1; grid-row: 2; }
   .pantalla.taller > .tarjeta { grid-column: 1; grid-row: 3; min-height: 0; }
   .pantalla.taller > .huecos { grid-column: 1; grid-row: 4; }

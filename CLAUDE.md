@@ -35,6 +35,7 @@ Ojo: este repositorio irá a GitHub Pages y en la versión gratuita será públi
 - `npm test`: tests automáticos.
 - `npm run servir`: servidor local (`scripts/servir.js`, Node sin dependencias).
 - `npm run recortes`: exporta los SVG fijos a `recursos/recortes/`.
+- `npm run desbordes`: abre cada pantalla en móviles de varios tamaños (320 × 568, 360 × 640, 412 × 915, girados…) y falla si algo obliga a desplazar, se sale de la pantalla o baja de 72 px táctiles. Necesita Playwright instalado aparte (no es dependencia del proyecto) y no forma parte de `npm test`. Pasarlo cuando se toque una pantalla o su maquetación. Las pantallas reciben `ancho` y `alto` útiles y deben caber en ellos.
 - `npm run version`: actualiza la lista de archivos y la versión de la caché del service worker. Ejecutarlo antes de cada commit: `npm test` falla si `sw.js` no está al día.
 
 ## Estructura
