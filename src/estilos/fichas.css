@@ -16,7 +16,6 @@
   touch-action: manipulation;
 }
 .boton:disabled { cursor: default; }
-.boton:disabled .icono path { fill: var(--kraft-canto); } /* inactivo: el icono se apaga */
 .boton:focus-visible { outline: 4px solid var(--calendula); outline-offset: 4px; }
 
 .ficha-cara { transition: transform var(--t-subir) var(--ease-out); }

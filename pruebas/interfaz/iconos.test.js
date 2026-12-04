@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { icono, insignia, NOMBRES_ICONOS, anchoIcono, MANO } from '../../src/interfaz/iconos.js';
-import { PALETA } from '../../src/recortes/recortes.js';
+import { PALETA, cut, ficha } from '../../src/recortes/recortes.js';
 
 // Puntos [x, y] de todas las piezas de un icono, ya movidos a su sitio (translate + trazado).
 function puntos(svg) {
@@ -13,17 +13,19 @@ function puntos(svg) {
 
 test('todos los iconos se pintan dentro de su caja', () => {
   for (const nombre of NOMBRES_ICONOS) {
-    const p = puntos(icono(nombre, { color: 'carbon', cara: 'tomate' }));
+    const p = puntos(icono(nombre, { color: 'carbon'}));
     assert.ok(p.length > 3, nombre);
     assert.ok(Math.min(...p.map((q) => q[0])) > -2 && Math.max(...p.map((q) => q[0])) < anchoIcono(nombre) + 2, `${nombre}: ancho`);
     assert.ok(Math.min(...p.map((q) => q[1])) > -2 && Math.max(...p.map((q) => q[1])) < 66, `${nombre}: alto`);
   }
 });
 
-test('los huecos salen del color de la cara del botón', () => {
-  assert.ok(icono('casa', { color: 'carbon', cara: 'tomate' }).includes(`fill="${PALETA.tomate[0]}"`));
-  assert.ok(icono('casa', { color: 'carbon' }).includes(`fill="${PALETA.papel[0]}"`));
-  assert.ok(insignia('casa', 'carbon', 40).includes(PALETA.papel[0]));
+test('los huecos toman el color de la cara de la ficha, también hundida', () => {
+  assert.ok(icono('casa', { color: 'carbon' }).includes('style="fill:var(--cara)"'));
+  const caraDe = (estado) => ficha({ recorte: cut('cuadrado', 96, 64, { id: 'p' }), color: 'calendula', estado, pegatinas: icono('casa', { color: 'carbon' }) }).match(/--cara:(#\w+)/)[1];
+  assert.equal(caraDe('reposo'), PALETA.calendula[0]);
+  assert.notEqual(caraDe('inactiva'), PALETA.calendula[0]);
+  assert.ok(insignia('casa', 'carbon', 40).includes(`--cara:${PALETA.papel[0]}`));
 });
 
 test('volver es siguiente en espejo', () => {

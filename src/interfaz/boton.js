@@ -49,17 +49,17 @@ export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, dispos
   const anchoDelIcono = nombreIcono ? anchoIcono(nombreIcono) : 0;
   let pegatinas;
   if (disposicion === 'solo') {
-    pegatinas = nombreIcono ? icono(nombreIcono, { color: tinta, cara: color, x: (ancho - anchoDelIcono) / 2, y: (cara - TAMANO_ICONO) / 2 }) : '';
+    pegatinas = nombreIcono ? icono(nombreIcono, { color: tinta, x: (ancho - anchoDelIcono) / 2, y: (cara - TAMANO_ICONO) / 2 }) : '';
   } else if (!nombreIcono) {
     pegatinas = etiquetaSvg(lineas, tinta, texto, ancho / 2, (cara - altoTexto) / 2, 'middle');
   } else if (disposicion === 'fila') {
     const y = (cara - TAMANO_ICONO) / 2;
-    pegatinas = icono(nombreIcono, { color: tinta, cara: color, x: MARGEN_FILA, y })
+    pegatinas = icono(nombreIcono, { color: tinta, x: MARGEN_FILA, y })
       + etiquetaSvg(lineas, tinta, texto, MARGEN_FILA + anchoDelIcono + SEPARACION, (cara - altoTexto) / 2, 'start');
   } else {
     const bloque = TAMANO_ICONO + SEPARACION + altoTexto;
     const arriba = (cara - bloque) / 2;
-    pegatinas = icono(nombreIcono, { color: tinta, cara: color, x: (ancho - anchoDelIcono) / 2, y: arriba })
+    pegatinas = icono(nombreIcono, { color: tinta, x: (ancho - anchoDelIcono) / 2, y: arriba })
       + etiquetaSvg(lineas, tinta, texto, ancho / 2, arriba + TAMANO_ICONO + SEPARACION, 'middle');
   }
 
