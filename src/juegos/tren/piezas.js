@@ -15,7 +15,7 @@ const HUECO_ASIENTO = 6;
 const RELLENO_VAGON = 10;
 const ANCHO_VAGON = 2 * RELLENO_VAGON + POR_FILA * ASIENTO + (POR_FILA - 1) * HUECO_ASIENTO;
 const ALTO_VAGON = 2 * RELLENO_VAGON + 2 * ASIENTO + HUECO_ASIENTO;
-const LLENO = { ancho: 52, alto: 48 };
+export const LLENO = { ancho: 52, alto: 48 }; // el vagón lleno (cara); también es la pieza del andén que lo pone
 const PUNTO = 6;
 const TREN = { ancho: 138, alto: 71 };
 export const ALTO_TARJETA = 72; // cara de la tarjeta; con su canto de 8 es la casilla de la bandeja (80)
@@ -55,8 +55,8 @@ function vagonAbierto(ocupados) {
 
 // ---------- vagón lleno y tren completo ----------
 
-// El mismo vagón en pequeño: 2 × 5 puntos chicle y la pegatina "10".
-function vagonLleno() {
+// El mismo vagón en pequeño: 2 × 5 puntos chicle y la pegatina "10". `estado`: reposo (en el tren o el andén) o arrastrada.
+export function vagonLleno({ estado = 'reposo', ayuda = false } = {}) {
   const separacion = 3;
   const x0 = (LLENO.ancho - (POR_FILA * PUNTO + (POR_FILA - 1) * separacion)) / 2;
   const puntos = Array.from({ length: ASIENTOS }, (_, i) => pegatina({
@@ -65,7 +65,7 @@ function vagonLleno() {
   })).join('');
   const pegatinas = puntos + pegatinaNumero({ id: 'tren/pegatina/10', valor: 10, ancho: 40, alto: 21, x: 6, y: 23, tamano: 17, color: 'papel' });
   const el = div('tren-lleno');
-  el.innerHTML = ficha({ recorte: cut('cuadrado', LLENO.ancho, LLENO.alto, { id: 'tren/lleno' }), color: 'cobalto', pegatinas });
+  el.innerHTML = ficha({ recorte: cut('cuadrado', LLENO.ancho, LLENO.alto, { id: 'tren/lleno' }), color: 'cobalto', estado, ayuda, pegatinas });
   return el;
 }
 
@@ -83,7 +83,7 @@ function trenCompleto() {
 }
 
 // El tren entero a su tamaño natural: arriba los trenes completos y los vagones llenos (de 5 en 5), debajo el vagón abierto.
-// `sueltos` puede ser 10: el vagón recién llenado, justo antes de encogerse. Devuelve { elemento, abierto }.
+// `sueltos` puede ser 10: el vagón recién llenado, justo antes de encogerse. Devuelve { elemento, abierto, llenos }.
 export const ANCHO_TREN = POR_FILA * LLENO.ancho + (POR_FILA - 1) * 3;
 export function trenDe({ trenes, vagonesLlenos, sueltos }) {
   const elemento = div('tren');
@@ -94,7 +94,7 @@ export function trenDe({ trenes, vagonesLlenos, sueltos }) {
   for (let i = 0; i < vagonesLlenos; i++) llenos.append(lleno.cloneNode(true));
   const abierto = vagonAbierto(sueltos);
   elemento.append(llenos, abierto);
-  return { elemento, abierto };
+  return { elemento, abierto, llenos };
 }
 
 // ---------- tarjetas de número ----------
