@@ -71,7 +71,8 @@ function estrella(radio) {
 
 // Silueta libre: curva suave cerrada que pasa por los puntos (Catmull-Rom). `vivos` = índices de los
 // puntos que son esquina viva (el resto sale con borde suave). Devuelve forma y medidas de su caja.
-function curva(puntos, vivos = [], pasos = 8) {
+function curva(puntos, vivos = []) {
+  const pasos = 8;
   const n = puntos.length;
   const salida = [];
   for (let i = 0; i < n; i++) {
@@ -83,12 +84,13 @@ function curva(puntos, vivos = [], pasos = 8) {
       salida.push([f(0), f(1), false]);
     }
   }
-  const x0 = Math.min(...salida.map((q) => q[0]));
-  const y0 = Math.min(...salida.map((q) => q[1]));
+  const xs = salida.map((q) => q[0]);
+  const ys = salida.map((q) => q[1]);
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
   return {
     forma: { contornos: [salida.map(([x, y, e]) => [redondeo(x - x0), redondeo(y - y0), e])] },
-    w: redondeo(Math.max(...salida.map((q) => q[0])) - x0),
-    h: redondeo(Math.max(...salida.map((q) => q[1])) - y0),
+    w: redondeo(Math.max(...xs) - x0),
+    h: redondeo(Math.max(...ys) - y0),
   };
 }
 
@@ -277,10 +279,10 @@ export const PALABRAS = [
     texto: 'POLLO',
     dibujo: [
       { forma: 'triangulo', color: 'calendula', giro: 270, x: 16, y: 56, w: 34, h: 40 },
-      { forma: 'cuadrado', color: 'mandarina', x: 82, y: 118, w: 6, h: 22 },
-      { forma: 'cuadrado', color: 'mandarina', x: 106, y: 118, w: 6, h: 22 },
-      { forma: 'triangulo', color: 'mandarina', giro: 90, x: 76, y: 132, w: 14, h: 12 },
-      { forma: 'triangulo', color: 'mandarina', giro: 90, x: 100, y: 132, w: 14, h: 12 },
+      ...[82, 106].flatMap((x) => [
+        { forma: 'cuadrado', color: 'mandarina', x, y: 118, w: 6, h: 22 },
+        { forma: 'triangulo', color: 'mandarina', giro: 90, x: x - 6, y: 132, w: 14, h: 12 },
+      ]),
       { forma: 'circulo', color: 'calendula', x: 40, y: 44, w: 90, h: 90 },
       { forma: 'circulo', color: 'calendula', x: 100, y: 14, w: 56, h: 56 },
       { forma: 'triangulo', color: 'mandarina', giro: 90, x: 152, y: 34, w: 22, h: 20 },
