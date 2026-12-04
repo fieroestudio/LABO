@@ -7,6 +7,7 @@
 import { bandeja } from '../../interfaz/bandeja.js';
 import { boton } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
+import { consigna } from '../../interfaz/consigna.js';
 import { fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
@@ -19,7 +20,7 @@ import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
 import { CAJA_DIBUJO, PALABRAS } from './palabras.js';
-import { avanzar, colocar, nuevaTanda, palabraActual, retoCompleto, retosHechos, siguienteJugada, RETOS_POR_TANDA } from './logica.js';
+import { avanzar, colocar, CONSIGNA, nuevaTanda, palabraActual, retoCompleto, retosHechos, siguienteJugada, RETOS_POR_TANDA } from './logica.js';
 
 const JUEGO = 'taller-palabras';
 const LADO_LETRA = 64;        // cara de la letra en la bandeja y en el aire
@@ -153,6 +154,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
         accion: accionDemo(completo, demostrar),
       }),
       tira({ total: RETOS_POR_TANDA, hechas: retosHechos(tanda), color: 'tomate' }),
+      consigna(CONSIGNA),
       tarjeta,
       huecos,
       inferior,

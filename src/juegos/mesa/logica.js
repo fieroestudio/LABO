@@ -8,6 +8,7 @@ export {
   puedeCambiarTam, girar, cambiarTam, pintar, quitar,
 } from '../../interfaz/escena.js';
 
+export const CONSIGNA = 'HAZ UN DIBUJO CON RECORTES';
 export const FORMAS = ['cuadrado', 'circulo', 'triangulo', 'semicirculo'];
 export const TAM_INICIAL = 2;
 

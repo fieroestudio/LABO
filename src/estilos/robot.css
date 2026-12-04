@@ -63,6 +63,8 @@
   .pantalla.robot > .robot-tablero { grid-column: 1; grid-row: 1 / 3; align-self: stretch; }
   .pantalla.robot > .robot-programa { grid-column: 1; grid-row: 3; }
   .pantalla.robot > .tira { grid-column: 1; grid-row: 4; }
+  /* La consigna ocupa el hueco de la cabecera (que girada no lleva título), entre VOLVER y la mano. */
+  .pantalla.robot > .consigna { grid-column: 2 / 4; grid-row: 1; justify-self: center; width: 152px; pointer-events: none; }
   .pantalla.robot > .robot-mando { display: contents; }
   .robot-mando > .bandeja { grid-column: 2; grid-row: 2 / 4; width: 168px; align-content: start; }
   .robot-mando > .robot-botones { grid-column: 3; grid-row: 2 / 4; flex-direction: column; align-items: center; }

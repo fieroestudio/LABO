@@ -14,6 +14,7 @@ export const FILAS = 4;
 export const CAPACIDAD = 5; // bloques que caben en la tira del programa
 export const NIVELES = [1, 1, 2, 2, 2]; // un reto por nivel: dos de "muevo yo" y tres de "planifico y le doy a play"
 export const RETOS_POR_TANDA = NIVELES.length;
+export const consigna = (nivel) => (nivel === 1 ? 'LLEVA AL MONSTRUO A LA GALLETA' : 'PON LAS FLECHAS Y DALE A PLAY');
 export const PROPUESTAS = [
   'HAZ UN TABLERO\nEN EL SUELO\nY QUE ALGUIEN\nSEA EL ROBOT',
   'ESCONDE ALGO\nY GUÍA A\nALGUIEN CON\nFLECHAS',
