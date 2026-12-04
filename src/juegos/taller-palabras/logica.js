@@ -26,7 +26,7 @@ export function nuevoReto(texto, nivel, azar) {
   if (!Object.hasOwn(FICHAS_POR_NIVEL, nivel)) throw new Error(`Nivel desconocido: ${nivel}`);
   const letras = [...texto];
   const relleno = barajar([...RELLENO].filter((l) => !letras.includes(l)), azar)
-    .slice(0, FICHAS_POR_NIVEL[nivel] - letras.length);
+    .slice(0, Math.max(0, FICHAS_POR_NIVEL[nivel] - letras.length));
   return {
     huecos: letras.map(() => null),
     bandeja: barajar([...letras, ...relleno], azar).map((letra, id) => ({ id, letra })),
@@ -71,7 +71,7 @@ export function siguienteJugada(tanda) {
   const hueco = tanda.reto.huecos.indexOf(null);
   if (hueco < 0) return null;
   const ficha = tanda.reto.bandeja.find((f) => comprobar(palabraActual(tanda), hueco, f.letra));
-  return { hueco, ficha: ficha.id };
+  return ficha ? { hueco, ficha: ficha.id } : null;
 }
 
 // Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.

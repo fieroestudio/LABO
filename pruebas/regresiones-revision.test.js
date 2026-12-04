@@ -19,3 +19,14 @@ test('Cabecera: la regla de 320 px va después de la regla base del título (si 
   const estrecha = css.indexOf('@media (max-width: 367px)');
   assert.ok(base > 0 && estrecha > base);
 });
+
+test('Taller: redibujar o salir cancela el arrastre en curso', () => {
+  const fuente = leer('src/juegos/taller-palabras/pantalla.js');
+  assert.match(fuente, /function dibujar\(\) \{\s*cancelarArrastre\(\);/);
+  assert.match(fuente, /return \(\) => \{ cancelarArrastre\(\);/);
+});
+
+test('Taller: al soltar solo cuentan los huecos vacíos', () => {
+  const fuente = leer('src/juegos/taller-palabras/pantalla.js');
+  assert.ok(!/masCercano\(elementosHueco,/.test(fuente));
+});
