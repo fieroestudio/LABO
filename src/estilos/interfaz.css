@@ -67,11 +67,11 @@
 /* La acción de la cabecera (LISTO) va a la derecha; el título ocupa el resto y se achica para que quepa en 360 px. */
 .cabecera-titulo { flex: 1; min-width: 0; }
 .cabecera.con-accion { gap: var(--s1); justify-content: space-between; } /* sin título, LISTO queda a la derecha */
-/* Móvil estrecho (320 px): título aún más pequeño para que LISTO no se salga de la pantalla. */
+.cabecera.con-accion .cabecera-titulo { font-size: var(--fs-boton); line-height: var(--lh-boton); }
+/* Móvil estrecho (320 px): título aún más pequeño para que LISTO no se salga de la pantalla. Va después de la regla base, que si no la anula. */
 @media (max-width: 367px) {
   .cabecera.con-accion .cabecera-titulo { font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); }
 }
-.cabecera.con-accion .cabecera-titulo { font-size: var(--fs-boton); line-height: var(--lh-boton); }
 
 .pregunta { justify-content: flex-start; gap: var(--s6); }
 

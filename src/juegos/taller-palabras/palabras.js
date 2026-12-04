@@ -4,7 +4,7 @@
 // el generador de recortes, nunca con emojis (cambian en cada móvil).
 // Sin tomate: en la app lo rojo son las letras. Solo letras sin tilde ni Ñ.
 
-import { contornoDe } from '../../recortes/trazos.js';
+import { contornoDe, curvaDe } from '../../recortes/trazos.js';
 
 export const CAJA_DIBUJO = { ancho: 200, alto: 150 };
 
@@ -67,6 +67,19 @@ function estrella(radio) {
     return [redondeo(radio + largo * Math.cos(a)), redondeo(radio + largo * Math.sin(a))];
   });
   return poligono(puntos);
+}
+
+// Silueta libre del Taller: la curva por los puntos (`vivos` = esquinas), movida a la esquina de su caja.
+function curva(puntos, vivos = []) {
+  const c = curvaDe(puntos, vivos);
+  const xs = c.map((q) => q[0]);
+  const ys = c.map((q) => q[1]);
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+  return {
+    forma: { contornos: [c.map(([x, y, e]) => [redondeo(x - x0), redondeo(y - y0), e])] },
+    w: redondeo(Math.max(...xs) - x0),
+    h: redondeo(Math.max(...ys) - y0),
+  };
 }
 
 export const PALABRAS = [
@@ -195,6 +208,82 @@ export const PALABRAS = [
       { forma: 'circulo', color: 'carbon', x: 124, y: 98, w: 44, h: 44 },
       { forma: 'circulo', color: 'papel', x: 46, y: 112, w: 16, h: 16 },
       { forma: 'circulo', color: 'papel', x: 138, y: 112, w: 16, h: 16 },
+    ],
+  },
+  {
+    texto: 'RANA',
+    dibujo: [
+      { forma: 'semicirculo', color: 'hoja', x: 30, y: 48, w: 140, h: 76 },
+      { forma: 'circulo', color: 'hoja', x: 36, y: 28, w: 52, h: 52 },
+      { forma: 'circulo', color: 'hoja', x: 112, y: 28, w: 52, h: 52 },
+      ...OJO(46, 36, 32),
+      ...OJO(122, 36, 32),
+      { forma: 'cuadrado', color: 'carbon', x: 72, y: 98, w: 56, h: 6 },
+    ],
+  },
+  {
+    texto: 'LIBRO',
+    dibujo: [
+      { forma: 'cuadrado', color: 'cobalto', x: 26, y: 24, w: 148, h: 96 },
+      { forma: 'cuadrado', color: 'papel', x: 34, y: 32, w: 62, h: 80 },
+      { forma: 'cuadrado', color: 'papel', x: 104, y: 32, w: 62, h: 80 },
+      ...[48, 66].flatMap((y) => [42, 112].map((x) => ({ forma: 'cuadrado', color: 'cielo', x, y, w: 46, h: 6 }))),
+    ],
+  },
+  {
+    texto: 'BOTA',
+    dibujo: [
+      { ...poligono([[0, 0], [46, 0], [46, 62], [100, 70], [108, 92], [0, 92]]), color: 'cielo', x: 46, y: 28 },
+      { forma: 'cuadrado', color: 'cobalto', x: 46, y: 28, w: 46, h: 12 },
+      { forma: 'cuadrado', color: 'cobalto', x: 46, y: 108, w: 108, h: 12 },
+    ],
+  },
+  {
+    texto: 'PERA',
+    dibujo: [
+      { ...curva([[45, 0], [58, 12], [64, 36], [80, 60], [92, 88], [80, 116], [46, 126], [12, 116], [0, 88], [12, 60], [28, 36], [32, 12]]), color: 'calendula', x: 54, y: 22 },
+      { ...poligono([[0, 0], [6, 0], [14, 22], [8, 22]]), color: 'carbon', x: 97, y: 4 },
+      { ...hoja(44, 22), giro: -20, color: 'hoja', x: 104, y: 8 },
+    ],
+  },
+  {
+    texto: 'TAZA',
+    dibujo: [
+      { ...curva([[0, 4], [26, 4], [40, 24], [40, 52], [26, 72], [0, 72], [0, 60], [20, 58], [26, 48], [26, 28], [20, 18], [0, 18]], [0, 5, 6, 11]), color: 'chicle', x: 126, y: 30 },
+      { ...curva([[0, 0], [90, 0], [90, 72], [78, 92], [12, 92], [0, 72]], [0, 1]), color: 'chicle', x: 40, y: 22 },
+      { forma: 'circulo', color: 'cielo', x: 71, y: 46, w: 28, h: 28 },
+    ],
+  },
+  {
+    texto: 'GLOBO',
+    dibujo: [
+      { ...curva([[50, 0], [88, 14], [100, 50], [86, 88], [60, 110], [50, 114], [40, 110], [14, 88], [0, 50], [12, 14]]), color: 'cobalto', x: 50, y: 4 },
+      { forma: 'triangulo', color: 'cobalto', giro: 180, x: 91, y: 114, w: 18, h: 16 },
+      { forma: 'cuadrado', color: 'carbon', x: 97, y: 128, w: 6, h: 20 },
+      { forma: 'circulo', color: 'papel', x: 64, y: 24, w: 16, h: 24 },
+    ],
+  },
+  {
+    texto: 'POLLO',
+    dibujo: [
+      { forma: 'triangulo', color: 'calendula', giro: 270, x: 16, y: 56, w: 34, h: 40 },
+      ...[82, 106].flatMap((x) => [
+        { forma: 'cuadrado', color: 'mandarina', x, y: 118, w: 6, h: 22 },
+        { forma: 'triangulo', color: 'mandarina', giro: 90, x: x - 6, y: 132, w: 14, h: 12 },
+      ]),
+      { forma: 'circulo', color: 'calendula', x: 40, y: 44, w: 90, h: 90 },
+      { forma: 'circulo', color: 'calendula', x: 100, y: 14, w: 56, h: 56 },
+      { forma: 'triangulo', color: 'mandarina', giro: 90, x: 152, y: 34, w: 22, h: 20 },
+      ...OJO(128, 28, 14),
+      { ...hoja(40, 26), giro: 20, color: 'calendula', x: 58, y: 72 },
+    ],
+  },
+  {
+    texto: 'UVAS',
+    dibujo: [
+      { forma: 'cuadrado', color: 'carbon', x: 97, y: 8, w: 6, h: 22 },
+      { forma: 'triangulo', color: 'hoja', giro: 90, x: 104, y: 12, w: 36, h: 24 },
+      ...[[58, 28], [90, 28], [122, 28], [74, 56], [106, 56], [90, 84]].map(([x, y]) => ({ forma: 'circulo', color: 'ciruela', x, y, w: 32, h: 32 })),
     ],
   },
 ];

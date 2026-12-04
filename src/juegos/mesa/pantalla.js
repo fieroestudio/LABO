@@ -44,9 +44,9 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const soltarEn = crearSoltar(escenario, inferior);
   async function terminar() {
     if (estado.guardando || estado.escena.piezas.length === 0) return;
-    estado.guardando = true;
     const { width, height } = escenario.getBoundingClientRect();
-    if (!(width > 0 && height > 0)) return; // sin medidas no hay miniatura posible
+    if (!(width > 0 && height > 0)) return; // sin medidas no hay miniatura posible (y LISTO no queda bloqueado)
+    estado.guardando = true;
     try {
       await guardar(almacen, perfil.id, {
         id: estado.creacion, juego: 'mesa', contenido: estado.escena, lienzo: { ancho: Math.round(width), alto: Math.round(height) },

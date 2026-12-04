@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PALABRAS } from '../../../src/juegos/taller-palabras/palabras.js';
+import { PALABRAS, CAJA_DIBUJO } from '../../../src/juegos/taller-palabras/palabras.js';
 import { PALETA } from '../../../src/recortes/recortes.js';
 import {
   nuevoReto, nuevaTanda, colocar, comprobar, retoCompleto, siguienteJugada, avanzar, palabraActual, retosHechos,
@@ -18,13 +18,14 @@ function azarCon(semilla) {
   };
 }
 
-test('el vocabulario: 10–12 palabras cortas, sin repetir, sin tildes y dibujables con formas base o polígonos', () => {
-  assert.ok(PALABRAS.length >= 10 && PALABRAS.length <= 12);
+test('el vocabulario: palabras cortas, sin repetir, sin tildes y dibujables con formas base o trazado libre', () => {
+  assert.ok(PALABRAS.length >= 10 && PALABRAS.length <= 24);
   assert.equal(new Set(PALABRAS.map((p) => p.texto)).size, PALABRAS.length);
   for (const { texto, dibujo } of PALABRAS) {
     assert.match(texto, /^[A-Z]{3,5}$/);
     assert.ok(dibujo.length > 0);
-    for (const { forma, color } of dibujo) {
+    for (const { forma, color, x, y, w, h } of dibujo) {
+      assert.ok(x >= 0 && y >= 0 && x + w <= CAJA_DIBUJO.ancho && y + h <= CAJA_DIBUJO.alto, `${texto}: una pieza se sale de la caja`);
       // Formas base, o un polígono propio (la media luna y las estrellas; `contornos` o `poligono`).
       assert.ok(['cuadrado', 'circulo', 'triangulo', 'semicirculo'].includes(forma) || (forma.poligono ?? forma.contornos?.[0])?.length >= 3, `${texto}: ${JSON.stringify(forma)}`);
       assert.ok(Object.hasOwn(PALETA, color), `${texto}: ${color}`);
@@ -114,4 +115,11 @@ test('completar la palabra y avanzar hasta el final de la tanda', () => {
   }
   assert.equal(tanda.terminada, true);
   assert.equal(tanda.indice, RETOS_POR_TANDA - 1);
+});
+
+test('una palabra más larga que el total del nivel no desborda la bandeja ni rompe la ayuda', () => {
+  const reto = nuevoReto('ABCDEFGH', 'facil', azarCon(1));
+  assert.equal(reto.bandeja.length, 8); // solo las letras, sin relleno negativo
+  const tanda = { palabras: ['AB'], indice: 0, reto: { huecos: [null, null], bandeja: [{ id: 0, letra: 'Z' }] } };
+  assert.equal(siguienteJugada(tanda), null); // ninguna ficha vale: sin jugada, no excepción
 });

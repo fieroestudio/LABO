@@ -1,4 +1,4 @@
-// LABO — constructores de contornos para el generador: rectas y arcos que se convierten en la forma
+// LABO — constructores de contornos para el generador: rectas, arcos y curvas suaves por puntos que se convierten en la forma
 // `{ contornos }` de cut(), y trazados SVG del logotipo aplanados. Sin dependencias.
 
 const rad = (g) => (g * Math.PI) / 180;
@@ -37,6 +37,24 @@ export function contornoDe(cmds) {
     if (d > Math.PI) d = 2 * Math.PI - d;
     return [p[0], p[1], d > ESQUINA || fijas.has(i)];
   });
+}
+
+// Curva suave cerrada que pasa por los puntos [x, y] (Catmull-Rom). `vivos`: índices de los puntos
+// que son esquina viva; el resto sale con borde suave. Devuelve un contorno de puntos [x, y, esquina].
+export function curvaDe(puntos, vivos = []) {
+  const pasos = 8;
+  const n = puntos.length;
+  const salida = [];
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((d) => puntos[(i + d + n) % n]);
+    salida.push([p1[0], p1[1], vivos.includes(i)]);
+    for (let k = 1; k < pasos; k++) {
+      const t = k / pasos;
+      const f = (j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t ** 3);
+      salida.push([f(0), f(1), false]);
+    }
+  }
+  return salida;
 }
 
 // Polilínea cerrada de puntos [x, y].
