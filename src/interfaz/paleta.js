@@ -1,4 +1,4 @@
-// LABO — paleta: muestras de color de 72 × 72 (4 por fila, en interfaz.css). La actual lleva el contorno discontinuo de selección.
+// LABO — paleta: muestras de color de 72 × 72 (3 por fila, en interfaz.css). La actual lleva el contorno discontinuo de selección.
 
 import { boton, LADO_TACTIL } from './boton.js';
 

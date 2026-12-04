@@ -37,7 +37,7 @@
 
 .paleta {
   display: grid;
-  grid-template-columns: repeat(4, 72px);
+  grid-template-columns: repeat(3, 72px);
   justify-content: center;
   gap: var(--s1);
   padding: var(--s1);
