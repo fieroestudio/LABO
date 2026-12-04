@@ -2,7 +2,7 @@
 
 import { boton, LADO_TACTIL } from './boton.js';
 
-const ANCHO_ACCION = 104;
+const ANCHO_ACCION = 88;
 
 // accion: las opciones de un botón (etiqueta, color, inactivo, alPulsar)
 export function cabecera({ titulo, alVolver, accion }) {
