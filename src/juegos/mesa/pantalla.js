@@ -16,6 +16,10 @@ import {
 } from './logica.js';
 
 const RELLENO_BANDEJA = 8; // el de .bandeja en interfaz.css
+// En apaisado, herramientas y bandeja van en columnas de 2 (mesa.css): 2 × 72 + hueco, más el relleno de la bandeja.
+const ANCHO_HERRAMIENTAS_APAISADO = 152;
+const ANCHO_BANDEJA_APAISADO = 168;
+const APAISADO = '(orientation: landscape) and (max-height: 560px)'; // el mismo de mesa.css
 const LADO_BANDEJA = 64; // lado de las formas en la bandeja
 const NOMBRES_COLOR = {
   carbon: 'CARBÓN', calendula: 'CALÉNDULA', cobalto: 'COBALTO', tomate: 'TOMATE', hoja: 'HOJA',
@@ -42,6 +46,8 @@ export function mesa(contenedor, { ancho, ir, estado }) {
   pantalla.append(cabecera({ titulo: 'MESA DE\nRECORTES', alVolver: () => ir('area', { area: 'crear' }) }), escenario, inferior);
   contenedor.append(pantalla);
 
+  // Móvil girado: el escenario ocupa la izquierda y abajo pasa a columnas a la derecha.
+  const apaisado = matchMedia(APAISADO).matches;
   const piezaElegida = () => estado.escena.piezas.find((p) => p.id === estado.seleccion);
 
   function cambiarEscena(escena, seleccion = estado.seleccion) {
@@ -94,7 +100,8 @@ export function mesa(contenedor, { ancho, ir, estado }) {
         alColocar((centroX - e.left) / e.width, (centroY - e.top) / e.height);
         return true;
       }
-      if (!dentro(inferior.getBoundingClientRect(), x, y)) return false;
+      // Zona de abajo: herramientas y bandeja (o paleta), sea cual sea la disposición.
+      if (![...inferior.children].some((hijo) => dentro(hijo.getBoundingClientRect(), x, y))) return false;
       if (!alQuitar) return false;
       alQuitar();
       return true;
@@ -105,7 +112,8 @@ export function mesa(contenedor, { ancho, ir, estado }) {
     const elegida = piezaElegida();
     const sobre = (accion) => () => cambiarEscena(accion(estado.escena, elegida.id));
     return herramientas({
-      ancho,
+      ancho: apaisado ? ANCHO_HERRAMIENTAS_APAISADO : ancho,
+      porFila: apaisado ? 2 : 4,
       herramientas: [
         { etiqueta: 'GIRAR', icono: 'girar', inactiva: !elegida, alPulsar: sobre(girar) },
         { etiqueta: 'MÁS GRANDE', icono: 'grande', inactiva: !elegida || !puedeCambiarTam(elegida, 1), alPulsar: sobre((e, id) => cambiarTam(e, id, 1)) },
@@ -116,7 +124,7 @@ export function mesa(contenedor, { ancho, ir, estado }) {
   }
 
   function dibujarBandeja() {
-    const { lado } = medidasFila(ancho - 2 * RELLENO_BANDEJA, FORMAS.length);
+    const { lado } = medidasFila((apaisado ? ANCHO_BANDEJA_APAISADO : ancho) - 2 * RELLENO_BANDEJA, apaisado ? 2 : FORMAS.length);
     return bandeja({
       piezas: FORMAS.map((forma) => {
         const alto = forma === 'semicirculo' ? LADO_BANDEJA / 2 : LADO_BANDEJA;
@@ -139,25 +147,27 @@ export function mesa(contenedor, { ancho, ir, estado }) {
     });
   }
 
+  function dibujarPaleta() {
+    return paleta({
+      colores: COLORES.map((nombre) => ({ nombre, etiqueta: NOMBRES_COLOR[nombre] })),
+      actual: estado.color,
+      alElegir: (color) => {
+        estado.color = color;
+        cambiarEscena(estado.seleccion ? pintar(estado.escena, estado.seleccion, color) : estado.escena);
+      },
+    });
+  }
+
   function dibujar() {
     cancelarArrastre();
     escenario.replaceChildren(...estado.escena.piezas.map(pintarPieza));
-    if (estado.paleta) {
-      escenario.append(paleta({
-        colores: COLORES.map((nombre) => ({ nombre, etiqueta: NOMBRES_COLOR[nombre] })),
-        actual: estado.color,
-        alElegir: (color) => {
-          estado.color = color;
-          cambiarEscena(estado.seleccion ? pintar(estado.escena, estado.seleccion, color) : estado.escena);
-        },
-      }));
-    }
-    inferior.replaceChildren(dibujarHerramientas(), dibujarBandeja());
+    // Abierta, la paleta ocupa el sitio de herramientas y bandeja: nunca tapa el papel.
+    inferior.replaceChildren(...(estado.paleta ? [dibujarPaleta()] : [dibujarHerramientas(), dibujarBandeja()]));
   }
 
   // Tocar el papel vacío quita la selección y cierra la paleta.
   escenario.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.pieza, .paleta')) return;
+    if (e.target.closest('.pieza')) return;
     if (estado.seleccion === null && !estado.paleta) return;
     cambiarEscena(estado.escena, null);
   });

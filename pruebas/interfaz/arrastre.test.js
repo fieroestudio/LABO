@@ -16,5 +16,7 @@ test('la fila de herramientas nunca baja de 72 px por botón y cabe en pantallas
     assert.ok(4 * lado + 3 * hueco <= ancho, `${ancho} no cabe`);
   }
   assert.deepEqual(medidasFila(328, 4), { lado: 76, hueco: 8 });
+  assert.deepEqual(medidasFila(168, 2), { lado: 80, hueco: 8 }); // columna de 2 en apaisado
+  assert.deepEqual(medidasFila(152, 2), { lado: 72, hueco: 8 });
   assert.equal(medidasFila(288, 4).hueco, 0);
 });
