@@ -1,0 +1,39 @@
+/* LABO — rincón de mayores: botón de entrada con barra, teclado de cifras y visor. */
+
+/* Entrada en la casa: en la esquina de arriba a la derecha, sobre el hueco del monstruo (que queda centrado). */
+.casa-cabeza { position: relative; align-self: stretch; }
+.casa-cabeza > .mantener { position: absolute; right: 0; top: 0; }
+
+/* Mantener pulsado: la barra queda justo debajo del botón y se llena con transform (nunca ancho). */
+.mantener { width: max-content; }
+.mantener .boton { touch-action: none; }
+.mantener-barra { height: var(--s1); margin-top: var(--s-half); background: var(--papel); overflow: hidden; }
+.mantener-relleno {
+  height: 100%;
+  background: var(--carbon);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.mantener.llenando .mantener-relleno {
+  transform: scaleX(1);
+  transition: transform var(--duracion) linear;
+}
+
+/* Pantalla del PIN y de la pregunta: de arriba abajo, sin centrar, para que el teclado no salte. */
+.pantalla.pin { justify-content: flex-start; gap: var(--s2); }
+.pin-texto { align-self: stretch; text-align: center; font-size: var(--fs-boton); line-height: var(--lh-boton); font-weight: 600; }
+.pin-texto p:first-child { font-weight: 800; }
+
+.teclado { display: grid; gap: var(--s1); justify-content: center; }
+.visor { flex: 1; min-width: 0; display: flex; gap: var(--s1); justify-content: flex-end; }
+.visor span {
+  flex: 1;
+  max-width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--papel);
+  font-size: var(--fs-titulo);
+  font-weight: 800;
+}

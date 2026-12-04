@@ -88,6 +88,18 @@ const ICONOS = {
     { forma: 'cuadrado', x: 8, y: 8, w: 36, h: 36 },
     { forma: 'cuadrado', color: 'calendula', x: 26, y: 24, w: 30, h: 30 },
   ],
+  // el rincón de mayores: un candado de cuerpo cuadrado con asa redonda y ojo de cerradura
+  candado: [
+    { forma: 'semicirculo', x: 18, y: 6, w: 28, h: 24 },
+    { forma: 'cuadrado', x: 10, y: 26, w: 44, h: 32 },
+    { forma: 'circulo', color: 'papel', x: 27, y: 35, w: 10, h: 10 },
+  ],
+  // tecla de borrar: flecha hacia la izquierda con un rombo dentro
+  borrar: [
+    { forma: 'triangulo', giro: 270, x: 4, y: 16, w: 22, h: 32 },
+    { forma: 'cuadrado', x: 24, y: 16, w: 36, h: 32 },
+    { forma: 'cuadrado', color: 'papel', giro: 45, x: 34, y: 26, w: 12, h: 12 },
+  ],
   grande: [{ forma: 'cuadrado', x: 10, y: 10, w: 44, h: 44 }],
   pequeno: [{ forma: 'cuadrado', x: 22, y: 22, w: 20, h: 20 }],
   // cuatro gotas de color
