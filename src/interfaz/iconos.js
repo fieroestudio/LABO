@@ -3,7 +3,7 @@
 // Regla (decisiones §3 "Iconos"): silueta convencional para un niño de 6 años; las piezas del niño y las
 // puertas de área siguen con formas básicas. Se cortan con `detalle` 2 (tijera de ~1,8 px, §15.8).
 
-import { cut, pegatina } from '../recortes/recortes.js';
+import { cut, pegatina, PALETA } from '../recortes/recortes.js';
 import { contornoDe, contornosDeSvg, girado, poligonoDe, sectorDe } from '../recortes/trazos.js';
 
 export const TAMANO_ICONO = 64;
@@ -197,21 +197,20 @@ const ICONOS = {
 
 export const NOMBRES_ICONOS = Object.keys(ICONOS);
 
-// Fragmento SVG del icono, con su esquina superior izquierda en (x, y). `cara` es el color de la cara
-// del botón donde va: lo usan los huecos (piezas con color 'cara').
-export function icono(nombre, { color, cara = 'papel', x = 0, y = 0 }) {
+// Fragmento SVG del icono, con su esquina superior izquierda en (x, y). Las piezas con color 'cara'
+// (los huecos) toman el color de la cara de la ficha donde van.
+export function icono(nombre, { color, x = 0, y = 0 }) {
   if (!Object.hasOwn(ICONOS, nombre)) throw new Error(`Icono desconocido: ${nombre}`);
   return ICONOS[nombre].map((pieza, i) => {
     const recorte = pieza.exacto
       ?? cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${nombre}/${i}`, giro: pieza.giro, detalle: pieza.detalle ?? DETALLE });
-    const tinta = pieza.color === 'cara' ? cara : (pieza.color ?? color);
-    return pegatina({ recorte, color: tinta, x: x + (pieza.x ?? 0), y: y + (pieza.y ?? 0) });
+    return pegatina({ recorte, color: pieza.color ?? color, x: x + (pieza.x ?? 0), y: y + (pieza.y ?? 0) });
   }).join('');
 }
 
 // SVG suelto de un icono (una insignia sobre una tarjeta de papel), de `lado` px.
 export function insignia(nombre, color, lado) {
-  return `<svg class="insignia" width="${lado}" height="${lado}" viewBox="0 0 ${TAMANO_ICONO} ${TAMANO_ICONO}" aria-hidden="true">${icono(nombre, { color })}</svg>`;
+  return `<svg class="insignia" width="${lado}" height="${lado}" viewBox="0 0 ${TAMANO_ICONO} ${TAMANO_ICONO}" style="--cara:${PALETA.papel[0]}" aria-hidden="true">${icono(nombre, { color })}</svg>`;
 }
 
 // La flecha de `siguiente` girada hacia una dirección (la silueta convencional: es un icono funcional), como una pegatina de
