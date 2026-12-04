@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PALABRAS } from '../../../src/juegos/taller-palabras/palabras.js';
+import { PALABRAS, CAJA_DIBUJO } from '../../../src/juegos/taller-palabras/palabras.js';
 import { PALETA } from '../../../src/recortes/recortes.js';
 import {
   nuevoReto, nuevaTanda, colocar, comprobar, retoCompleto, siguienteJugada, avanzar, palabraActual, retosHechos,
@@ -24,7 +24,8 @@ test('el vocabulario: palabras cortas, sin repetir, sin tildes y dibujables con 
   for (const { texto, dibujo } of PALABRAS) {
     assert.match(texto, /^[A-Z]{3,5}$/);
     assert.ok(dibujo.length > 0);
-    for (const { forma, color } of dibujo) {
+    for (const { forma, color, x, y, w, h } of dibujo) {
+      assert.ok(x >= 0 && y >= 0 && x + w <= CAJA_DIBUJO.ancho && y + h <= CAJA_DIBUJO.alto, `${texto}: una pieza se sale de la caja`);
       // Formas base, o un polígono propio (la media luna y las estrellas; `contornos` o `poligono`).
       assert.ok(['cuadrado', 'circulo', 'triangulo', 'semicirculo'].includes(forma) || (forma.poligono ?? forma.contornos?.[0])?.length >= 3, `${texto}: ${JSON.stringify(forma)}`);
       assert.ok(Object.hasOwn(PALETA, color), `${texto}: ${color}`);
