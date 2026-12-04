@@ -14,6 +14,7 @@
   cursor: pointer;
   touch-action: manipulation;
 }
+.boton:disabled { cursor: default; }
 .boton:focus-visible { outline: 4px solid var(--calendula); outline-offset: 4px; }
 
 .ficha-cara { transition: transform var(--t-subir) var(--ease-out); }

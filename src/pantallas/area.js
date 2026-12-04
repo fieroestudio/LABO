@@ -1,0 +1,27 @@
+// LABO — área: la lista de sus juegos. Cada juego es un botón grande del color del área.
+// De momento solo existe Crear.
+
+import { boton } from '../interfaz/boton.js';
+import { cabecera } from '../interfaz/cabecera.js';
+
+const ALTO_JUEGO = 96;
+
+const AREAS = {
+  crear: {
+    titulo: 'CREAR',
+    color: 'calendula',
+    juegos: [{ etiqueta: 'MESA DE\nRECORTES', icono: 'crear', pantalla: 'mesa' }],
+  },
+};
+
+export function area(contenedor, { ancho, ir, estado }) {
+  const { titulo, color, juegos } = AREAS[estado.area];
+  const pantalla = document.createElement('div');
+  pantalla.className = 'pantalla area';
+  pantalla.append(
+    cabecera({ titulo, alVolver: () => ir('casa') }),
+    ...juegos.map(({ etiqueta, icono, pantalla: destino }) =>
+      boton({ ancho, alto: ALTO_JUEGO, color, etiqueta, icono, disposicion: 'fila', alPulsar: () => ir(destino) })),
+  );
+  contenedor.append(pantalla);
+}

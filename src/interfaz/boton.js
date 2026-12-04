@@ -10,6 +10,7 @@ const TEXTO_SOBRE = {
   carbon: 'papel', cobalto: 'papel', hoja: 'papel', ciruela: 'papel',
 };
 const TEXTO = { normal: { px: 24, linea: 32 }, grande: { px: 32, linea: 40 } };
+export const LADO_TACTIL = 72; // zona táctil mínima, en px (sistema visual, sección 4)
 const SEPARACION = 16;
 const MARGEN_FILA = 24;
 
@@ -21,8 +22,11 @@ function etiquetaSvg(lineas, tinta, tipo, x, yArriba, ancla) {
   return `<text font-size="${px}" fill="${fill}" text-anchor="${ancla}">${tspans}</text>`;
 }
 
-// opciones: { ancho, alto (caja entera), color, etiqueta, icono, disposicion: 'columna' | 'fila', texto: 'normal' | 'grande', alPulsar }
-export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, disposicion = 'columna', texto = 'normal', alPulsar }) {
+// opciones: { ancho, alto (caja entera), color, etiqueta, icono, disposicion: 'columna' | 'fila' | 'solo', texto: 'normal' | 'grande',
+// fondo (color sobre el que se apoya), seleccionado, inactivo, alPulsar }
+// 'solo': únicamente el icono, o una cara lisa sin icono (un color); `etiqueta` queda como nombre accesible.
+// `inactivo`: ficha hundida y sin respuesta (estado inactiva).
+export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, disposicion = 'columna', texto = 'normal', fondo = 'kraft', seleccionado = false, inactivo = false, alPulsar }) {
   const canto = cantoDe(ancho, alto);
   const cara = alto - canto;
   const recorte = cut('cuadrado', ancho, cara, { id: `boton/${etiqueta}` });
@@ -31,7 +35,9 @@ export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, dispos
   const altoTexto = lineas.length * TEXTO[texto].linea;
 
   let pegatinas;
-  if (!nombreIcono) {
+  if (disposicion === 'solo') {
+    pegatinas = nombreIcono ? icono(nombreIcono, { color: tinta, x: (ancho - TAMANO_ICONO) / 2, y: (cara - TAMANO_ICONO) / 2 }) : '';
+  } else if (!nombreIcono) {
     pegatinas = etiquetaSvg(lineas, tinta, texto, ancho / 2, (cara - altoTexto) / 2, 'middle');
   } else if (disposicion === 'fila') {
     const y = (cara - TAMANO_ICONO) / 2;
@@ -48,7 +54,11 @@ export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, dispos
   el.type = 'button';
   el.className = 'boton';
   el.setAttribute('aria-label', lineas.join(' '));
-  el.innerHTML = ficha({ recorte, color, pegatinas, tactil: true });
+  el.innerHTML = ficha({ recorte, color, fondo, pegatinas, seleccion: seleccionado, ...(inactivo ? { estado: 'inactiva' } : { tactil: true }) });
+  if (inactivo) {
+    el.disabled = true;
+    return el;
+  }
 
   // Eventos de puntero: ratón, dedo y lápiz con el mismo código.
   const hundir = () => el.classList.add('pulsado');
