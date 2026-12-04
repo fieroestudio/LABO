@@ -26,7 +26,7 @@ export function casa(contenedor, { ancho, ir }) {
   puertas.append(...PUERTAS.map(({ area, ...p }) =>
     boton({ ...p, ancho: anchoPuerta, alto: ALTO_PUERTA, alPulsar: area && (() => ir('area', { area })) })));
 
-  const nevera = boton({ etiqueta: 'LA NEVERA', color: 'papel', icono: 'nevera', disposicion: 'fila', ancho, alto: ALTO_NEVERA });
+  const nevera = boton({ etiqueta: 'LA NEVERA', color: 'papel', icono: 'nevera', disposicion: 'fila', ancho, alto: ALTO_NEVERA, alPulsar: () => ir('nevera') });
 
   pantalla.append(logo(ANCHO_LOGO), puertas, nevera);
   contenedor.append(pantalla);

@@ -3,7 +3,7 @@
 // Sin skipWaiting: la versión nueva entra al cerrar la app, nunca a mitad de un reto.
 
 // <generado>
-const VERSION = '2fa2e2b1e7';
+const VERSION = '9234e3fa88';
 const ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
@@ -15,6 +15,11 @@ const ARCHIVOS = [
   "recursos/iconos/icon-512-maskable.png",
   "recursos/iconos/icon-512.png",
   "recursos/marca/logo-labo.svg",
+  "src/datos/almacen.js",
+  "src/datos/esquema.js",
+  "src/datos/memoria.js",
+  "src/datos/nevera.js",
+  "src/datos/perfiles.js",
   "src/estilos/base.css",
   "src/estilos/fichas.css",
   "src/estilos/interfaz.css",
@@ -29,13 +34,16 @@ const ARCHIVOS = [
   "src/interfaz/iconos.js",
   "src/interfaz/logo.js",
   "src/interfaz/paleta.js",
+  "src/interfaz/pregunta.js",
   "src/juegos/mesa/logica.js",
+  "src/juegos/mesa/miniatura.js",
   "src/juegos/mesa/pantalla.js",
   "src/main.js",
   "src/navegacion.js",
   "src/pantallas/area.js",
   "src/pantallas/arranque.js",
   "src/pantallas/casa.js",
+  "src/pantallas/nevera.js",
   "src/recortes/recortes.js",
 ];
 // </generado>

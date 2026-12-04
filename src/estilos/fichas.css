@@ -5,6 +5,7 @@
 .ficha text { font-family: var(--font); font-weight: 700; user-select: none; }
 
 .boton {
+  position: relative; /* para lo que se pone encima de la cara (miniaturas de la nevera) */
   display: block;
   padding: 0;
   border: 0;
