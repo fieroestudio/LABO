@@ -60,3 +60,15 @@
   .pantalla.pin > .teclado { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
   .pantalla.pin > .boton { grid-column: 1; grid-row: 3; align-self: start; }
 }
+
+/* Dentro del rincón: texto, y debajo las acciones (una columna; girado, dos). Sin centrar, para que nada salte. */
+.pantalla.rincon-dentro { justify-content: flex-start; gap: var(--s2); }
+.rincon-texto { align-self: stretch; text-align: center; font-size: var(--fs-mayores); line-height: var(--lh-mayores); font-weight: 600; }
+.rincon-botones { display: flex; flex-direction: column; gap: var(--s1); }
+
+@media (max-height: 700px) {
+  .pantalla.rincon-dentro { gap: var(--s1); }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .rincon-botones { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+}
