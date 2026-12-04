@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { icono, insignia, NOMBRES_ICONOS, anchoIcono, MANO } from '../../src/interfaz/iconos.js';
+import { PALETA } from '../../src/recortes/recortes.js';
+
+// Puntos [x, y] de todas las piezas de un icono, ya movidos a su sitio (translate + trazado).
+function puntos(svg) {
+  return [...svg.matchAll(/translate\(([-\d.]+) ([-\d.]+)\)" d="([^"]+)"/g)].flatMap(([, dx, dy, d]) => {
+    const n = d.match(/-?\d+(\.\d+)?/g).map(Number);
+    return Array.from({ length: n.length / 2 }, (_, i) => [n[2 * i] + Number(dx), n[2 * i + 1] + Number(dy)]);
+  });
+}
+
+test('todos los iconos se pintan dentro de su caja', () => {
+  for (const nombre of NOMBRES_ICONOS) {
+    const p = puntos(icono(nombre, { color: 'carbon', cara: 'tomate' }));
+    assert.ok(p.length > 3, nombre);
+    assert.ok(Math.min(...p.map((q) => q[0])) > -2 && Math.max(...p.map((q) => q[0])) < anchoIcono(nombre) + 2, `${nombre}: ancho`);
+    assert.ok(Math.min(...p.map((q) => q[1])) > -2 && Math.max(...p.map((q) => q[1])) < 66, `${nombre}: alto`);
+  }
+});
+
+test('los huecos salen del color de la cara del botón', () => {
+  assert.ok(icono('casa', { color: 'carbon', cara: 'tomate' }).includes(`fill="${PALETA.tomate[0]}"`));
+  assert.ok(icono('casa', { color: 'carbon' }).includes(`fill="${PALETA.papel[0]}"`));
+  assert.ok(insignia('casa', 'carbon', 40).includes(PALETA.papel[0]));
+});
+
+test('volver es siguiente en espejo', () => {
+  const caja = (nombre) => { const p = puntos(icono(nombre, { color: 'carbon' })); return [Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0]))]; };
+  const [sig, vol] = [caja('siguiente'), caja('volver')];
+  assert.ok(Math.abs(sig[0] + vol[1] - 64) < 4 && Math.abs(sig[1] + vol[0] - 64) < 4);
+});
+
+test('Letras mide 132 de ancho y sus A y B son el trazado del logotipo, sin tijera', () => {
+  assert.equal(anchoIcono('letras'), 132);
+  assert.equal(icono('letras', { color: 'carbon' }), icono('letras', { color: 'carbon' }));
+  const trazados = [...icono('letras', { color: 'carbon' }).matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(trazados.length, 3);
+  assert.ok(trazados[0].split('L').length > 20); // curvas aplanadas, no 6 puntos
+});
+
+test('la mano tiene su punta en lo más alto de la silueta', () => {
+  const ys = MANO.forma.contornos[0].map((p) => p[1]);
+  assert.equal(MANO.punta.y, Math.min(...ys));
+  assert.ok(MANO.punta.x > 10 && MANO.punta.x < 54);
+});
+
+test('un icono desconocido falla', () => {
+  assert.throws(() => icono('no-existe', { color: 'carbon' }), /desconocido/);
+});
