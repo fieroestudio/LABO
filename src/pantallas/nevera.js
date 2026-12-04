@@ -1,20 +1,16 @@
 // LABO — la nevera: lo que ha creado el niño, a miniatura. Tocar una creación la abre para seguir editando.
 // La lista se carga una vez por visita (en `estado`); girar redibuja sin volver a pedirla.
-// Cada juego pinta sus miniaturas (`miniaturas[juego]`, ver main.js) y se abre con `ir(juego, { registro })`;
-// un monstruo antes pregunta qué hacer con él (acciones-monstruo.js).
+// Cada juego pinta sus miniaturas (`miniaturas[juego]`, ver main.js) y se abre con `ir('acciones', { registro })`;
+// toda creación antes pregunta qué hacer con ella (acciones.js).
 
 import { boton } from '../interfaz/boton.js';
 import { cabecera } from '../interfaz/cabecera.js';
 import { insignia } from '../interfaz/iconos.js';
+import { CANTO, medidasTarjeta } from '../interfaz/tarjetas.js';
 import { listar } from '../datos/nevera.js';
 
-const PROPORCION = 0.75; // alto de la cara respecto al ancho de la tarjeta
-const CANTO = 8;
-
 export function nevera(contenedor, { ancho, ir, estado, almacen, perfil, miniaturas }) {
-  const calle = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--calle'));
-  const anchoTarjeta = Math.floor((ancho - calle) / 2);
-  const alto = Math.round(anchoTarjeta * PROPORCION);
+  const { anchoTarjeta, alto } = medidasTarjeta(ancho);
 
   const lista = document.createElement('div');
   lista.className = 'nevera-lista';
@@ -26,7 +22,7 @@ export function nevera(contenedor, { ancho, ir, estado, almacen, perfil, miniatu
   const tarjeta = (registro) => {
     const el = boton({
       ancho: anchoTarjeta, alto: alto + CANTO, color: 'papel', etiqueta: 'ABRIR', disposicion: 'solo',
-      alPulsar: () => ir(registro.juego === 'monstruo' ? 'accionesMonstruo' : registro.juego, { registro }),
+      alPulsar: () => ir('acciones', { registro }),
     });
     el.append(miniaturas[registro.juego](registro, anchoTarjeta, alto));
     if (registro.id === perfil.casa) el.insertAdjacentHTML('beforeend', insignia('casa', 'carbon', 40)); // el monstruo que vive en casa

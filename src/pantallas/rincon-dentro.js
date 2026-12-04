@@ -1,4 +1,4 @@
-// LABO — dentro del rincón de mayores: CAMBIAR PIN, copia de seguridad (hacer y cargar) y empezar de cero.
+// LABO — dentro del rincón de mayores: CAMBIAR PIN, copia de seguridad (hacer y cargar), papelera y empezar de cero.
 // Dos pantallas: `dentro` (las acciones) y `borrar` (la confirmación de EMPEZAR DE CERO, con pulsación de 3 s).
 // Todo se lee y se escribe a través de `datos/copia.js` y `datos/de-cero.js`; aquí solo hay pantalla.
 
@@ -15,8 +15,8 @@ const ALTO = { vertical: 80, apaisado: 72 };
 const HUECO = 8; // el de .rincon-botones en rincon.css
 const MANTENER_BORRAR = 3000; // ms
 
-// ctx: { pantalla, ancho, estado, almacen, perfil, ir, repintar, volver, cambiarPin, abrirBorrar }; `repintar` dibuja la pantalla viva (tras girar).
-// `volver` lleva a la pantalla anterior; `cambiarPin` y `abrirBorrar` cambian de paso.
+// ctx: { pantalla, ancho, estado, almacen, perfil, ir, repintar, volver, cambiarPin, abrirBorrar, abrirPapelera }; `repintar` dibuja la pantalla viva (tras girar).
+// `volver` lleva a la pantalla anterior; `cambiarPin`, `abrirBorrar` y `abrirPapelera` cambian de paso.
 export function pintarDentro(ctx) {
   const { pantalla, ancho, estado, almacen, perfil, ir, repintar, volver } = ctx;
   estado.cancelarMantener?.(); // una pulsación a medias no sobrevive a un redibujado
@@ -109,6 +109,7 @@ export function pintarDentro(ctx) {
       ficha('HACER COPIA', hacerCopia),
       ficha('CARGAR COPIA', selector.abrir),
       ficha('CAMBIAR PIN', ctx.cambiarPin, { icono: 'candado', disposicion: 'fila' }),
+      ficha('PAPELERA', ctx.abrirPapelera, { icono: 'papelera', disposicion: 'fila' }),
       ficha('EMPEZAR DE CERO', ctx.abrirBorrar),
     ),
     selector.el,

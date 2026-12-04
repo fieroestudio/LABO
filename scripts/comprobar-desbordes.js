@@ -26,7 +26,7 @@ const TAMANOS = [
 ];
 
 // Cada pantalla: cómo llegar desde la casa (o el arranque) con acciones de texto de botón.
-// Pasos: texto de un botón para pulsarlo; { hold } para mantenerlo pulsado 3 s; { teclear } para el teclado de cifras;
+// Pasos: texto de un botón para pulsarlo; { segundo } para pulsar el segundo con ese texto; { hold } para mantenerlo pulsado (3,3 s: vale también para el de 2 s de TIRAR); { teclear } para el teclado de cifras;
 // { arrastrar } para llevar la primera casilla de la bandeja al escenario. `montar`: pantalla a la que no se llega
 // jugando (el final de tanda): se dibuja directamente. `sin`: ejecutar con el perfil vacío (sin monstruo ni PIN).
 const PANTALLAS = [
@@ -46,10 +46,14 @@ const PANTALLAS = [
   { nombre: 'final de tanda', montar: 'finDeTanda', pasos: ['JUGAR'] },
   { nombre: 'nevera', pasos: ['JUGAR', 'LA NEVERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'monstruo de la nevera', pasos: ['JUGAR', 'LA NEVERA', 'ABRIR'] },
+  { nombre: 'escena de la nevera', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }] },
+  { nombre: '¿tirar esto?', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR'] },
   { nombre: 'rincón: PIN', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
   { nombre: 'rincón: olvidado', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, 'HE OLVIDADO EL PIN'] },
   { nombre: 'rincón: pregunta (primera vez)', sin: true, hayMonstruo: true, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
   { nombre: 'rincón: dentro', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }] },
+  { nombre: 'rincón: papelera', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'], permiteScroll: '.nevera-lista' },
+  { nombre: 'rincón: papelera con una escena', permiteScroll: '.nevera-lista', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR', { hold: 'SÍ, TIRAR' }, 'VOLVER', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'] },
   { nombre: 'rincón: empezar de cero', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'EMPEZAR DE CERO'] },
 ];
 
@@ -76,11 +80,15 @@ async function sembrar(pagina, { monstruo, pin }) {
     const { abrirAlmacen } = await import('./src/datos/almacen.js');
     const { perfilPrincipal } = await import('./src/datos/perfiles.js');
     const { guardarMonstruo } = await import('./src/datos/monstruos.js');
+    const { guardar } = await import('./src/datos/nevera.js');
     const { guardarPin } = await import('./src/datos/pin.js');
     const { escenaVacia, anadir, COLOR_INICIAL } = await import('./src/juegos/monstruo/logica.js');
     const almacen = await abrirAlmacen();
     const perfil = await perfilPrincipal(almacen);
-    if (monstruo) {
+    if (monstruo) { // la escena de la Mesa, más antigua, queda en segundo lugar en la nevera
+      const mesa = await import('./src/juegos/mesa/logica.js');
+      const { escena: escenaMesa } = mesa.anadir(mesa.escenaVacia(), { forma: 'circulo', color: mesa.COLOR_INICIAL, x: 0.5, y: 0.5 });
+      await guardar(almacen, perfil.id, { juego: 'mesa', contenido: escenaMesa, lienzo: { ancho: 300, alto: 300 } }, Date.now() - 1000);
       const { escena } = anadir(escenaVacia(), { pieza: 'cuerpo-cuadrado', color: COLOR_INICIAL, x: 0.5, y: 0.5 });
       await guardarMonstruo(almacen, perfil, { contenido: escena, lienzo: { ancho: 300, alto: 300 } });
     }
@@ -92,6 +100,7 @@ const boton = (pagina, nombre) => pagina.locator(`button[aria-label="${nombre}"]
 
 async function ejecutarPaso(pagina, paso) {
   if (typeof paso === 'string') await boton(pagina, paso).click();
+  else if (paso.segundo) await pagina.locator(`button[aria-label="${paso.segundo}"]`).nth(1).click();
   else if (paso.hold) {
     const caja = await boton(pagina, paso.hold).boundingBox();
     await pagina.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);

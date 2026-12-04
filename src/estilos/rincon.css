@@ -71,4 +71,17 @@
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .rincon-botones { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  /* Con cinco acciones en dos columnas no cabe también el texto debajo de la cabecera: va a su lado. */
+  .pantalla.rincon-dentro {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: start;
+    gap: 0 var(--s1); /* sin aire entre la cabecera y los botones: a 320 de alto no sobra ni un píxel */
+  }
+  .pantalla.rincon-dentro .cabecera-titulo { display: none; } /* con VOLVER y los botones basta */
+  .pantalla.rincon-dentro > .rincon-botones { grid-column: 1 / -1; }
+  .pantalla.rincon-dentro > .rincon-texto { align-self: center; }
 }
+
+/* Papelera: cada tarjeta es la miniatura con su RECUPERAR debajo; la lista es la de la nevera. */
+.papelera-tarjeta { display: flex; flex-direction: column; gap: var(--s1); }
