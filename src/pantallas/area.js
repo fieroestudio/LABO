@@ -30,7 +30,10 @@ const AREAS = {
   numeros: {
     titulo: 'NÚMEROS\nY LÓGICA',
     color: 'cobalto',
-    juegos: [{ etiqueta: 'ROBOT', icono: 'robot', pantalla: 'robot' }],
+    juegos: [
+      { etiqueta: 'ROBOT', icono: 'robot', pantalla: 'robot' },
+      { etiqueta: 'TREN', icono: 'tren', pantalla: 'tren' },
+    ],
   },
   musica: {
     titulo: 'MÚSICA',

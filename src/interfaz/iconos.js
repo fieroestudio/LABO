@@ -115,6 +115,13 @@ const ICONOS = {
     trazo([['M', 8, 10], ['L', 46, 10], ['L', 46, 24], ['A', 46, 32, 8, -90, 90], ['L', 46, 54], ['L', 8, 54]]),
     hueco(trazo(pol([[20, 22], [40, 32], [20, 42]]))),
   ],
+  // el icono del Tren (silueta convencional de locomotora): chimenea, caldera, cabina con ventana y dos ruedas
+  tren: [
+    trazo(pol([[10, 12], [22, 12], [22, 24], [34, 24], [34, 8], [58, 8], [58, 46], [6, 46], [6, 24], [10, 24]])),
+    hueco({ forma: 'cuadrado', x: 40, y: 14, w: 12, h: 12 }),
+    { forma: 'circulo', x: 10, y: 44, w: 16, h: 16 },
+    { forma: 'circulo', x: 38, y: 44, w: 16, h: 16 },
+  ],
   // flechas: volver es siguiente en espejo
   volver: [espejo(SIGUIENTE)],
   siguiente: [SIGUIENTE],
