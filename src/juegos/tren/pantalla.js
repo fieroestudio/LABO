@@ -1,7 +1,9 @@
-// LABO — Tren de decenas (puerta Números y lógica): un tren llega con N pasajeros; el niño sube uno más al vagón abierto y
-// coloca la tarjeta con el número que hay ahora (tres a elegir, con errores reales como 210 o 1001). Al llenarse el vagón
-// se encoge y se va con los llenos; al llenarse el décimo, los diez forman un tren completo (100).
-// Tanda de 5 retos. Una pieza o tarjeta equivocada vuelve deslizándose y rebota, sin rojo ni sonido feo. Pasados unos
+// LABO — Tren de decenas (puerta Números y lógica). Tanda de 5 retos de tres tipos (lógica.js):
+//   leer: el tren llega con N; se coloca la tarjeta que lo dice (tres a elegir, con errores reales como 43 o 304).
+//   hacer: se monta el número con vagones llenos (10) y pasajeros y se pulsa LISTO; tocar una pieza del tren la baja.
+//   uno más: se sube un pasajero y se coloca la tarjeta del número nuevo; se ve "29 + 1 = [hueco]".
+// Al llenarse el vagón abierto se encoge y se va con los llenos; al llenarse el décimo, los diez forman un tren completo (100).
+// Una pieza o tarjeta equivocada vuelve deslizándose y rebota, sin rojo ni sonido feo. Pasados unos
 // segundos atascado, la jugada que toca se rodea de caléndula (nunca se hace sola).
 // Todo lo que importa vive en `estado` (la tanda, la ayuda, el vagón llenándose): girar el móvil redibuja desde él.
 // La mano fantasma sale sola la primera vez que el perfil entra y con el botón de la mano.
@@ -12,22 +14,41 @@ import { cabecera } from '../../interfaz/cabecera.js';
 import { fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
-import { centro, div, esApaisado } from '../../interfaz/dom.js';
+import { consigna } from '../../interfaz/consigna.js';
+import { centro, div, esApaisado, rebotar } from '../../interfaz/dom.js';
 import { manoFantasma } from '../../interfaz/mano.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
 import { dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
-import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, pasajero, tarjeta, trenDe } from './piezas.js';
-import { ASIENTOS, avanzar, colocar, llenaElVagon, nombre, nuevaTanda, partes, retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada, subir } from './logica.js';
+import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, LLENO, pasajero, tarjeta, trenDe, vagonLleno } from './piezas.js';
+import {
+  ASIENTOS, avanzar, colocar, consigna as consignaDe, listo, llenaElVagon, nombre, nuevaTanda, partes, poner, quitar, resultado, retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada, subir,
+} from './logica.js';
 
 const CLAVE_VISTO = 'tren';
 const ESPERA_LLENO = 700; // ms que se ve el vagón lleno antes de encogerse
 const VUELO = 500;        // ms que tarda el vagón en irse con los llenos
 const ANCHO_SIGUIENTE = 160;
 const ESCALA_MAX = 1.5;   // el tren crece como mucho esto en pantallas grandes
-const HUECO_NUMERO = { ancho: 128, alto: 64, altoApaisado: 56 };
+const HUECO_NUMERO = { ancho: 96, alto: 64, altoApaisado: 56 }; // la respuesta tiene como mucho 3 cifras
+const ANCHO_LISTO = 96;
+const SEPARACION_ANDEN = 16;
+
+// Las dos piezas del andén, dibujadas a su tamaño de andén (la ficha sin su caja).
+const elPasajero = (opciones) => pasajero({ lado: LADO_PASAJERO, ...opciones });
+const elVagon = (opciones) => vagonLleno(opciones).innerHTML;
+// Lo que se arrastra (y lleva la mano fantasma): la pieza «arrastrada» con su tamaño.
+const fichaPasajero = () => ({ html: elPasajero({ estado: 'arrastrada' }), ancho: LADO_PASAJERO, alto: LADO_PASAJERO });
+const fichaVagon = () => ({ html: elVagon({ estado: 'arrastrada' }), ancho: LLENO.ancho, alto: LLENO.alto });
+
+// Lo que lleva el tren en pantalla. `llenando`: el vagón recién llenado, justo antes de encogerse (10 pasajeros, aún sin ir con los llenos).
+function trenVisto(reto, llenando) {
+  if (reto.tipo === 'hacer') return llenando ? { trenes: 0, vagonesLlenos: reto.vagones - 1, sueltos: ASIENTOS } : { trenes: 0, vagonesLlenos: reto.vagones, sueltos: reto.sueltos };
+  if (llenando) return { ...partes(reto.inicio), sueltos: ASIENTOS };
+  return partes(reto.tipo === 'leer' ? reto.numero : reto.subido ? reto.inicio + 1 : reto.inicio);
+}
 
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -57,85 +78,130 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
     const { reto } = tanda;
     const completo = retoCompleto(tanda);
     const apaisado = esApaisado();
-    const llenando = estado.llenando; // el vagón recién llenado; solo es cierto tras subir y antes de colocar
+    const llenando = estado.llenando; // el vagón recién llenado; solo es cierto antes de que se encoja
     const habiaVoz = hayVoz();
     const jugada = estado.ayuda && !llenando ? siguienteJugada(tanda) : null;
     const plazos = crearPlazos(); // todos se cancelan al girar o salir
     const arrastres = fantasmasDeBandeja();
     let cancelarMano = () => {};
     const temporizador = temporizadorAyuda(() => { estado.ayuda = true; dibujar(); });
+    const armando = reto.tipo === 'hacer';
+    const conSuma = reto.tipo === 'decena' || reto.tipo === 'cien'; // "29 + 1 = [hueco]" desde que sube el pasajero
+    const sumando = conSuma && reto.subido;
+    const hayHueco = sumando || reto.tipo === 'leer'; // dónde va la tarjeta: lo que se lee, o lo que sale de sumar
 
     // ---------- lo que se ve: el número (o su hueco), el tren y el andén ----------
-    const numeroVisible = !reto.subido || completo;
-    const valor = completo ? reto.inicio + 1 : reto.inicio;
-    const medidas = apaisado ? undefined : medidasBandeja(ancho, reto.tarjetas.length);
-    const anchoTarjeta = apaisado ? ALTO_TARJETA : medidas.lado; // girado: tarjetas de 72 en la bandeja de 2 columnas de tren.css
+    // La palabra que se ve debajo: la del número que enseña el reto ahora (ninguna mientras se espera la respuesta).
+    const visible = armando ? reto.objetivo : completo ? resultado(reto) : hayHueco ? null : reto.inicio;
+    const medidas = apaisado || armando ? undefined : medidasBandeja(ancho, reto.tarjetas.length);
+    const lado = apaisado ? ALTO_TARJETA : medidas?.lado; // girado: tarjetas de 72 en la bandeja de 2 columnas de tren.css
     const hueco = { ancho: HUECO_NUMERO.ancho, alto: apaisado ? HUECO_NUMERO.altoApaisado : HUECO_NUMERO.alto };
     const numero = div('tren-numero');
     const cifra = div('tren-cifra');
     const palabra = div('tren-palabra');
-    if (numeroVisible) {
-      if (completo) {
-        cifra.innerHTML = tarjeta({ valor, ancho: hueco.ancho, alto: hueco.alto, estado: 'encajada' });
-        if (estado.encajado) cifra.classList.add('encaja');
-      } else cifra.textContent = valor;
-      palabra.textContent = nombre(valor);
-    } else cifra.innerHTML = huecoNumero(hueco.ancho, hueco.alto);
-    estado.encajado = false;
+    let casillaHueco = cifra; // adonde llevan las tarjetas (y la mano)
+    if (hayHueco) {
+      if (sumando) {
+        const suma = div('tren-suma');
+        suma.textContent = `${reto.inicio} + 1 =`;
+        cifra.append(suma);
+      }
+      casillaHueco = div('tren-hueco');
+      casillaHueco.innerHTML = completo ? tarjeta({ valor: resultado(reto), ancho: hueco.ancho, alto: hueco.alto, estado: 'encajada' }) : huecoNumero(hueco.ancho, hueco.alto);
+      cifra.append(casillaHueco);
+    } else cifra.textContent = visible;
+    if (visible !== null) palabra.textContent = nombre(visible);
     numero.append(cifra, palabra);
-    if (numeroVisible && habiaVoz) {
-      const altavoz = boton({ ancho: LADO_TACTIL, alto: LADO_TACTIL, color: 'papel', etiqueta: 'ESCUCHAR', icono: 'escuchar', disposicion: 'solo', alPulsar: () => decir(nombre(valor)) });
+    const encaja = estado.encajado; // el reto se acaba de completar: la tarjeta (o el tren) encaja
+    estado.encajado = false;
+    if (visible !== null && habiaVoz) {
+      const altavoz = boton({ ancho: LADO_TACTIL, alto: LADO_TACTIL, color: 'papel', etiqueta: 'ESCUCHAR', icono: 'escuchar', disposicion: 'solo', alPulsar: () => decir(nombre(visible)) });
       altavoz.classList.add('tren-altavoz');
       numero.append(altavoz);
     }
 
-    const visto = llenando ? { ...partes(reto.inicio), sueltos: ASIENTOS } : partes(reto.subido ? reto.inicio + 1 : reto.inicio);
-    const { elemento: trenEl, abierto } = trenDe(visto);
+    const { elemento: trenEl, abierto, llenos } = trenDe(trenVisto(reto, llenando));
     const zona = div('tren-zona');
     zona.append(trenEl);
+    if (encaja) (hayHueco ? casillaHueco : zona).classList.add('encaja');
+    if (jugada?.tipo === 'quitar') (jugada.pieza === 'vagon' ? llenos.lastElementChild : abierto).classList.add('tren-sobra'); // la pieza que sobra, rodeada para quitarla
 
-    // Soltar vale sobre el vagón abierto (el pasajero) o sobre el número (la tarjeta), con un margen.
-    const enElVagon = (x, y) => dentroDe(abierto.getBoundingClientRect(), x, y, MARGEN_SOLTAR);
-    const enElNumero = (x, y) => dentroDe(numero.getBoundingClientRect(), x, y, MARGEN_SOLTAR);
+    // Soltar vale sobre el vagón abierto (el pasajero), sobre el tren (un vagón lleno) o sobre el número (la tarjeta), con un margen.
+    const sobre = (el) => (x, y) => dentroDe(el.getBoundingClientRect(), x, y, MARGEN_SOLTAR);
+    const enElVagon = sobre(abierto);
+    const enElTren = sobre(zona);
+    const enElNumero = sobre(numero);
     // Un fallo no se anota: la pieza vuelve deslizándose y, al llegar, rebota un poco.
+    const cambiar = (nueva, extra = {}) => { // la jugada buena: se anota, se apaga la ayuda y se redibuja
+      estado.tanda = nueva;
+      estado.ayuda = false;
+      Object.assign(estado, extra);
+      dibujar();
+      return true;
+    };
     const anden = div('tren-anden');
+    let botonListo = null;
     if (completo) {
       anden.append(boton({
         ancho: ANCHO_SIGUIENTE, alto: 96, color: 'cobalto', icono: 'siguiente', disposicion: 'solo',
         etiqueta: tanda.indice + 1 === RETOS_POR_TANDA ? 'TERMINAR' : 'SIGUIENTE',
-        alPulsar: () => { estado.tanda = avanzar(tanda); estado.ayuda = false; dibujar(); },
+        alPulsar: () => cambiar(avanzar(tanda)),
       }));
-    } else if (!reto.subido) {
+    } else if (!llenando && armando) { // (mientras el vagón se va con los llenos no hay nada que tocar)
+      const medidasArmar = medidasBandeja(ancho - ANCHO_LISTO - SEPARACION_ANDEN, 2);
+      anden.append(bandeja({ medidas: apaisado ? undefined : medidasArmar, piezas: [
+        {
+          etiqueta: 'VAGÓN DE 10', html: elVagon({ ayuda: jugada?.tipo === 'vagon' }), ancho: LADO_TACTIL,
+          crearFantasma: (casilla) => arrastres.crear(casilla, fichaVagon()),
+          alSoltar: ({ centroX, centroY }) => {
+            const nueva = poner(tanda, 'vagon');
+            return enElTren(centroX, centroY) && nueva !== tanda ? cambiar(nueva) : arrastres.fallar();
+          },
+        },
+        {
+          etiqueta: 'PASAJERO', html: elPasajero({ ayuda: jugada?.tipo === 'pasajero' }), ancho: LADO_TACTIL,
+          crearFantasma: (casilla) => arrastres.crear(casilla, fichaPasajero()),
+          alSoltar: ({ centroX, centroY }) => {
+            const nueva = poner(tanda, 'pasajero');
+            if (!enElVagon(centroX, centroY) || nueva === tanda) return arrastres.fallar();
+            return cambiar(nueva, { llenando: nueva.reto.vagones > reto.vagones });
+          },
+        },
+      ] }));
+      botonListo = boton({
+        ancho: ANCHO_LISTO, alto: apaisado ? 80 : 96, color: 'cobalto', icono: 'listo', disposicion: 'solo', etiqueta: 'LISTO',
+        inactivo: reto.vagones + reto.sueltos === 0, ayuda: jugada?.tipo === 'listo',
+        alPulsar: () => {
+          const { tanda: nueva, acierto } = listo(tanda);
+          if (!acierto) return rebotar(zona); // el tren se sacude un poco y se queda como estaba
+          retoLogrado();
+          cambiar(nueva, { encajado: true });
+        },
+      });
+      anden.append(botonListo);
+      // Tocar una pieza del tren la baja.
+      llenos.addEventListener('click', (e) => { if (e.target.closest('.tren-lleno')) cambiar(quitar(tanda, 'vagon')); });
+      abierto.addEventListener('click', () => { if (reto.sueltos > 0) cambiar(quitar(tanda, 'pasajero')); });
+      trenEl.classList.add('tren-quitable');
+    } else if (conSuma && !reto.subido) {
       anden.append(bandeja({ piezas: [{
         etiqueta: 'PASAJERO',
-        html: pasajero({ lado: LADO_PASAJERO, ayuda: jugada?.tipo === 'pasajero' }),
+        html: elPasajero({ ayuda: jugada?.tipo === 'pasajero' }),
         ancho: LADO_TACTIL,
-        crearFantasma: (casilla) => arrastres.crear(casilla, { html: pasajero({ lado: LADO_PASAJERO, estado: 'arrastrada' }), ancho: LADO_PASAJERO, alto: LADO_PASAJERO }),
-        alSoltar: ({ centroX, centroY }) => {
-          if (!enElVagon(centroX, centroY)) return arrastres.fallar();
-          estado.tanda = subir(tanda);
-          estado.ayuda = false;
-          estado.llenando = llenaElVagon(tanda);
-          dibujar();
-          return true;
-        },
+        crearFantasma: (casilla) => arrastres.crear(casilla, fichaPasajero()),
+        alSoltar: ({ centroX, centroY }) => (enElVagon(centroX, centroY) ? cambiar(subir(tanda), { llenando: llenaElVagon(tanda) }) : arrastres.fallar()),
       }] }));
     } else if (!llenando) {
       anden.append(bandeja({ medidas, piezas: reto.tarjetas.map((numeroTarjeta) => ({
         etiqueta: String(numeroTarjeta),
-        html: tarjeta({ valor: numeroTarjeta, ancho: anchoTarjeta, ayuda: jugada?.valor === numeroTarjeta }),
-        ancho: anchoTarjeta,
-        crearFantasma: (casilla) => arrastres.crear(casilla, { html: tarjeta({ valor: numeroTarjeta, ancho: anchoTarjeta, estado: 'arrastrada' }), ancho: anchoTarjeta, alto: ALTO_TARJETA }),
+        html: tarjeta({ valor: numeroTarjeta, ancho: lado, ayuda: jugada?.valor === numeroTarjeta }),
+        ancho: lado,
+        crearFantasma: (casilla) => arrastres.crear(casilla, { html: tarjeta({ valor: numeroTarjeta, ancho: lado, estado: 'arrastrada' }), ancho: lado, alto: ALTO_TARJETA }),
         alSoltar: ({ centroX, centroY }) => {
-          if (!enElNumero(centroX, centroY)) return arrastres.fallar();
           const { tanda: nueva, acierto } = colocar(tanda, numeroTarjeta);
-          if (!acierto) return arrastres.fallar();
-          estado.tanda = nueva;
-          estado.ayuda = false;
-          estado.encajado = true;
+          if (!enElNumero(centroX, centroY) || !acierto) return arrastres.fallar();
           retoLogrado();
-          dibujar();
-          return true;
+          return cambiar(nueva, { encajado: true });
         },
       })) }));
     }
@@ -146,17 +212,13 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
       if (!toca || llenando) return;
       cancelarMano();
       const casillas = anden.querySelectorAll('.bandeja-casilla');
-      if (toca.tipo === 'pasajero') {
-        cancelarMano = manoFantasma({
-          desde: centro(casillas[0]), hasta: centro(abierto),
-          pieza: { html: pasajero({ lado: LADO_PASAJERO, estado: 'arrastrada' }), ancho: LADO_PASAJERO, alto: LADO_PASAJERO },
-        });
-        return;
-      }
-      cancelarMano = manoFantasma({
-        desde: centro(casillas[reto.tarjetas.indexOf(toca.valor)]), hasta: centro(cifra),
-        pieza: { html: tarjeta({ valor: toca.valor, ancho: anchoTarjeta, estado: 'arrastrada' }), ancho: anchoTarjeta, alto: ALTO_TARJETA },
-      });
+      const [casillaVagon, casillaPasajero] = armando ? casillas : [undefined, casillas[0]];
+      const llevar = (desde, hasta, ficha) => { cancelarMano = manoFantasma({ desde: centro(desde), hasta: centro(hasta), pieza: ficha }); };
+      if (toca.tipo === 'pasajero') llevar(casillaPasajero, abierto, fichaPasajero());
+      else if (toca.tipo === 'vagon') llevar(casillaVagon, zona, fichaVagon());
+      else if (toca.tipo === 'quitar') toca.pieza === 'vagon' ? llevar(llenos.lastElementChild, casillaVagon, fichaVagon()) : llevar(abierto, casillaPasajero, fichaPasajero());
+      else if (toca.tipo === 'listo') cancelarMano = manoFantasma({ hasta: centro(botonListo) });
+      else llevar(casillas[reto.tarjetas.indexOf(toca.valor)], casillaHueco, { html: tarjeta({ valor: toca.valor, ancho: lado, estado: 'arrastrada' }), ancho: lado, alto: ALTO_TARJETA });
     };
 
     // ---------- la pantalla ----------
@@ -168,7 +230,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
         accion: accionDemo(completo || llenando, demostrar),
       }),
       tira({ total: RETOS_POR_TANDA, hechas: retosHechos(tanda), color: 'cobalto' }),
-      numero, zona, anden,
+      consigna(consignaDe(tanda)), numero, zona, anden,
     );
     contenedor.append(pantalla); // ya en la página, para medir cuánto sitio sobra
 
