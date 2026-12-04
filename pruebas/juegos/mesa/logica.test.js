@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PALETA } from '../../../src/recortes/recortes.js';
 import {
   FORMAS, COLORES, LADOS, GIRO_PASO, TAM_INICIAL,
-  escenaVacia, anadir, mover, girar, cambiarTam, puedeCambiarTam, pintar, quitar, dimensiones,
+  escenaVacia, anadir, mover, alFrente, alFondo, puedeIrAlFondo, girar, cambiarTam, puedeCambiarTam, pintar, quitar, dimensiones,
 } from '../../../src/juegos/mesa/logica.js';
 
 const con = (forma = 'cuadrado', x = 0.5, y = 0.5) => anadir(escenaVacia(), { forma, color: 'tomate', x, y });
@@ -58,6 +58,35 @@ test('mover cambia la posición y pone la pieza encima', () => {
   const m = mover(b.escena, a.id, 0.9, 0.8);
   assert.deepEqual(m.piezas.map((p) => p.id), [2, 1]);
   assert.deepEqual([m.piezas[1].x, m.piezas[1].y], [0.9, 0.8]);
+});
+
+const tres = () => {
+  let escena = escenaVacia();
+  for (const forma of ['cuadrado', 'circulo', 'triangulo']) escena = anadir(escena, { forma, color: 'tomate', x: 0.5, y: 0.5 }).escena;
+  return escena;
+};
+const orden = (escena) => escena.piezas.map((p) => p.id);
+
+test('alFondo manda la pieza detrás de todas y alFrente, delante', () => {
+  assert.deepEqual(orden(alFondo(tres(), 3)), [3, 1, 2]);
+  assert.deepEqual(orden(alFondo(tres(), 2)), [2, 1, 3]);
+  assert.deepEqual(orden(alFrente(tres(), 1)), [2, 3, 1]);
+  assert.deepEqual(orden(alFrente(alFondo(tres(), 3), 3)), [1, 2, 3]);
+});
+
+test('alFondo y alFrente no cambian nada si ya está ahí o no existe', () => {
+  const e = tres();
+  assert.equal(alFondo(e, 1), e);
+  assert.equal(alFrente(e, 3), e);
+  assert.equal(alFondo(e, 99), e);
+  assert.equal(alFrente(e, 99), e);
+});
+
+test('puedeIrAlFondo: solo si hay algo detrás', () => {
+  const e = tres();
+  assert.equal(puedeIrAlFondo(e, 1), false);
+  assert.equal(puedeIrAlFondo(e, 3), true);
+  assert.equal(puedeIrAlFondo(e, 99), false);
 });
 
 test('girar avanza en pasos fijos y da la vuelta completa', () => {

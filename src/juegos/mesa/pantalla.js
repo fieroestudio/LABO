@@ -12,7 +12,7 @@ import { herramientas, medidasFila } from '../../interfaz/herramientas.js';
 import { paleta } from '../../interfaz/paleta.js';
 import {
   FORMAS, COLORES, COLOR_INICIAL, TAM_INICIAL,
-  escenaVacia, anadir, mover, girar, cambiarTam, puedeCambiarTam, pintar, quitar, dimensiones,
+  escenaVacia, anadir, mover, alFrente, alFondo, puedeIrAlFondo, girar, cambiarTam, puedeCambiarTam, pintar, quitar, dimensiones,
 } from './logica.js';
 
 const RELLENO_BANDEJA = 8; // el de .bandeja en interfaz.css
@@ -79,7 +79,7 @@ export function mesa(contenedor, { ancho, ir, estado }) {
       },
       alToque: () => {
         estado.color = pieza.color;
-        cambiarEscena(estado.escena, pieza.id);
+        cambiarEscena(alFrente(estado.escena, pieza.id), pieza.id); // tocar una pieza la pone delante
       },
       alSoltar: soltarEn({
         alColocar: (x, y) => cambiarEscena(mover(estado.escena, pieza.id, x, y), pieza.id),
@@ -113,11 +113,12 @@ export function mesa(contenedor, { ancho, ir, estado }) {
     const sobre = (accion) => () => cambiarEscena(accion(estado.escena, elegida.id));
     return herramientas({
       ancho: apaisado ? ANCHO_HERRAMIENTAS_APAISADO : ancho,
-      porFila: apaisado ? 2 : 4,
+      porFila: apaisado ? 2 : 3,
       herramientas: [
         { etiqueta: 'GIRAR', icono: 'girar', inactiva: !elegida, alPulsar: sobre(girar) },
         { etiqueta: 'MÁS GRANDE', icono: 'grande', inactiva: !elegida || !puedeCambiarTam(elegida, 1), alPulsar: sobre((e, id) => cambiarTam(e, id, 1)) },
         { etiqueta: 'MÁS PEQUEÑO', icono: 'pequeno', inactiva: !elegida || !puedeCambiarTam(elegida, -1), alPulsar: sobre((e, id) => cambiarTam(e, id, -1)) },
+        { etiqueta: 'AL FONDO', icono: 'fondo', inactiva: !elegida || !puedeIrAlFondo(estado.escena, elegida.id), alPulsar: sobre(alFondo) },
         { etiqueta: 'COLOR', icono: 'paleta', color: estado.color, seleccionada: estado.paleta, alPulsar: () => { estado.paleta = !estado.paleta; dibujar(); } },
       ],
     });

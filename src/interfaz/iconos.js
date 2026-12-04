@@ -37,10 +37,19 @@ const ICONOS = {
     { forma: 'triangulo', giro: 270, x: 8, y: 14, w: 36, h: 36 },
     { forma: 'cuadrado', x: 40, y: 26, w: 16, h: 12 },
   ],
-  // el mismo triángulo, derecho y girado
+  // un cuadrado inclinado dentro de un camino de puntos que acaba en flecha
   girar: [
-    { forma: 'triangulo', x: 6, y: 20, w: 24, h: 24 },
-    { forma: 'triangulo', giro: 90, x: 34, y: 20, w: 24, h: 24 },
+    { forma: 'cuadrado', giro: 20, x: 23, y: 29, w: 18, h: 18 },
+    { forma: 'circulo', x: 7, y: 26, w: 8, h: 8 },
+    { forma: 'circulo', x: 12, y: 17, w: 8, h: 8 },
+    { forma: 'circulo', x: 20, y: 11, w: 8, h: 8 },
+    { forma: 'circulo', x: 30, y: 10, w: 8, h: 8 },
+    { forma: 'triangulo', giro: 180, x: 40, y: 12, w: 18, h: 18 },
+  ],
+  // dos cuadrados: el oscuro, detrás del claro
+  fondo: [
+    { forma: 'cuadrado', x: 8, y: 8, w: 36, h: 36 },
+    { forma: 'cuadrado', color: 'calendula', x: 26, y: 24, w: 30, h: 30 },
   ],
   grande: [{ forma: 'cuadrado', x: 10, y: 10, w: 44, h: 44 }],
   pequeno: [{ forma: 'cuadrado', x: 22, y: 22, w: 20, h: 20 }],
@@ -60,6 +69,6 @@ export function icono(nombre, { color, x = 0, y = 0 }) {
   if (!Object.hasOwn(ICONOS, nombre)) throw new Error(`Icono desconocido: ${nombre}`);
   return ICONOS[nombre].map((pieza, i) => {
     const recorte = cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${nombre}/${i}`, giro: pieza.giro });
-    return pegatina({ recorte, color, x: x + pieza.x, y: y + pieza.y });
+    return pegatina({ recorte, color: pieza.color ?? color, x: x + pieza.x, y: y + pieza.y });
   }).join('');
 }
