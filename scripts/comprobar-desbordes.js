@@ -176,7 +176,7 @@ async function montar(cual) {
       'tren-completo': retoDe('decena', 29, { subido: true, colocada: true }), 'tren-129': { inicio: 128, subido: true, colocada: false, tarjetas: [10020, 129, 119] }, // el tren más lleno (1 + 2 vagones + 9) y la cifra más ancha
       'tren-llenando': retoDe('decena', 39, { subido: true }),
     };
-    const estado = { tanda: tanda(retos[cual], cual === 'tren-129' ? 4 : 0), ayuda: cual === 'tren-ayuda', visto: Promise.resolve(true), llenando: cual === 'tren-llenando' };
+    const estado = { tanda: tanda(retos[cual], cual === 'tren-129' ? 4 : 0), ayuda: cual === 'tren-ayuda', vistos: { tren: Promise.resolve(true) }, llenando: cual === 'tren-llenando' };
     app.replaceChildren();
     trenDecenas(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
   }

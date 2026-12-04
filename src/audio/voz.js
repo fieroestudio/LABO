@@ -16,6 +16,12 @@ export function alCambiarVoces(aviso) {
   return () => sintesis?.removeEventListener?.('voiceschanged', aviso);
 }
 
+// Llama a `redibujar` cuando, al llegar las voces, cambia que haya voz o no (el botón ESCUCHAR aparece o no).
+// Solo entonces: redibujar sin necesidad perdería la mano fantasma o la cuenta de la ayuda. Devuelve la función que deja de avisar.
+export function alAparecerVoz(habiaVoz, redibujar) {
+  return alCambiarVoces(() => { if (hayVoz() !== habiaVoz) redibujar(); });
+}
+
 export function decir(texto) {
   const voz = sintesis && preferida();
   if (!voz) return;

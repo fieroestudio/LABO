@@ -2,6 +2,8 @@
 // Un niño de 6 años no lee "cuatrocientos setenta y dos"; un adulto la contesta sin pensar.
 // Protege dos momentos: elegir el PIN la primera vez y recuperarlo si se olvida.
 
+import { entero } from './azar.js';
+
 const HASTA_VEINTINUEVE = [
   'cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez',
   'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve',
@@ -26,7 +28,7 @@ export function enPalabras(n) {
 
 // `azar` devuelve un número en [0, 1), como Math.random; se inyecta para poder probarlo.
 export function crearPregunta(azar = Math.random) {
-  const numero = 100 + Math.floor(azar() * 900);
+  const numero = 100 + entero(900, azar);
   return { texto: `escribe en cifras: ${enPalabras(numero)}`, respuesta: String(numero) };
 }
 

@@ -5,6 +5,8 @@
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
+import { barajar, elegir, entero } from '../../datos/azar.js';
+
 export const ASIENTOS = 10; // asientos de cada vagón (2 filas de 5)
 export const VAGONES = 10;  // vagones llenos que forman un tren completo (100)
 const TIPOS = ['decena', 'decena', 'decena', 'sin', 'cien']; // lo que hay en una tanda; el "sin cambio" cambia de sitio entre los cuatro primeros
@@ -17,17 +19,6 @@ export const PROPUESTAS = [
 ];
 
 const PASOS_100 = [99, 100, 109, 119]; // los "uno más" por encima de 99 (los que más cuestan)
-const entero = (n, azar) => Math.floor(azar() * n);
-const elegir = (lista, azar) => lista[entero(lista.length, azar)];
-
-function barajar(lista, azar) {
-  const copia = [...lista];
-  for (let i = copia.length - 1; i > 0; i--) {
-    const j = entero(i + 1, azar);
-    [copia[i], copia[j]] = [copia[j], copia[i]];
-  }
-  return copia;
-}
 
 // ---------- el número, en palabras y en vagones ----------
 

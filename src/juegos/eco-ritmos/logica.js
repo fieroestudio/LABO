@@ -4,6 +4,8 @@
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
+import { entero } from '../../datos/azar.js';
+
 export const PADS = 4;
 export const LARGOS = [2, 3, 3, 4, 4]; // un reto por largo; el ajuste llega con el rincón de mayores
 export const PROPUESTAS = [
@@ -12,8 +14,6 @@ export const PROPUESTAS = [
   'BUSCA ALGO\nEN CASA QUE\nSUENE COMO\nUN TAMBOR',
   'CANTA UNA\nCANCIÓN CON\nALGUIEN DE\nTU CASA',
 ];
-
-const entero = (n, azar) => Math.floor(azar() * n);
 
 // Pads al azar, sin repetir uno tres veces seguidas y distinta de `anterior` (la secuencia del reto previo).
 export function nuevaSecuencia(largo, anterior = [], azar = Math.random) {

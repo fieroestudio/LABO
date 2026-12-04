@@ -15,5 +15,10 @@ export function temporizadorAyuda(alAtascarse, espera = ESPERA_AYUDA) {
       }, espera);
     },
     parar,
+    // Cuenta desde el último toque en `pantalla`; `libre` dice si ahora se puede contar (no a mitad de una animación).
+    vigilar(pantalla, libre = () => true) {
+      this.reiniciar();
+      pantalla.addEventListener('pointerdown', () => { if (libre()) this.reiniciar(); });
+    },
   };
 }

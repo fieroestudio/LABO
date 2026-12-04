@@ -5,14 +5,14 @@
 // desde él y no pierde nada. LISTO guarda la escena en la nevera; VOLVER con cambios sin guardar
 // pregunta antes de salir. `estado.base` es la escena tal como se abrió.
 
-import { arrastrable, cancelarArrastre } from '../../interfaz/arrastre.js';
+import { arrastrable, cancelarArrastre, fantasmaFicha } from '../../interfaz/arrastre.js';
 import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { div, APAISADO } from '../../interfaz/dom.js';
 import { fichaForma } from '../../interfaz/forma.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
 import { paleta, NOMBRES_COLOR } from '../../interfaz/paleta.js';
-import { pregunta } from '../../interfaz/pregunta.js';
+import { preguntaSalirSinGuardar } from '../../interfaz/pregunta.js';
 import { crearSoltar } from '../../interfaz/soltar.js';
 import { guardar } from '../../datos/nevera.js';
 import {
@@ -30,12 +30,7 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const hayCambios = () => JSON.stringify(estado.escena) !== estado.base;
 
   if (estado.preguntaSalir) {
-    contenedor.append(pregunta({
-      ancho,
-      texto: '¿SALIR SIN\nGUARDAR?',
-      seguir: { etiqueta: 'SEGUIR CREANDO', color: 'calendula', alPulsar: () => ir('mesa', { ...estado, preguntaSalir: false }) },
-      salir: { etiqueta: 'SALIR', alPulsar: () => ir('area', { area: 'crear' }) },
-    }));
+    contenedor.append(preguntaSalirSinGuardar({ ancho, alSeguir: () => ir('mesa', { ...estado, preguntaSalir: false }), alSalir: () => ir('area', { area: 'crear' }) }));
     return;
   }
   estado.color ??= COLOR_INICIAL;
@@ -87,9 +82,7 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   // Un fantasma de arrastre: la ficha hundida a su tamaño real, centrada donde se agarró.
   const fantasma = (pieza, origenX, origenY) => {
     const { ancho: w, alto: h } = dimensiones(pieza);
-    const elemento = div('arrastre-ficha');
-    elemento.innerHTML = fichaForma({ forma: pieza.forma, ancho: w, alto: h, giro: pieza.giro, color: pieza.color, estado: 'arrastrada' });
-    return { elemento, ancho: w, alto: h, origenX, origenY };
+    return fantasmaFicha({ html: fichaForma({ forma: pieza.forma, ancho: w, alto: h, giro: pieza.giro, color: pieza.color, estado: 'arrastrada' }), ancho: w, alto: h, desde: { x: origenX, y: origenY } });
   };
 
   function pintarPieza(pieza) {

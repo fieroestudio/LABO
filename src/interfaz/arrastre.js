@@ -4,6 +4,8 @@
 // Si la pantalla se redibuja a mitad (girar el móvil), `cancelarArrastre()` lo deshace sin más:
 // no se llama a `alSoltar`, así que nada se penaliza ni se guarda.
 
+import { centro, div, rebotar } from './dom.js';
+
 const UMBRAL = 8; // px que hay que moverse para que sea un arrastre y no un toque
 
 let activo = null; // limpiar() del arrastre en curso; solo hay uno a la vez
@@ -91,4 +93,27 @@ export function arrastrable(origen, { crearFantasma, alToque, alSoltar }) {
     origen.addEventListener('pointerup', alLevantar);
     origen.addEventListener('pointercancel', limpiar);
   });
+}
+
+// El fantasma de una ficha (su cara ya dibujada en `html`, de `ancho` × `alto`) que vuelve a `desde` si se suelta mal.
+export function fantasmaFicha({ html, ancho, alto, desde }) {
+  const elemento = div('arrastre-ficha');
+  elemento.innerHTML = html;
+  return { elemento, ancho, alto, origenX: desde.x, origenY: desde.y };
+}
+
+// Para las piezas de una bandeja: el fantasma sale de la casilla y un fallo (`fallar`) hace rebotar la casilla
+// de la que se arrastraba, sin anotar nada. Una por pantalla.
+export function fantasmasDeBandeja() {
+  let ultima = null;
+  return {
+    crear(casilla, { html, ancho, alto }) {
+      ultima = casilla;
+      return fantasmaFicha({ html, ancho, alto, desde: centro(casilla) });
+    },
+    fallar() {
+      if (ultima) rebotar(ultima);
+      return false;
+    },
+  };
 }

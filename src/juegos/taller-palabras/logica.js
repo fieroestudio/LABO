@@ -4,6 +4,7 @@
 // que quedan, { id, letra }. Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
+import { barajar, elegir } from '../../datos/azar.js';
 import { PALABRAS } from './palabras.js';
 
 export const RETOS_POR_TANDA = 5; // el ajuste de 3/5/8 llega con el rincón de mayores
@@ -18,17 +19,6 @@ export const PROPUESTAS = [
   'ENSEÑA UNA\nPALABRA A ALGUIEN\nDE TU CASA',
   'BUSCA 3 COSAS\nQUE EMPIECEN\nPOR LA LETRA C',
 ];
-
-const elegir = (lista, azar) => lista[Math.floor(azar() * lista.length)];
-
-function barajar(lista, azar) {
-  const salida = [...lista];
-  for (let i = salida.length - 1; i > 0; i--) {
-    const j = Math.floor(azar() * (i + 1));
-    [salida[i], salida[j]] = [salida[j], salida[i]];
-  }
-  return salida;
-}
 
 // Las letras de la palabra más relleno distinto de ellas, hasta FICHAS_POR_NIVEL[nivel], barajadas.
 export function nuevoReto(texto, nivel, azar) {

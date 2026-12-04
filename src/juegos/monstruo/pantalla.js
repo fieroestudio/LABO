@@ -6,14 +6,14 @@
 // casa); VOLVER con cambios sin guardar pregunta antes de salir. `estado.desde` = 'primeraVez' si se
 // llega desde la pantalla de bienvenida: entonces se vuelve a la casa en vez de a la lista de Crear.
 
-import { arrastrable, cancelarArrastre } from '../../interfaz/arrastre.js';
+import { arrastrable, cancelarArrastre, fantasmaFicha } from '../../interfaz/arrastre.js';
 import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { div, APAISADO } from '../../interfaz/dom.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
 import { fichaPieza } from '../../interfaz/monstruo.js';
 import { paleta, NOMBRES_COLOR } from '../../interfaz/paleta.js';
-import { pregunta } from '../../interfaz/pregunta.js';
+import { preguntaSalirSinGuardar } from '../../interfaz/pregunta.js';
 import { crearSoltar } from '../../interfaz/soltar.js';
 import { guardarMonstruo } from '../../datos/monstruos.js';
 import {
@@ -33,12 +33,7 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const aDondeVolver = () => (estado.desde === 'primeraVez' ? ir('casa') : ir('area', { area: 'crear' }));
 
   if (estado.preguntaSalir) {
-    contenedor.append(pregunta({
-      ancho,
-      texto: '¿SALIR SIN\nGUARDAR?',
-      seguir: { etiqueta: 'SEGUIR CREANDO', color: 'calendula', alPulsar: () => ir('monstruo', { ...estado, preguntaSalir: false }) },
-      salir: { etiqueta: 'SALIR', alPulsar: aDondeVolver },
-    }));
+    contenedor.append(preguntaSalirSinGuardar({ ancho, alSeguir: () => ir('monstruo', { ...estado, preguntaSalir: false }), alSalir: aDondeVolver }));
     return;
   }
   estado.color ??= COLOR_INICIAL;
@@ -90,9 +85,7 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
   // Un fantasma de arrastre: la ficha hundida a su tamaño real, centrada donde se agarró.
   const fantasma = (pieza, origenX, origenY) => {
     const { ancho: w, alto: h } = dimensiones(pieza);
-    const elemento = div('arrastre-ficha');
-    elemento.innerHTML = fichaPieza({ pieza: pieza.pieza, lado: w, giro: pieza.giro, color: pieza.color, estado: 'arrastrada' });
-    return { elemento, ancho: w, alto: h, origenX, origenY };
+    return fantasmaFicha({ html: fichaPieza({ pieza: pieza.pieza, lado: w, giro: pieza.giro, color: pieza.color, estado: 'arrastrada' }), ancho: w, alto: h, desde: { x: origenX, y: origenY } });
   };
 
   function pintarPieza(pieza) {
