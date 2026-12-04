@@ -33,6 +33,32 @@ function creciente(R = 60, d = 36, grados = 56) {
   return { forma: { contornos: [contorno] }, w: redondeo(R + hx), h: 2 * R };
 }
 
+// Polígono con las medidas de su caja; los puntos están en coordenadas de la caja.
+function poligono(puntos) {
+  return { forma: { poligono: puntos }, w: Math.max(...puntos.map((p) => p[0])), h: Math.max(...puntos.map((p) => p[1])) };
+}
+
+// Cuerpo de pez en forma de hoja: morro redondo, más ancho hacia delante y acabado en punta en la cola
+// (a la derecha). Curva suave; solo la punta de la cola es una esquina viva.
+function hoja(ancho, alto, pasos = 14) {
+  const medio = (t) => (alto / 2) * Math.sin(Math.PI * t ** 0.62);
+  const t = (i) => i / pasos;
+  const arriba = Array.from({ length: pasos }, (_, i) => [t(i) * ancho, alto / 2 - medio(t(i)), false]);
+  const abajo = Array.from({ length: pasos - 1 }, (_, i) => [t(pasos - 1 - i) * ancho, alto / 2 + medio(t(pasos - 1 - i)), false]);
+  return { forma: { contornos: [[...arriba, [ancho, alto / 2, true], ...abajo].map(([x, y, e]) => [redondeo(x), redondeo(y), e])] }, w: ancho, h: alto };
+}
+
+// Nube clásica: tres bultos (pequeño, grande y mediano) sobre una base plana, más ancha que alta.
+// Tres arcos que se cortan en sus puntos de encuentro; los ángulos salen de esa intersección.
+function nube() {
+  const contorno = contornoDe([
+    ['A', 24, 56, 24, 90, 280],
+    ['A', 64, 36, 36, 185.8, 348.6],
+    ['A', 106, 54, 26, 255, 450],
+  ]);
+  return { forma: { contornos: [contorno] }, w: 132, h: 80 };
+}
+
 // Estrella de cuatro puntas de radio `radio`.
 function estrella(radio) {
   const puntos = Array.from({ length: 8 }, (_, i) => {
@@ -40,7 +66,7 @@ function estrella(radio) {
     const a = (i * Math.PI) / 4 - Math.PI / 2;
     return [redondeo(radio + largo * Math.cos(a)), redondeo(radio + largo * Math.sin(a))];
   });
-  return { forma: { poligono: puntos }, w: 2 * radio, h: 2 * radio };
+  return poligono(puntos);
 }
 
 export const PALABRAS = [
@@ -51,6 +77,10 @@ export const PALABRAS = [
       { forma: 'triangulo', color: 'mandarina', giro: 180, x: 85, y: 118, w: 30, h: 30 },
       { forma: 'triangulo', color: 'mandarina', giro: 270, x: 22, y: 60, w: 30, h: 30 },
       { forma: 'triangulo', color: 'mandarina', giro: 90, x: 148, y: 60, w: 30, h: 30 },
+      { forma: 'triangulo', color: 'mandarina', giro: 45, x: 132, y: 19, w: 24, h: 24 },
+      { forma: 'triangulo', color: 'mandarina', giro: 135, x: 132, y: 107, w: 24, h: 24 },
+      { forma: 'triangulo', color: 'mandarina', giro: 225, x: 44, y: 107, w: 24, h: 24 },
+      { forma: 'triangulo', color: 'mandarina', giro: 315, x: 44, y: 19, w: 24, h: 24 },
       { forma: 'circulo', color: 'calendula', x: 60, y: 35, w: 80, h: 80 },
     ],
   },
@@ -74,10 +104,10 @@ export const PALABRAS = [
   {
     texto: 'PEZ',
     dibujo: [
-      { forma: 'triangulo', color: 'cobalto', x: 60, y: 15, w: 34, h: 30 },
-      { forma: 'triangulo', color: 'mandarina', giro: 270, x: 106, y: 45, w: 60, h: 60 },
-      { forma: 'circulo', color: 'mandarina', x: 30, y: 35, w: 85, h: 85 },
-      ...OJO(48, 58, 18),
+      { ...poligono([[0, 28], [30, 0], [44, 28]]), color: 'mandarina', x: 62, y: 28 },
+      { ...poligono([[0, 26], [44, 0], [34, 26], [44, 52]]), color: 'mandarina', x: 134, y: 59 },
+      { ...hoja(110, 70), color: 'mandarina', x: 30, y: 50 },
+      ...OJO(48, 71, 16),
     ],
   },
   {
@@ -133,19 +163,15 @@ export const PALABRAS = [
   {
     texto: 'BARCO',
     dibujo: [
-      { forma: 'cuadrado', color: 'carbon', x: 95, y: 22, w: 10, h: 70 },
-      { forma: 'triangulo', color: 'calendula', x: 108, y: 18, w: 54, h: 66 },
-      { forma: 'semicirculo', color: 'cobalto', giro: 180, x: 40, y: 85, w: 120, h: 60 },
+      { ...poligono([[0, 0], [0, 64], [52, 64]]), color: 'calendula', x: 104, y: 34 },
+      { ...poligono([[40, 0], [40, 44], [0, 44]]), color: 'mandarina', x: 56, y: 54 },
+      { forma: 'cuadrado', color: 'carbon', x: 96, y: 26, w: 8, h: 78 },
+      { ...poligono([[0, 0], [130, 0], [108, 40], [22, 40]]), color: 'cobalto', x: 35, y: 100 },
     ],
   },
   {
     texto: 'NUBE',
-    dibujo: [
-      { forma: 'circulo', color: 'cielo', x: 26, y: 68, w: 58, h: 58 },
-      { forma: 'circulo', color: 'cielo', x: 116, y: 60, w: 62, h: 62 },
-      { forma: 'circulo', color: 'cielo', x: 56, y: 26, w: 88, h: 88 },
-      { forma: 'circulo', color: 'cielo', x: 72, y: 74, w: 56, h: 56 },
-    ],
+    dibujo: [{ ...nube(), color: 'cielo', x: 34, y: 35 }],
   },
   {
     texto: 'MESA',
@@ -160,10 +186,14 @@ export const PALABRAS = [
   {
     texto: 'COCHE',
     dibujo: [
-      { forma: 'semicirculo', color: 'cielo', x: 50, y: 28, w: 100, h: 50 },
-      { forma: 'cuadrado', color: 'cobalto', x: 14, y: 70, w: 172, h: 46 },
-      { forma: 'circulo', color: 'carbon', x: 34, y: 100, w: 44, h: 44 },
-      { forma: 'circulo', color: 'carbon', x: 122, y: 100, w: 44, h: 44 },
+      { ...poligono([[18, 0], [82, 0], [100, 44], [0, 44]]), color: 'cobalto', x: 50, y: 30 },
+      { forma: 'cuadrado', color: 'cobalto', x: 14, y: 72, w: 172, h: 44 },
+      { ...poligono([[12, 0], [58, 0], [70, 28], [0, 28]]), color: 'cielo', x: 65, y: 38 },
+      { forma: 'circulo', color: 'calendula', x: 170, y: 82, w: 12, h: 12 },
+      { forma: 'circulo', color: 'carbon', x: 32, y: 98, w: 44, h: 44 },
+      { forma: 'circulo', color: 'carbon', x: 124, y: 98, w: 44, h: 44 },
+      { forma: 'circulo', color: 'papel', x: 46, y: 112, w: 16, h: 16 },
+      { forma: 'circulo', color: 'papel', x: 138, y: 112, w: 16, h: 16 },
     ],
   },
 ];
