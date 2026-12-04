@@ -53,7 +53,7 @@ export function area(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const aviso = () => {
     const pantalla = div('pantalla aviso');
     const tarjeta = div('aviso-tarjeta');
-    tarjeta.innerHTML = `<svg class="aviso-icono" width="108" height="96" viewBox="0 0 72 64" aria-hidden="true">${icono('escuchar', { color: 'carbon' })}</svg>`
+    tarjeta.innerHTML = `<svg class="aviso-icono" width="96" height="96" viewBox="0 0 64 64" aria-hidden="true">${icono('escuchar', { color: 'carbon' })}</svg>`
       + '<p class="aviso-texto">¿SE OYE?</p>';
     pantalla.append(
       cabecera({ titulo, alVolver }),
