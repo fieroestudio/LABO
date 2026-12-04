@@ -18,8 +18,8 @@ function azarCon(semilla) {
   };
 }
 
-test('el vocabulario: 10–12 palabras cortas, sin repetir, sin tildes y dibujables con formas base o polígonos', () => {
-  assert.ok(PALABRAS.length >= 10 && PALABRAS.length <= 12);
+test('el vocabulario: palabras cortas, sin repetir, sin tildes y dibujables con formas base o trazado libre', () => {
+  assert.ok(PALABRAS.length >= 10 && PALABRAS.length <= 24);
   assert.equal(new Set(PALABRAS.map((p) => p.texto)).size, PALABRAS.length);
   for (const { texto, dibujo } of PALABRAS) {
     assert.match(texto, /^[A-Z]{3,5}$/);
