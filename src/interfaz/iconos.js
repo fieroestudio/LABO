@@ -1,9 +1,13 @@
-// LABO — iconos de interfaz: pegatinas hechas con las piezas base, en una caja de 64 × 64.
+// LABO — iconos de interfaz: pegatinas hechas con las piezas base, en una caja de 64 de alto y, de ancho, 64 salvo que `anchoIcono` diga otra cosa.
 // Provisionales: se afinan con la familia "iconos de interfaz" del generador.
 
 import { cut, pegatina } from '../recortes/recortes.js';
 
 export const TAMANO_ICONO = 64;
+// Los iconos que necesitan más ancho que 64 lo dicen aquí: lo que se ve de las letras en fila
+// (la caja de la C llega más lejos, pero su boca abierta a la derecha está vacía).
+const ANCHOS = { letras: 120 };
+export const anchoIcono = (nombre) => ANCHOS[nombre] ?? TAMANO_ICONO;
 
 const ICONOS = {
   // triángulo sobre cuadrado y círculo
@@ -18,7 +22,14 @@ const ICONOS = {
     { forma: 'cuadrado', x: 24, y: 32, w: 16, h: 32 },
     { forma: 'cuadrado', x: 44, y: 16, w: 16, h: 48 },
   ],
-  letras: [{ forma: 'letraA', x: 4, y: 4, w: 56, h: 56 }],
+  // A, B y C del logotipo: A con muesca en la base, B con dos semicírculos sobre un palo, C como arco grueso abierto a la derecha
+  letras: [
+    { forma: 'letraA', x: 0, y: 4, w: 40, h: 56 },
+    { forma: 'cuadrado', x: 46, y: 4, w: 10, h: 56 },
+    { forma: 'semicirculo', giro: 90, x: 44, y: 11, w: 28, h: 14 },
+    { forma: 'semicirculo', giro: 90, x: 44, y: 39, w: 28, h: 14 },
+    { forma: 'letraC', x: 74, y: 4, w: 56, h: 56 },
+  ],
   // dos corcheas unidas
   musica: [
     { forma: 'circulo', x: 4, y: 40, w: 20, h: 20 },
