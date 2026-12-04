@@ -7,6 +7,7 @@
 import { barajar, elegir } from '../../datos/azar.js';
 import { PALABRAS } from './palabras.js';
 
+export const CONSIGNA = 'ESCRIBE LO QUE VES';
 export const RETOS_POR_TANDA = 5; // el ajuste de 3/5/8 llega con el rincón de mayores
 // Fichas en la bandeja según el nivel de relleno: 2 filas o 3 filas de 3 columnas.
 export const FICHAS_POR_NIVEL = { facil: 6, relleno: 9 };

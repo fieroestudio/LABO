@@ -12,6 +12,14 @@
   font-weight: 800;
 }
 
+.consigna {
+  align-self: stretch;
+  text-align: center;
+  font-size: var(--fs-etiqueta);
+  line-height: var(--lh-etiqueta);
+  font-weight: 800;
+}
+
 .herramientas {
   display: flex;
   flex-wrap: wrap;
