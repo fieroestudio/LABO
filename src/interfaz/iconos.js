@@ -48,7 +48,6 @@ export const recorteMano = () => cut(MANO.forma, TAMANO_ICONO, TAMANO_ICONO, { i
 
 const PUNTOS_SIGUIENTE = [[58, 32], [34, 8], [34, 22], [6, 22], [6, 42], [34, 42], [34, 56]];
 const SIGUIENTE = trazo(pol(PUNTOS_SIGUIENTE));
-const espejo = (pieza) => ({ ...pieza, forma: { contornos: pieza.forma.contornos.map((c) => c.map(([x, y, v]) => [pieza.w - x, y, v])) } });
 
 const ICONOS = {
   // triángulo sobre cuadrado y círculo
@@ -122,8 +121,8 @@ const ICONOS = {
     { forma: 'circulo', x: 10, y: 44, w: 16, h: 16 },
     { forma: 'circulo', x: 38, y: 44, w: 16, h: 16 },
   ],
-  // flechas: volver es siguiente en espejo
-  volver: [espejo(SIGUIENTE)],
+  // flechas: volver es el mismo recorte de siguiente, dado la vuelta (no otro recorte espejado: saldría con otra tijera)
+  volver: [{ ...SIGUIENTE, de: 'siguiente', espejo: true }],
   siguiente: [SIGUIENTE],
   // flecha circular gruesa
   girar: (() => {
@@ -209,8 +208,9 @@ export const NOMBRES_ICONOS = Object.keys(ICONOS);
 export function icono(nombre, { color, x = 0, y = 0 }) {
   if (!Object.hasOwn(ICONOS, nombre)) throw new Error(`Icono desconocido: ${nombre}`);
   return ICONOS[nombre].map((pieza, i) => {
-    const recorte = pieza.exacto
-      ?? cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${nombre}/${i}`, giro: pieza.giro, detalle: pieza.detalle ?? DETALLE });
+    const cortado = pieza.exacto
+      ?? cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${pieza.de ?? nombre}/${i}`, giro: pieza.giro, detalle: pieza.detalle ?? DETALLE });
+    const recorte = pieza.espejo ? { contornos: cortado.contornos.map((c) => c.map((p) => ({ x: pieza.w - p.x, y: p.y }))) } : cortado;
     return pegatina({ recorte, color: pieza.color ?? color, x: x + (pieza.x ?? 0), y: y + (pieza.y ?? 0) });
   }).join('');
 }
