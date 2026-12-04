@@ -83,8 +83,14 @@ export const PALABRAS = [
   {
     texto: 'GATO',
     dibujo: [
-      { forma: 'triangulo', color: 'mandarina', x: 52, y: 15, w: 36, h: 46 },
-      { forma: 'triangulo', color: 'mandarina', x: 112, y: 15, w: 36, h: 46 },
+      { forma: 'cuadrado', color: 'carbon', giro: -8, x: 10, y: 98, w: 46, h: 7 },
+      { forma: 'cuadrado', color: 'carbon', giro: 8, x: 10, y: 116, w: 46, h: 7 },
+      { forma: 'cuadrado', color: 'carbon', giro: 8, x: 144, y: 98, w: 46, h: 7 },
+      { forma: 'cuadrado', color: 'carbon', giro: -8, x: 144, y: 116, w: 46, h: 7 },
+      { forma: 'triangulo', color: 'mandarina', x: 52, y: 12, w: 40, h: 50 },
+      { forma: 'triangulo', color: 'mandarina', x: 108, y: 12, w: 40, h: 50 },
+      { forma: 'triangulo', color: 'chicle', x: 62, y: 32, w: 20, h: 26 },
+      { forma: 'triangulo', color: 'chicle', x: 118, y: 32, w: 20, h: 26 },
       { forma: 'circulo', color: 'mandarina', x: 45, y: 40, w: 110, h: 110 },
       ...OJO(70, 80, 20),
       ...OJO(110, 80, 20),
@@ -144,10 +150,11 @@ export const PALABRAS = [
   {
     texto: 'MESA',
     dibujo: [
-      { forma: 'cuadrado', color: 'mandarina', x: 40, y: 76, w: 20, h: 70 },
-      { forma: 'cuadrado', color: 'mandarina', x: 140, y: 76, w: 20, h: 70 },
-      { forma: 'cuadrado', color: 'mandarina', x: 22, y: 58, w: 156, h: 26 },
-      { forma: 'circulo', color: 'hoja', x: 84, y: 18, w: 40, h: 40 },
+      { forma: 'cuadrado', color: 'mandarina', x: 34, y: 78, w: 20, h: 68 },
+      { forma: 'cuadrado', color: 'mandarina', x: 146, y: 78, w: 20, h: 68 },
+      { forma: 'cuadrado', color: 'mandarina', x: 18, y: 58, w: 164, h: 28 },
+      { forma: 'cuadrado', color: 'cielo', x: 84, y: 30, w: 32, h: 28 },
+      { forma: 'semicirculo', color: 'cielo', giro: 90, x: 108, y: 38, w: 22, h: 11 },
     ],
   },
   {
