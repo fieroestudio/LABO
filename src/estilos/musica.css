@@ -47,7 +47,7 @@
     row-gap: var(--s1);
     align-content: start;
   }
-  .pantalla.eco > .eco-pads { grid-column: 1; grid-row: 1 / span 4; }
+  .pantalla.eco > .eco-pads { grid-column: 1; grid-row: 1 / span 5; }
   .pantalla.eco > :not(.eco-pads) { grid-column: 2; }
   .pantalla.eco .cabecera-titulo { display: none; } /* con VOLVER y la mano basta */
   .pantalla.aviso > .cabecera { grid-column: 1; grid-row: 1; }

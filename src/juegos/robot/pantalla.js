@@ -9,6 +9,7 @@
 import { bandeja, medidasBandeja } from '../../interfaz/bandeja.js';
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { ANCHO_ACCION, cabecera } from '../../interfaz/cabecera.js';
+import { consigna } from '../../interfaz/consigna.js';
 import { fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
@@ -23,7 +24,7 @@ import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { monstruoDeCasa } from '../../datos/monstruos.js';
 import { bloque, botonBloque, galleta, LADO_BLOQUE } from './piezas.js';
 import {
-  anadirBloque, avanzar, CAPACIDAD, COLUMNAS, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, quitarUltimo,
+  anadirBloque, avanzar, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, quitarUltimo,
   retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada,
 } from './logica.js';
 
@@ -321,7 +322,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
     }
     const tablero = div('robot-tablero');
     const mando = div('robot-mando');
-    pantalla.append(cab, tira({ total: RETOS_POR_TANDA, hechas: retosHechos(tanda), color: 'cobalto' }), tablero);
+    pantalla.append(cab, tira({ total: RETOS_POR_TANDA, hechas: retosHechos(tanda), color: 'cobalto' }), consigna(consignaDe(nivel)), tablero);
     if (nivel === 2) {
       programaEl = div('robot-programa');
       programaEl.style.gap = `${HUECO_PROGRAMA}px`;

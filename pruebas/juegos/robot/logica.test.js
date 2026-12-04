@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anadirBloque, avanzar, CAPACIDAD, COLUMNAS, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, NIVELES, PROPUESTAS,
+  anadirBloque, avanzar, CAPACIDAD, COLUMNAS, consigna, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, NIVELES, PROPUESTAS,
   quitarUltimo, retoCompleto, retosHechos, siguienteJugada,
 } from '../../../src/juegos/robot/logica.js';
 
@@ -190,4 +190,9 @@ test('avanzar y retosHechos', () => {
   assert.equal(retosHechos(tanda), 1);
   assert.equal(avanzar(tanda).indice, 1);
   assert.equal(retosHechos(avanzar(tanda)), 1);
+});
+
+test('consigna: una para el nivel 1 (mover) y otra para el 2 (flechas y play)', () => {
+  assert.equal(consigna(1), 'LLEVA AL MONSTRUO A LA GALLETA');
+  assert.equal(consigna(2), 'PON LAS FLECHAS Y DALE A PLAY');
 });
