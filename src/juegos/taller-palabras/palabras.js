@@ -4,7 +4,7 @@
 // el generador de recortes, nunca con emojis (cambian en cada móvil).
 // Sin tomate: en la app lo rojo son las letras. Solo letras sin tilde ni Ñ.
 
-import { contornoDe } from '../../recortes/trazos.js';
+import { contornoDe, curvaDe } from '../../recortes/trazos.js';
 
 export const CAJA_DIBUJO = { ancho: 200, alto: 150 };
 
@@ -69,26 +69,14 @@ function estrella(radio) {
   return poligono(puntos);
 }
 
-// Silueta libre: curva suave cerrada que pasa por los puntos (Catmull-Rom). `vivos` = índices de los
-// puntos que son esquina viva (el resto sale con borde suave). Devuelve forma y medidas de su caja.
+// Silueta libre del Taller: la curva por los puntos (`vivos` = esquinas), movida a la esquina de su caja.
 function curva(puntos, vivos = []) {
-  const pasos = 8;
-  const n = puntos.length;
-  const salida = [];
-  for (let i = 0; i < n; i++) {
-    const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((d) => puntos[(i + d + n) % n]);
-    salida.push([p1[0], p1[1], vivos.includes(i)]);
-    for (let k = 1; k < pasos; k++) {
-      const t = k / pasos;
-      const f = (j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t ** 3);
-      salida.push([f(0), f(1), false]);
-    }
-  }
-  const xs = salida.map((q) => q[0]);
-  const ys = salida.map((q) => q[1]);
+  const c = curvaDe(puntos, vivos);
+  const xs = c.map((q) => q[0]);
+  const ys = c.map((q) => q[1]);
   const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
   return {
-    forma: { contornos: [salida.map(([x, y, e]) => [redondeo(x - x0), redondeo(y - y0), e])] },
+    forma: { contornos: [c.map(([x, y, e]) => [redondeo(x - x0), redondeo(y - y0), e])] },
     w: redondeo(Math.max(...xs) - x0),
     h: redondeo(Math.max(...ys) - y0),
   };
