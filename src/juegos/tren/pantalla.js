@@ -9,7 +9,7 @@
 import { bandeja, medidasBandeja } from '../../interfaz/bandeja.js';
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
-import { fantasmasDeBandeja } from '../../interfaz/arrastre.js';
+import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, esApaisado } from '../../interfaz/dom.js';
@@ -37,10 +37,11 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
   estado.llenando ??= false; // el vagón recién llenado, antes de encogerse
   let limpiarPantalla = () => {};
   dibujar();
-  return () => limpiarPantalla();
+  return () => { cancelarArrastre(); limpiarPantalla(); };
 
   // Cada cambio grande redibuja la pantalla entera desde `estado`, igual que al girar el móvil.
   function dibujar() {
+    cancelarArrastre();
     limpiarPantalla();
     contenedor.replaceChildren();
     limpiarPantalla = construir();
