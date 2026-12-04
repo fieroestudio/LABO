@@ -1,7 +1,7 @@
 // LABO — generador de recortes (sección 15 del documento de decisiones).
 // Única fuente de las piezas gráficas. Sin dependencias: igual en Node y en el navegador.
 //
-//   cut(forma, ancho, alto, { id, giro })  → recorte (contornos con borde a tijera + medidas)
+//   cut(forma, ancho, alto, { id, giro, detalle }) → recorte (contornos con borde a tijera + medidas)
 //   ficha({ recorte, color, estado, ... }) → SVG de una ficha con canto
 //   pegatina({ recorte, color, x, y })     → fragmento SVG plano, sin canto
 //   cordon(d, color)                       → fragmento SVG de un cordón
@@ -102,7 +102,8 @@ const FORMAS = {
   ],
 };
 
-// Polígono libre: { poligono: [[x, y], ...] }. Todas las esquinas son vivas.
+// Polígono libre: { poligono: [[x, y], ...] } (todas las esquinas vivas) o contornos con curvas:
+// { contornos: [[[x, y, esquina], ...], ...] } (ver trazos.js). Las coordenadas son las del tamaño final.
 function construirBase(forma, ancho, alto) {
   if (typeof forma === 'string') {
     if (!Object.hasOwn(FORMAS, forma)) throw new Error(`Forma desconocida: ${forma}`);
@@ -111,7 +112,10 @@ function construirBase(forma, ancho, alto) {
   if (Array.isArray(forma?.poligono) && forma.poligono.length >= 3) {
     return [forma.poligono.map(([x, y]) => P(x, y, true))];
   }
-  throw new Error('La forma debe ser un nombre o { poligono: [[x, y], ...] }');
+  if (Array.isArray(forma?.contornos) && forma.contornos.every((c) => c.length >= 3)) {
+    return forma.contornos.map((c) => c.map(([x, y, esquina]) => P(x, y, !!esquina)));
+  }
+  throw new Error('La forma debe ser un nombre, { poligono } o { contornos }');
 }
 
 // ---------- recorrido por longitud de arco ----------
@@ -255,14 +259,16 @@ function tallaDe(lado) {
   return { talla: 'L', ref: 240 };
 }
 
+// `detalle` (por defecto 1) corta la pieza como si midiera `detalle` veces más y la devuelve a su
+// tamaño: la tijera queda proporcionalmente más fina. Los iconos usan 2 (sección 15.8: A ≈ 1,8 px).
 // Devuelve { contornos, ancho, alto, canto }. El resultado está en caché: no se modifica.
-export function cut(forma, ancho, alto, { id, giro = 0 } = {}) {
+export function cut(forma, ancho, alto, { id, giro = 0, detalle = 1 } = {}) {
   if (!(ancho > 0 && alto > 0)) throw new Error('ancho y alto deben ser mayores que 0');
   const idFinal = id ?? (typeof forma === 'string' ? forma : 'poligono');
-  const clave = `${JSON.stringify(forma)}|${ancho}|${alto}|${idFinal}|${giro}`;
+  const clave = `${JSON.stringify(forma)}|${ancho}|${alto}|${idFinal}|${giro}|${detalle}`;
   if (cache.has(clave)) return cache.get(clave);
 
-  const lado = Math.max(ancho, alto);
+  const lado = Math.max(ancho, alto) * detalle;
   const { talla, ref } = tallaDe(lado);
   const A = limitar(0.055 * lado, 1, 3.5);
   const cos = Math.cos((giro * Math.PI) / 180);
@@ -270,9 +276,10 @@ export function cut(forma, ancho, alto, { id, giro = 0 } = {}) {
 
   const contornos = construirBase(forma, ancho, alto).map((base, nContorno) => {
     const azar = mulberry32(fnv1a(`${idFinal}|${talla}|${nContorno}`));
-    return tijera(base, ref / lado, A, azar, nContorno > 0).map((p) => {
-      const x = p.x - ancho / 2;
-      const y = p.y - alto / 2;
+    const grande = base.map((p) => ({ x: p.x * detalle, y: p.y * detalle, c: p.c }));
+    return tijera(grande, ref / lado, A, azar, nContorno > 0).map((p) => {
+      const x = p.x / detalle - ancho / 2;
+      const y = p.y / detalle - alto / 2;
       return { x: ancho / 2 + x * cos - y * sen, y: alto / 2 + x * sen + y * cos };
     });
   });
