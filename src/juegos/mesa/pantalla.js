@@ -2,7 +2,8 @@
 // Arrastrar de la bandeja al escenario; mover lo que ya está; arrastrar de vuelta a la zona de abajo
 // para quitar. Herramientas sobre la pieza seleccionada: girar, tamaño y color.
 // Todo lo que importa vive en `estado` (escena, selección, color, paleta): girar el móvil redibuja
-// desde él y no pierde nada. Sin guardar todavía (llega con la nevera).
+// desde él y no pierde nada. LISTO guarda la escena en la nevera; VOLVER con cambios sin guardar
+// pregunta antes de salir. `estado.base` es la escena tal como se abrió.
 
 import { arrastrable, cancelarArrastre } from '../../interfaz/arrastre.js';
 import { bandeja } from '../../interfaz/bandeja.js';
@@ -10,6 +11,8 @@ import { cabecera } from '../../interfaz/cabecera.js';
 import { fichaForma } from '../../interfaz/forma.js';
 import { herramientas, medidasFila } from '../../interfaz/herramientas.js';
 import { paleta } from '../../interfaz/paleta.js';
+import { pregunta } from '../../interfaz/pregunta.js';
+import { guardar } from '../../datos/nevera.js';
 import {
   FORMAS, COLORES, COLOR_INICIAL, TAM_INICIAL,
   escenaVacia, anadir, mover, alFrente, alFondo, puedeIrAlFondo, girar, cambiarTam, puedeCambiarTam, pintar, quitar, dimensiones,
@@ -34,8 +37,21 @@ const div = (clase) => {
 };
 const dentro = ({ left, top, right, bottom }, x, y) => x >= left && x <= right && y >= top && y <= bottom;
 
-export function mesa(contenedor, { ancho, ir, estado }) {
-  estado.escena ??= escenaVacia();
+export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
+  estado.escena ??= estado.registro?.contenido ?? escenaVacia(); // `registro`: la creación que se abre desde la nevera
+  estado.creacion ??= estado.registro?.id;
+  estado.base ??= JSON.stringify(estado.escena);
+  const hayCambios = () => JSON.stringify(estado.escena) !== estado.base;
+
+  if (estado.preguntaSalir) {
+    contenedor.append(pregunta({
+      ancho,
+      texto: '¿SALIR SIN\nGUARDAR?',
+      seguir: { etiqueta: 'SEGUIR CREANDO', color: 'calendula', alPulsar: () => ir('mesa', { ...estado, preguntaSalir: false }) },
+      salir: { etiqueta: 'SALIR', alPulsar: () => ir('area', { area: 'crear' }) },
+    }));
+    return;
+  }
   estado.color ??= COLOR_INICIAL;
   estado.seleccion ??= null;
   estado.paleta ??= false;
@@ -43,7 +59,31 @@ export function mesa(contenedor, { ancho, ir, estado }) {
   const pantalla = div('pantalla mesa');
   const escenario = div('escenario');
   const inferior = div('inferior');
-  pantalla.append(cabecera({ titulo: 'MESA DE\nRECORTES', alVolver: () => ir('area', { area: 'crear' }) }), escenario, inferior);
+  async function terminar() {
+    if (estado.guardando || estado.escena.piezas.length === 0) return;
+    estado.guardando = true;
+    const { width, height } = escenario.getBoundingClientRect();
+    if (!(width > 0 && height > 0)) return; // sin medidas no hay miniatura posible
+    try {
+      await guardar(almacen, perfil.id, {
+        id: estado.creacion, juego: 'mesa', contenido: estado.escena, lienzo: { ancho: Math.round(width), alto: Math.round(height) },
+      });
+      ir('nevera');
+    } catch (error) {
+      // Sin guardar no se sale: la escena sigue ahí y se puede volver a intentar.
+      console.error('No se pudo guardar la escena', error);
+      estado.guardando = false;
+    }
+  }
+  const volver = () => (hayCambios() ? ir('mesa', { ...estado, preguntaSalir: true }) : ir('area', { area: 'crear' }));
+
+  // LISTO está inactivo mientras el papel esté vacío: la cabecera se rehace con cada cambio.
+  const hacerCabecera = () => cabecera({
+    titulo: 'MESA DE\nRECORTES',
+    alVolver: volver,
+    accion: { etiqueta: 'LISTO', color: 'calendula', inactivo: estado.escena.piezas.length === 0, alPulsar: terminar },
+  });
+  pantalla.append(hacerCabecera(), escenario, inferior);
   contenedor.append(pantalla);
 
   // Móvil girado: el escenario ocupa la izquierda y abajo pasa a columnas a la derecha.
@@ -161,6 +201,7 @@ export function mesa(contenedor, { ancho, ir, estado }) {
 
   function dibujar() {
     cancelarArrastre();
+    pantalla.firstElementChild.replaceWith(hacerCabecera());
     escenario.replaceChildren(...estado.escena.piezas.map(pintarPieza));
     // Abierta, la paleta ocupa el sitio de herramientas y bandeja: nunca tapa el papel.
     inferior.replaceChildren(...(estado.paleta ? [dibujarPaleta()] : [dibujarHerramientas(), dibujarBandeja()]));

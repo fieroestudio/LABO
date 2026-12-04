@@ -55,3 +55,31 @@
 .arrastre-pieza { transition: transform var(--t-arrastre-offset) var(--ease-out); }
 .arrastre.volviendo { transition: transform var(--t-volver) var(--ease-in-out); }
 .arrastre-ficha svg { display: block; }
+
+/* La acción de la cabecera (LISTO) va a la derecha; el título ocupa el resto y se achica para que quepa en 360 px. */
+.cabecera-titulo { flex: 1; }
+.cabecera.con-accion { gap: var(--s1); }
+.cabecera.con-accion .cabecera-titulo { font-size: var(--fs-boton); line-height: var(--lh-boton); }
+
+.pregunta { justify-content: flex-start; gap: var(--s6); }
+
+/* Nevera: tarjetas de papel en dos columnas, con scroll si hay muchas. */
+.nevera-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--calle);
+  align-content: start;
+  justify-items: center;
+}
+.miniatura {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.miniatura .pieza { pointer-events: none; }
+.boton.pulsado .miniatura { transform: translateY(var(--s-half)); }

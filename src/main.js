@@ -4,9 +4,23 @@ import { iniciarNavegacion } from './navegacion.js';
 import { arranque } from './pantallas/arranque.js';
 import { area } from './pantallas/area.js';
 import { casa } from './pantallas/casa.js';
+import { nevera } from './pantallas/nevera.js';
 import { mesa } from './juegos/mesa/pantalla.js';
+import { miniatura as miniaturaMesa } from './juegos/mesa/miniatura.js';
+import { abrirAlmacen } from './datos/almacen.js';
+import { crearMemoria } from './datos/memoria.js';
+import { perfilPrincipal } from './datos/perfiles.js';
 
-iniciarNavegacion(document.getElementById('app'), { arranque, casa, area, mesa }, 'arranque');
+// Pide que el navegador no borre lo guardado por falta de espacio (puede negarlo: no pasa nada).
+navigator.storage?.persist?.();
+
+// Si IndexedDB falla (algún modo privado) la app sigue funcionando, pero sin guardar de verdad.
+const almacen = await abrirAlmacen().catch((error) => {
+  console.error('IndexedDB no disponible: se guarda solo en memoria', error);
+  return crearMemoria();
+});
+const perfil = await perfilPrincipal(almacen);
+iniciarNavegacion(document.getElementById('app'), { arranque, casa, area, mesa, nevera }, 'arranque', { almacen, perfil, miniaturas: { mesa: miniaturaMesa } });
 
 // Tras la carga, para que la caché del service worker no compita con el primer pintado.
 if ('serviceWorker' in navigator) {

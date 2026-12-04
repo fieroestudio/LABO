@@ -62,3 +62,20 @@ test('la limpieza de la pantalla se llama antes de redibujar y al salir', () => 
   nav.cambiarAncho(300);
   assert.deepEqual(registro, ['dibuja a', 'limpia a', 'dibuja a', 'limpia a', 'dibuja b', 'dibuja b']);
 });
+
+test('los servicios llegan a todas las pantallas junto con el ancho y el estado', () => {
+  const servicios = { almacen: {}, perfil: { id: 'principal' } };
+  const recibido = [];
+  const nav = crearNavegacion(contenedorFalso(), {
+    a: (_, args) => recibido.push(args),
+    b: (_, args) => recibido.push(args),
+  }, 'a', servicios);
+  nav.cambiarAncho(300);
+  nav.ir('b');
+  assert.equal(recibido.length, 2);
+  for (const args of recibido) {
+    assert.equal(args.almacen, servicios.almacen);
+    assert.equal(args.perfil, servicios.perfil);
+    assert.equal(args.ancho, 300);
+  }
+});
