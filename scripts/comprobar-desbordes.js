@@ -54,6 +54,12 @@ const PANTALLAS = [
   { nombre: 'robot nivel 2: tira llena', montar: 'robot-2-llena', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: con la ayuda', montar: 'robot-2-ayuda', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: reto completo', montar: 'robot-2-completo', pasos: ['JUGAR'] },
+  { nombre: 'tren', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
+  { nombre: 'tren: con el pasajero subido (tarjetas)', montar: 'tren-subido', pasos: ['JUGAR'] },
+  { nombre: 'tren: con la ayuda', montar: 'tren-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'tren: reto completo', montar: 'tren-completo', pasos: ['JUGAR'] },
+  { nombre: 'tren: quinto reto con 129 y cinco cifras', montar: 'tren-129', pasos: ['JUGAR'] },
+  { nombre: 'tren: vagón lleno (antes de encogerse)', montar: 'tren-llenando', pasos: ['JUGAR'] },
   { nombre: 'final de tanda', montar: 'finDeTanda', pasos: ['JUGAR'] },
   { nombre: 'nevera', pasos: ['JUGAR', 'LA NEVERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'monstruo de la nevera', pasos: ['JUGAR', 'LA NEVERA', 'ABRIR'] },
@@ -147,6 +153,32 @@ async function montar(cual) {
     const estado = { tanda, ayuda: cual === 'robot-2-ayuda', vistos: { 'robot-2': Promise.resolve(true) }, leido: true };
     app.replaceChildren();
     robot(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
+  }
+  if (cual.startsWith('tren-')) { // el Tren se monta con una tanda ya en el reto que interesa
+    const { trenDecenas } = await import('./src/juegos/tren/pantalla.js');
+    const logica = await import('./src/juegos/tren/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    const retoDe = (tipo, inicio, extra) => { // el reto de ese tipo que empieza en `inicio` (se busca con distintas semillas)
+      for (let i = 0; i < 500; i++) {
+        let a = i;
+        const azar = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; };
+        const reto = logica.nuevoReto(tipo, [], azar);
+        if (reto.inicio === inicio) return { ...reto, ...extra };
+      }
+      throw new Error(`no hay reto ${tipo} ${inicio}`);
+    };
+    const tanda = (reto, indice = 0) => ({ indice, terminada: false, propuesta: logica.PROPUESTAS[0], tipos: ['decena', 'decena', 'decena', 'sin', 'cien'], usados: [reto.inicio], reto });
+    const retos = {
+      'tren-subido': retoDe('decena', 29, { subido: true }), 'tren-ayuda': retoDe('decena', 29, { subido: true }),
+      'tren-completo': retoDe('decena', 29, { subido: true, colocada: true }), 'tren-129': { inicio: 128, subido: true, colocada: false, tarjetas: [10020, 129, 119] }, // el tren más lleno (1 + 2 vagones + 9) y la cifra más ancha
+      'tren-llenando': retoDe('decena', 39, { subido: true }),
+    };
+    const estado = { tanda: tanda(retos[cual], cual === 'tren-129' ? 4 : 0), ayuda: cual === 'tren-ayuda', visto: Promise.resolve(true), llenando: cual === 'tren-llenando' };
+    app.replaceChildren();
+    trenDecenas(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
   }
   if (cual === 'finDeTanda') {
     const { finDeTanda } = await import('./src/interfaz/tanda.js');

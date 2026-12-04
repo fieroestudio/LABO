@@ -85,4 +85,4 @@ Decidido: copia de seguridad (exportar e importar en un archivo) desde el rincó
 - El monstruo no habla ni presiona. LABO es el nombre de la app, nunca de un personaje.
 
 ## Fase 1 (sección 12)
-Base de la app (arranque, primera vez, casa, perfiles, navegación, nevera con tirar y papelera, sistema visual, sonidos, mano fantasma) y cinco juegos: Monstruos, Mesa de recortes, Robot (niveles 1 y 2), Taller de palabras y Eco de ritmos.
+Base de la app (arranque, primera vez, casa, perfiles, navegación, nevera con tirar y papelera, sistema visual, sonidos, mano fantasma) y seis juegos: Monstruos, Mesa de recortes, Robot (niveles 1 y 2), Tren de decenas (subir uno, cambio de decena y pasar de 100), Taller de palabras y Eco de ritmos.

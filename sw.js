@@ -3,7 +3,7 @@
 // Sin skipWaiting: la versión nueva entra al cerrar la app, nunca a mitad de un reto.
 
 // <generado>
-const VERSION = 'bc7ae6187f';
+const VERSION = '57f29eb0e9';
 const ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
@@ -41,6 +41,7 @@ const ARCHIVOS = [
   "src/estilos/taller.css",
   "src/estilos/tanda.css",
   "src/estilos/tokens.css",
+  "src/estilos/tren.css",
   "src/interfaz/archivo.js",
   "src/interfaz/arrastre.js",
   "src/interfaz/ayuda.js",
@@ -79,6 +80,9 @@ const ARCHIVOS = [
   "src/juegos/taller-palabras/logica.js",
   "src/juegos/taller-palabras/palabras.js",
   "src/juegos/taller-palabras/pantalla.js",
+  "src/juegos/tren/logica.js",
+  "src/juegos/tren/pantalla.js",
+  "src/juegos/tren/piezas.js",
   "src/main.js",
   "src/navegacion.js",
   "src/pantallas/acciones.js",
