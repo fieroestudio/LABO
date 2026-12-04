@@ -1,0 +1,64 @@
+// LABO — botón-recorte: una ficha de cartón con etiqueta e icono que se hunde al pulsar.
+// Zona táctil = la caja entera (cara + canto), nunca el contorno.
+
+import { cut, ficha, cantoDe } from '../recortes/recortes.js';
+import { icono, TAMANO_ICONO } from './iconos.js';
+
+// Texto sobre cada color de ficha (sistema visual, sección 1).
+const TEXTO_SOBRE = {
+  kraft: 'carbon', papel: 'carbon', calendula: 'carbon', tomate: 'carbon', chicle: 'carbon', cielo: 'carbon', mandarina: 'carbon',
+  carbon: 'papel', cobalto: 'papel', hoja: 'papel', ciruela: 'papel',
+};
+const TEXTO = { normal: { px: 24, linea: 32 }, grande: { px: 32, linea: 40 } };
+const SEPARACION = 16;
+const MARGEN_FILA = 24;
+
+// Etiqueta en mayúsculas; un "\n" parte la línea. Devuelve el SVG del texto y su altura.
+function etiquetaSvg(lineas, tinta, tipo, x, yArriba, ancla) {
+  const { px, linea } = TEXTO[tipo];
+  const fill = { carbon: '#2A2320', papel: '#FFFBF2' }[tinta];
+  const tspans = lineas.map((l, i) => `<tspan x="${x}" y="${yArriba + i * linea + Math.round(linea * 0.75)}">${l}</tspan>`).join('');
+  return `<text font-size="${px}" fill="${fill}" text-anchor="${ancla}">${tspans}</text>`;
+}
+
+// opciones: { ancho, alto (caja entera), color, etiqueta, icono, disposicion: 'columna' | 'fila', texto: 'normal' | 'grande', alPulsar }
+export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, disposicion = 'columna', texto = 'normal', alPulsar }) {
+  const canto = cantoDe(ancho, alto);
+  const cara = alto - canto;
+  const recorte = cut('cuadrado', ancho, cara, { id: `boton/${etiqueta}` });
+  const tinta = TEXTO_SOBRE[color];
+  const lineas = etiqueta.split('\n');
+  const altoTexto = lineas.length * TEXTO[texto].linea;
+
+  let pegatinas;
+  if (!nombreIcono) {
+    pegatinas = etiquetaSvg(lineas, tinta, texto, ancho / 2, (cara - altoTexto) / 2, 'middle');
+  } else if (disposicion === 'fila') {
+    const y = (cara - TAMANO_ICONO) / 2;
+    pegatinas = icono(nombreIcono, { color: tinta, x: MARGEN_FILA, y })
+      + etiquetaSvg(lineas, tinta, texto, MARGEN_FILA + TAMANO_ICONO + SEPARACION, (cara - altoTexto) / 2, 'start');
+  } else {
+    const bloque = TAMANO_ICONO + SEPARACION + altoTexto;
+    const arriba = (cara - bloque) / 2;
+    pegatinas = icono(nombreIcono, { color: tinta, x: (ancho - TAMANO_ICONO) / 2, y: arriba })
+      + etiquetaSvg(lineas, tinta, texto, ancho / 2, arriba + TAMANO_ICONO + SEPARACION, 'middle');
+  }
+
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'boton';
+  el.setAttribute('aria-label', lineas.join(' '));
+  el.innerHTML = ficha({ recorte, color, pegatinas, tactil: true });
+
+  // Eventos de puntero: ratón, dedo y lápiz con el mismo código.
+  const hundir = () => el.classList.add('pulsado');
+  const subir = () => el.classList.remove('pulsado');
+  el.addEventListener('pointerdown', hundir);
+  el.addEventListener('pointerup', subir);
+  el.addEventListener('pointercancel', subir);
+  el.addEventListener('pointerleave', subir);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') hundir(); });
+  el.addEventListener('keyup', subir);
+  if (alPulsar) el.addEventListener('click', alPulsar);
+  return el;
+}

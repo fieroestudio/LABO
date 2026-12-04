@@ -1,0 +1,46 @@
+// LABO — iconos de interfaz: pegatinas hechas con las piezas base, en una caja de 64 × 64.
+// Provisionales: se afinan con la familia "iconos de interfaz" del generador.
+
+import { cut, pegatina } from '../recortes/recortes.js';
+
+export const TAMANO_ICONO = 64;
+
+const ICONOS = {
+  // triángulo sobre cuadrado y círculo
+  crear: [
+    { forma: 'triangulo', x: 16, y: 0, w: 32, h: 28 },
+    { forma: 'cuadrado', x: 2, y: 34, w: 28, h: 28 },
+    { forma: 'circulo', x: 34, y: 34, w: 28, h: 28 },
+  ],
+  // escalera de tres barras
+  numeros: [
+    { forma: 'cuadrado', x: 4, y: 48, w: 16, h: 16 },
+    { forma: 'cuadrado', x: 24, y: 32, w: 16, h: 32 },
+    { forma: 'cuadrado', x: 44, y: 16, w: 16, h: 48 },
+  ],
+  letras: [{ forma: 'letraA', x: 4, y: 4, w: 56, h: 56 }],
+  // dos corcheas unidas
+  musica: [
+    { forma: 'circulo', x: 4, y: 40, w: 20, h: 20 },
+    { forma: 'circulo', x: 36, y: 34, w: 20, h: 20 },
+    { forma: 'cuadrado', x: 16, y: 8, w: 8, h: 44 },
+    { forma: 'cuadrado', x: 48, y: 2, w: 8, h: 44 },
+    { forma: { poligono: [[16, 8], [56, 2], [56, 16], [16, 22]] }, x: 0, y: 0, w: 64, h: 24 },
+  ],
+  // dos cajones
+  nevera: [
+    { forma: 'cuadrado', x: 12, y: 2, w: 40, h: 22 },
+    { forma: 'cuadrado', x: 12, y: 30, w: 40, h: 32 },
+  ],
+};
+
+export const NOMBRES_ICONOS = Object.keys(ICONOS);
+
+// Fragmento SVG del icono, con su esquina superior izquierda en (x, y).
+export function icono(nombre, { color, x = 0, y = 0 }) {
+  if (!Object.hasOwn(ICONOS, nombre)) throw new Error(`Icono desconocido: ${nombre}`);
+  return ICONOS[nombre].map((pieza, i) => {
+    const recorte = cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${nombre}/${i}` });
+    return pegatina({ recorte, color, x: x + pieza.x, y: y + pieza.y });
+  }).join('');
+}
