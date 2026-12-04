@@ -1,0 +1,65 @@
+/* LABO — Tren de decenas (puerta Números y lógica): el número, el tren y el andén de abajo. */
+
+.pantalla.tren-pantalla { justify-content: flex-start; gap: var(--s2); }
+.tren-pantalla .tira { align-self: center; }
+
+/* El número: la cifra (o su hueco) en el centro, el altavoz a la derecha y la palabra debajo, a todo lo ancho. */
+.tren-numero {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: var(--tactil-min) 1fr var(--tactil-min);
+  grid-template-areas: ". cifra altavoz" "palabra palabra palabra";
+  align-items: center;
+  justify-items: center;
+}
+.tren-cifra { grid-area: cifra; font-size: var(--fs-palabra); line-height: var(--lh-palabra); font-weight: 800; }
+.tren-palabra { grid-area: palabra; min-height: var(--lh-etiqueta); font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); font-weight: 800; text-align: center; }
+.tren-altavoz { grid-area: altavoz; }
+.tren-cifra svg { display: block; }
+.tren-cifra.encaja { animation: tren-encaja var(--t-encajar) var(--ease-out); }
+@keyframes tren-encaja {
+  from { transform: translateY(calc(-1 * var(--s-half))); }
+  to { transform: none; }
+}
+
+/* El tren se dibuja a su tamaño natural y la pantalla lo escala (transform) para que llene la zona. */
+.tren-zona { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+.tren { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
+.tren-llenos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-half) 3px; }
+.tren-vagon { position: relative; align-self: center; }
+.tren-asiento { position: absolute; }
+.tren svg { display: block; }
+
+/* Abajo: el pasajero, las tres tarjetas o SIGUIENTE. Siempre del alto de una casilla con su bandeja, para que el tren no cambie de tamaño. */
+.tren-anden { min-height: 96px; display: flex; align-items: center; justify-content: center; }
+.tren-anden .bandeja-casilla.arrastrando { visibility: hidden; }
+.tren-anden .bandeja-casilla.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out) var(--t-volver); } /* rebota: tanda.css */
+
+@media (max-height: 700px) {
+  .pantalla.tren-pantalla { gap: var(--s1); }
+}
+
+/* Móvil girado (mismo criterio que mesa.css): a la izquierda la tira, el número y el tren; a la derecha la cabecera y el andén. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.tren-pantalla {
+    display: grid;
+    min-height: 0; /* el tren se escala: su alto natural no debe estirar la pantalla */
+    grid-template-columns: minmax(0, 1fr) 184px; /* 184: la cabecera sin título (VOLVER y la mano) y la bandeja de 2 columnas (168) */
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+    align-items: start;
+  }
+  .pantalla.tren-pantalla .cabecera-titulo { display: none; }
+  .pantalla.tren-pantalla > .cabecera { grid-column: 2; grid-row: 1; justify-content: space-between; }
+  .pantalla.tren-pantalla > .tira { grid-column: 1; grid-row: 1; }
+  .pantalla.tren-pantalla > .tren-numero {
+    grid-column: 1; grid-row: 2;
+    grid-template-columns: 1fr var(--tactil-min);
+    grid-template-areas: "cifra altavoz" "palabra altavoz";
+  }
+  .tren-pantalla .tren-cifra { font-size: 40px; line-height: 48px; }
+  .pantalla.tren-pantalla > .tren-zona { grid-column: 1; grid-row: 3; align-self: stretch; }
+  .pantalla.tren-pantalla > .tren-anden { grid-column: 2; grid-row: 2 / 4; align-self: start; }
+  .tren-anden .bandeja { width: 168px; align-content: flex-start; }
+}
