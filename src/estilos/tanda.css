@@ -1,0 +1,36 @@
+/* LABO — lo que comparten los juegos con retos: tira de la tanda, final de tanda y mano fantasma. */
+
+.tira {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--s1);
+}
+.tira svg { display: block; }
+
+.pantalla.fin-tanda { justify-content: flex-start; gap: var(--s2); }
+.fin-tanda-tarjeta {
+  align-self: stretch;
+  padding: var(--s2);
+  background: var(--papel);
+  text-align: center;
+}
+.fin-tanda-lema { font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); }
+.fin-tanda-propuesta {
+  margin-top: var(--s1);
+  font-size: var(--fs-boton);
+  line-height: var(--lh-boton);
+  font-weight: 800;
+}
+
+/* Mano fantasma: capa fija encima de todo que no recibe toques. La punta del dedo es el origen de .mano-pieza. */
+.mano-capa {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.mano-puntos { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.mano-puntos path { stroke-dasharray: 0 22; } /* trazo con puntas redondas y sin largo: una fila de puntos */
+.mano-pieza, .mano-ficha, .mano-dedo { position: absolute; left: 0; top: 0; }
+.mano-pieza svg { display: block; }

@@ -1,5 +1,5 @@
 // LABO — casa: el monstruo que vive en ella, las cuatro puertas de área y la nevera.
-// Sin monstruo (el niño salió del editor sin guardar) se ve su hueco. Falta que las puertas de Números, Letras y Música lleven a su área.
+// Sin monstruo (el niño salió del editor sin guardar) se ve su hueco. Falta que las puertas de Números y Música lleven a su área.
 
 import { boton } from '../interfaz/boton.js';
 import { div } from '../interfaz/dom.js';
@@ -9,7 +9,7 @@ import { monstruoDeCasa } from '../datos/monstruos.js';
 const PUERTAS = [
   { etiqueta: 'CREAR', color: 'calendula', icono: 'crear', area: 'crear' },
   { etiqueta: 'NÚMEROS\nY LÓGICA', color: 'cobalto', icono: 'numeros' },
-  { etiqueta: 'LETRAS', color: 'tomate', icono: 'letras' },
+  { etiqueta: 'LETRAS', color: 'tomate', icono: 'letras', area: 'letras' },
   { etiqueta: 'MÚSICA', color: 'hoja', icono: 'musica' },
 ];
 const ALTO_PUERTA = 192;
