@@ -3,7 +3,7 @@
 // Sin skipWaiting: la versión nueva entra al cerrar la app, nunca a mitad de un reto.
 
 // <generado>
-const VERSION = 'cf53878360';
+const VERSION = '3f4934656a';
 const ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
@@ -15,6 +15,8 @@ const ARCHIVOS = [
   "recursos/iconos/icon-512-maskable.png",
   "recursos/iconos/icon-512.png",
   "recursos/marca/logo-labo.svg",
+  "src/audio/acordes.js",
+  "src/audio/sonidos.js",
   "src/audio/voz.js",
   "src/datos/almacen.js",
   "src/datos/copia.js",
@@ -32,6 +34,7 @@ const ARCHIVOS = [
   "src/estilos/fichas.css",
   "src/estilos/interfaz.css",
   "src/estilos/mesa.css",
+  "src/estilos/musica.css",
   "src/estilos/pantallas.css",
   "src/estilos/rincon.css",
   "src/estilos/taller.css",
@@ -52,6 +55,7 @@ const ARCHIVOS = [
   "src/interfaz/mano.js",
   "src/interfaz/mantener.js",
   "src/interfaz/monstruo.js",
+  "src/interfaz/pad.js",
   "src/interfaz/paleta.js",
   "src/interfaz/pregunta.js",
   "src/interfaz/soltar.js",
@@ -59,6 +63,8 @@ const ARCHIVOS = [
   "src/interfaz/tarjetas.js",
   "src/interfaz/teclado.js",
   "src/interfaz/vitrina.js",
+  "src/juegos/eco-ritmos/logica.js",
+  "src/juegos/eco-ritmos/pantalla.js",
   "src/juegos/mesa/logica.js",
   "src/juegos/mesa/miniatura.js",
   "src/juegos/mesa/pantalla.js",

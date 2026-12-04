@@ -129,6 +129,15 @@ const ICONOS = {
     { forma: 'cuadrado', x: 26, y: 4, w: 14, h: 34 },
     { forma: 'triangulo', giro: 270, x: 2, y: 34, w: 22, h: 22 },
   ],
+  // el triángulo de reproducir ("escucha"): relleno, con las puntas a más de 35°
+  play: [{ forma: 'triangulo', giro: 90, x: 14, y: 8, w: 40, h: 48 }],
+  // el icono de Eco de ritmos: cuatro cuadrados como los pads, con un hueco entre ellos
+  ritmos: [
+    { forma: 'cuadrado', x: 4, y: 4, w: 26, h: 26 },
+    { forma: 'cuadrado', x: 34, y: 4, w: 26, h: 26 },
+    { forma: 'cuadrado', x: 4, y: 34, w: 26, h: 26 },
+    { forma: 'cuadrado', x: 34, y: 34, w: 26, h: 26 },
+  ],
   // flecha a la derecha ("siguiente")
   siguiente: [
     { forma: 'cuadrado', x: 8, y: 26, w: 22, h: 12 },

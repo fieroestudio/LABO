@@ -1,0 +1,62 @@
+/* LABO — área Música: aviso de volumen y Eco de ritmos (pads, marcas y botones). */
+
+/* Aviso de volumen: la tarjeta con el altavoz, el botón de probar y el SÍ. */
+.pantalla.aviso { justify-content: flex-start; gap: var(--s2); }
+.aviso-tarjeta {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s2);
+  background: var(--papel);
+}
+.aviso-icono { display: block; }
+.aviso-texto { font-size: var(--fs-palabra); line-height: var(--lh-palabra); font-weight: 800; }
+
+/* Eco de ritmos. */
+.pantalla.eco { justify-content: flex-start; gap: var(--s2); }
+.eco .tira { align-self: center; }
+.eco-pads {
+  flex: 1;
+  min-height: 0;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  grid-template-rows: repeat(2, max-content);
+  gap: var(--s1);
+  justify-content: center;
+  align-content: center;
+}
+/* Apagado: el color velado de kraft. Encendido (suena): color pleno, hundido y con el círculo de papel. Es un cambio instantáneo de clase. */
+.pad .velo { opacity: .6; }
+.pad .luz { display: none; }
+.pad.encendido .velo { display: none; }
+.pad.encendido .luz { display: inline; }
+.pad.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out); } /* rebota: los fotogramas de taller.css */
+
+.eco-inferior { display: flex; align-items: center; justify-content: center; gap: var(--s1); }
+.pantalla.eco:not(.escuchando) .eco-escucha-inactiva, .pantalla.eco.escuchando .eco-escucha { display: none; }
+
+/* Móvil girado (mismo criterio que mesa.css): los pads a la izquierda; cabecera, tira, marcas y botones a la derecha. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.aviso, .pantalla.eco {
+    display: grid;
+    grid-template-columns: 1fr 240px; /* 240: ESCUCHA (160) + hueco + altavoz (72); es ANCHO_BOTONES_APAISADO de dom.js */
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+    align-content: start;
+  }
+  .pantalla.eco > .eco-pads { grid-column: 1; grid-row: 1 / span 4; }
+  .pantalla.eco > :not(.eco-pads) { grid-column: 2; }
+  .pantalla.eco .cabecera-titulo { display: none; } /* con VOLVER y la mano basta */
+  .pantalla.aviso > .cabecera { grid-column: 1; grid-row: 1; }
+  .pantalla.aviso > .aviso-tarjeta { grid-column: 1; grid-row: 2; }
+  .pantalla.aviso > .boton { grid-column: 2; justify-self: center; align-self: center; }
+  .pantalla.aviso > .boton:nth-of-type(1) { grid-row: 1; }
+  .pantalla.aviso > .boton:nth-of-type(2) { grid-row: 2; }
+}
+/* Móvil vertical bajo (p. ej. 320 × 568): menos aire entre piezas para que quepa sin desplazar. */
+@media (orientation: portrait) and (max-height: 640px) {
+  .pantalla.eco { gap: var(--s1); padding-block: var(--s1); }
+}

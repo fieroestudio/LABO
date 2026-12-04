@@ -1,0 +1,68 @@
+// LABO — Eco de ritmos: la tanda y sus retos. Lógica pura (sin DOM ni guardado).
+// Una tanda es { largos, indice, reto, propuesta, terminada }. El reto en curso es
+// { secuencia, hechas, escuchado }: `secuencia` son pads (0 a 3), `hechas` cuántos lleva bien seguidos.
+// Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
+// `azar` es una función () => número en [0, 1): se inyecta para poder probar.
+
+export const PADS = 4;
+export const LARGOS = [2, 3, 3, 4, 4]; // un reto por largo; el ajuste llega con el rincón de mayores
+export const PROPUESTAS = [
+  'DA 3 PALMADAS\nY QUE ALGUIEN\nTE LAS COPIE',
+  'TOCA UN RITMO\nEN LA MESA\nCON LAS MANOS',
+  'BUSCA ALGO\nEN CASA QUE\nSUENE COMO\nUN TAMBOR',
+  'CANTA UNA\nCANCIÓN CON\nALGUIEN DE\nTU CASA',
+];
+
+const entero = (n, azar) => Math.floor(azar() * n);
+
+// Pads al azar, sin repetir uno tres veces seguidas y distinta de `anterior` (la secuencia del reto previo).
+export function nuevaSecuencia(largo, anterior = [], azar = Math.random) {
+  for (;;) {
+    const secuencia = [];
+    while (secuencia.length < largo) {
+      const n = secuencia.length;
+      const prohibido = n >= 2 && secuencia[n - 1] === secuencia[n - 2] ? secuencia[n - 1] : -1;
+      let pad = entero(PADS - (prohibido < 0 ? 0 : 1), azar);
+      if (prohibido >= 0 && pad >= prohibido) pad++;
+      secuencia.push(pad);
+    }
+    if (secuencia.join() !== anterior.join()) return secuencia;
+  }
+}
+
+const nuevoReto = (largo, anterior, azar) => ({ secuencia: nuevaSecuencia(largo, anterior, azar), hechas: 0, escuchado: false });
+
+export function nuevaTanda({ azar = Math.random } = {}) {
+  return {
+    largos: LARGOS, indice: 0, terminada: false,
+    reto: nuevoReto(LARGOS[0], [], azar),
+    propuesta: PROPUESTAS[entero(PROPUESTAS.length, azar)],
+  };
+}
+
+// La secuencia ya sonó entera: desde ahora el niño puede responder, empezando por la primera nota.
+export const escuchado = (tanda) => ({ ...tanda, reto: { ...tanda.reto, escuchado: true, hechas: 0 } });
+
+// El niño toca un pad. Acierto: avanza una nota. Fallo: vuelve a la primera (sin penalizar nada más).
+// Antes de escuchar no cuenta: ni acierta ni falla.
+export function tocarPad(tanda, pad) {
+  const { reto } = tanda;
+  if (!reto.escuchado || retoCompleto(tanda)) return { tanda, acierto: false };
+  const acierto = reto.secuencia[reto.hechas] === pad;
+  return { tanda: { ...tanda, reto: { ...reto, hechas: acierto ? reto.hechas + 1 : 0 } }, acierto };
+}
+
+export const retoCompleto = (tanda) => tanda.reto.hechas === tanda.reto.secuencia.length;
+
+// El pad que toca ahora (para la ayuda y la mano fantasma), o null si el reto está completo.
+export const siguientePad = (tanda) => (retoCompleto(tanda) ? null : tanda.reto.secuencia[tanda.reto.hechas]);
+
+// Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.
+export function avanzar(tanda, azar = Math.random) {
+  const indice = tanda.indice + 1;
+  if (indice >= tanda.largos.length) return { ...tanda, terminada: true };
+  return { ...tanda, indice, reto: nuevoReto(tanda.largos[indice], tanda.reto.secuencia, azar) };
+}
+
+// Retos terminados: los que quedan atrás, y el actual si ya está completo.
+export const retosHechos = (tanda) => tanda.indice + (retoCompleto(tanda) ? 1 : 0);

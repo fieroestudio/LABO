@@ -9,7 +9,8 @@ import { anchoBotonesFinal } from './dom.js';
 
 const MARCA = 24; // lado de cada marca de la tira
 
-// Una marca por reto, hundida y vacía hasta que se hace; entonces se llena con el color del área.
+// Una marca por reto, hundida y vacía hasta que se hace; entonces se llena con el color del área
+// (`color` puede ser una función de la posición de la marca, para que cada una tenga el suyo).
 export function tira({ total, hechas, color }) {
   const el = document.createElement('div');
   el.className = 'tira';
@@ -17,7 +18,7 @@ export function tira({ total, hechas, color }) {
   el.setAttribute('aria-label', `${hechas} DE ${total}`);
   el.innerHTML = Array.from({ length: total }, (_, i) => ficha({
     recorte: cut('cuadrado', MARCA, MARCA, { id: `tira/${i}` }),
-    color, fondo: 'kraft', estado: i < hechas ? 'encajada' : 'hueco',
+    color: typeof color === 'function' ? color(i) : color, fondo: 'kraft', estado: i < hechas ? 'encajada' : 'hueco',
   })).join('');
   return el;
 }

@@ -27,7 +27,7 @@ const TAMANOS = [
 
 // Cada pantalla: cómo llegar desde la casa (o el arranque) con acciones de texto de botón.
 // Pasos: texto de un botón para pulsarlo; { segundo } para pulsar el segundo con ese texto; { hold } para mantenerlo pulsado (3,3 s: vale también para el de 2 s de TIRAR); { teclear } para el teclado de cifras;
-// { arrastrar } para llevar la primera casilla de la bandeja al escenario. `montar`: pantalla a la que no se llega
+// { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario. `montar`: pantalla a la que no se llega
 // jugando (el final de tanda): se dibuja directamente. `sin`: ejecutar con el perfil vacío (sin monstruo ni PIN).
 const PANTALLAS = [
   { nombre: 'arranque', sin: true, pasos: [] },
@@ -43,6 +43,11 @@ const PANTALLAS = [
   { nombre: 'mesa: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', { arrastrar: true }, 'VOLVER'] },
   { nombre: 'letras', pasos: ['JUGAR', 'LETRAS'] },
   { nombre: 'taller', pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
+  { nombre: 'música: aviso de volumen', pasos: ['JUGAR', 'MÚSICA'] },
+  { nombre: 'música', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE'] },
+  { nombre: 'eco de ritmos', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS'] },
+  { nombre: 'eco de ritmos: secuencia sonando', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS', 'ESCUCHA', { esperar: 300 }] },
+  { nombre: 'eco de ritmos: secuencia oída', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS', 'ESCUCHA', { esperar: 2200 }] },
   { nombre: 'final de tanda', montar: 'finDeTanda', pasos: ['JUGAR'] },
   { nombre: 'nevera', pasos: ['JUGAR', 'LA NEVERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'monstruo de la nevera', pasos: ['JUGAR', 'LA NEVERA', 'ABRIR'] },
@@ -100,6 +105,7 @@ const boton = (pagina, nombre) => pagina.locator(`button[aria-label="${nombre}"]
 
 async function ejecutarPaso(pagina, paso) {
   if (typeof paso === 'string') await boton(pagina, paso).click();
+  else if (paso.esperar) await pagina.waitForTimeout(paso.esperar);
   else if (paso.segundo) await pagina.locator(`button[aria-label="${paso.segundo}"]`).nth(1).click();
   else if (paso.hold) {
     const caja = await boton(pagina, paso.hold).boundingBox();
