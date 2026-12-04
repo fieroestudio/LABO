@@ -1,4 +1,10 @@
-// LABO — punto de entrada. Las pantallas se añaden en sus propios hilos.
+// LABO — punto de entrada.
+
+import { iniciarNavegacion } from './navegacion.js';
+import { arranque } from './pantallas/arranque.js';
+import { casa } from './pantallas/casa.js';
+
+iniciarNavegacion(document.getElementById('app'), { arranque, casa }, 'arranque');
 
 // Tras la carga, para que la caché del service worker no compita con el primer pintado.
 if ('serviceWorker' in navigator) {

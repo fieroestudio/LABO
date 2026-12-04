@@ -1,0 +1,27 @@
+/* LABO — fichas de cartón: hundido al pulsar. Solo se anima transform; el canto cambia
+   entre dos capas ya calculadas (entera y media), nunca se anima un trazado. */
+
+.ficha { display: block; overflow: visible; }
+.ficha text { font-family: var(--font); font-weight: 700; user-select: none; }
+
+.boton {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.boton:focus-visible { outline: 4px solid var(--calendula); outline-offset: 4px; }
+
+.ficha-cara { transition: transform var(--t-subir) var(--ease-out); }
+.ficha-canto-medio { display: none; }
+
+.pulsado .ficha-cara {
+  transform: translateY(var(--d));
+  transition-duration: var(--t-bajar);
+}
+.pulsado .ficha-canto-entero { display: none; }
+.pulsado .ficha-canto-medio { display: inline; }

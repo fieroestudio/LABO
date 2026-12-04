@@ -26,6 +26,8 @@ body {
 }
 
 #app {
+  display: flex;
+  flex-direction: column;
   min-height: 100%;
   max-width: var(--ancho-max);
   margin: 0 auto;
@@ -33,4 +35,21 @@ body {
     env(safe-area-inset-top) max(var(--margen), env(safe-area-inset-right))
     env(safe-area-inset-bottom) max(var(--margen), env(safe-area-inset-left));
   touch-action: manipulation;
+}
+
+/* Pantallas: ocupan todo el alto y reparten su contenido en una columna centrada. */
+.pantalla {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+  padding-block: var(--s3);
+}
+.puertas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--calle);
+  justify-items: center;
 }
