@@ -1,0 +1,64 @@
+/* LABO — Taller de palabras: tarjeta con el dibujo, huecos y bandeja de letras. */
+
+.pantalla.taller {
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: var(--s2);
+}
+.taller .tira { align-self: center; }
+
+.tarjeta {
+  flex: 1;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s1);
+  background: var(--papel);
+}
+.tarjeta-zona { position: relative; flex: 1; align-self: stretch; min-width: 0; }
+.dibujo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.dibujo-pieza { position: absolute; }
+.dibujo svg, .hueco svg { display: block; }
+
+.huecos { display: flex; justify-content: center; }
+.hueco.encaja { animation: encaja var(--t-encajar) var(--ease-out); }
+@keyframes encaja {
+  from { transform: translateY(calc(-1 * var(--s-half))); }
+  to { transform: none; }
+}
+
+/* Bandeja en 3 columnas (3 casillas de 72 + 2 huecos + el relleno de .bandeja); mismo valor que ANCHO_BANDEJA_APAISADO. */
+.taller .bandeja { width: calc(3 * 72px + 2 * var(--s1) + 2 * var(--s1)); align-self: center; align-content: flex-start; }
+.taller .bandeja-casilla.arrastrando { visibility: hidden; }
+/* Fallo: al volver, la letra rebota un poco. El retraso es lo que tarda en llegar. */
+.taller .bandeja-casilla.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out) var(--t-volver); }
+@keyframes rebota {
+  50% { transform: translateY(calc(-1 * var(--rebote))); }
+}
+.taller-inferior { align-self: center; }
+
+/* Móvil girado (mismo criterio que mesa.css): lo de la izquierda en columna y la bandeja a la derecha. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.taller {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+  }
+  .pantalla.taller > .cabecera { grid-column: 1; grid-row: 1; }
+  .pantalla.taller > .tira { grid-column: 1; grid-row: 2; }
+  .pantalla.taller > .tarjeta { grid-column: 1; grid-row: 3; min-height: 0; }
+  .pantalla.taller > .huecos { grid-column: 1; grid-row: 4; }
+  .pantalla.taller > .taller-inferior { grid-column: 2; grid-row: 1 / -1; align-self: start; }
+}
+
+/* Móvil estrecho (320 px): el título más pequeño para que quepa entre VOLVER y la mano en dos líneas. */
+@media (max-width: 367px) {
+  .pantalla.taller .cabecera.con-accion .cabecera-titulo { font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); }
+}
+/* Móvil vertical bajo (p. ej. 320 × 568): menos aire entre piezas para que quepa sin desplazar. */
+@media (orientation: portrait) and (max-height: 640px) {
+  .pantalla.taller { gap: var(--s1); padding-block: var(--s1); }
+}

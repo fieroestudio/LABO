@@ -71,6 +71,23 @@ const ICONOS = {
     { forma: 'circulo', x: 8, y: 34, w: 22, h: 22 },
     { forma: 'circulo', x: 34, y: 34, w: 22, h: 22 },
   ],
+  // altavoz: cuerpo, cono y una onda
+  escuchar: [
+    { forma: 'cuadrado', x: 6, y: 22, w: 14, h: 20 },
+    { forma: 'triangulo', giro: 270, x: 16, y: 14, w: 28, h: 36 },
+    { forma: 'semicirculo', giro: 90, x: 46, y: 26, w: 24, h: 12 },
+  ],
+  // mano con el índice levantado ("ver cómo se juega")
+  mano: [
+    { forma: 'cuadrado', x: 14, y: 32, w: 38, h: 28 },
+    { forma: 'cuadrado', x: 26, y: 4, w: 14, h: 34 },
+    { forma: 'triangulo', giro: 270, x: 2, y: 34, w: 22, h: 22 },
+  ],
+  // flecha a la derecha ("siguiente")
+  siguiente: [
+    { forma: 'cuadrado', x: 8, y: 26, w: 22, h: 12 },
+    { forma: 'triangulo', giro: 90, x: 26, y: 14, w: 36, h: 36 },
+  ],
 };
 
 export const NOMBRES_ICONOS = Object.keys(ICONOS);

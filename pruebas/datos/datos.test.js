@@ -87,3 +87,13 @@ test('la copia de seguridad es volcar list("") y volver a poner cada clave', asy
   for (const { clave, valor } of copia) await destino.put(clave, valor);
   assert.deepEqual(await destino.list(''), await origen.list(''));
 });
+
+test('vistos: cada perfil y juego se anota por separado', async () => {
+  const { yaVisto, marcarVisto } = await import('../../src/datos/vistos.js');
+  const m = crearMemoria();
+  assert.equal(await yaVisto(m, 'principal', 'taller-palabras'), false);
+  await marcarVisto(m, 'principal', 'taller-palabras');
+  assert.equal(await yaVisto(m, 'principal', 'taller-palabras'), true);
+  assert.equal(await yaVisto(m, 'principal', 'mesa'), false);
+  assert.equal(await yaVisto(m, 'otro', 'taller-palabras'), false);
+});

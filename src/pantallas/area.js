@@ -1,5 +1,5 @@
 // LABO — área: la lista de sus juegos. Cada juego es un botón grande del color del área.
-// De momento solo existe Crear.
+// De momento existen Crear y Letras.
 
 import { boton } from '../interfaz/boton.js';
 import { cabecera } from '../interfaz/cabecera.js';
@@ -11,6 +11,11 @@ const AREAS = {
     titulo: 'CREAR',
     color: 'calendula',
     juegos: [{ etiqueta: 'MESA DE\nRECORTES', icono: 'crear', pantalla: 'mesa' }],
+  },
+  letras: {
+    titulo: 'LETRAS',
+    color: 'tomate',
+    juegos: [{ etiqueta: 'TALLER DE\nPALABRAS', icono: 'letras', pantalla: 'taller' }],
   },
 };
 

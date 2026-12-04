@@ -1,5 +1,5 @@
 // LABO — casa: las cuatro puertas de área y la nevera.
-// Falta el monstruo del niño (llega con el editor) y que las puertas de Números, Letras y Música lleven a su área.
+// Falta el monstruo del niño (llega con el editor) y que las puertas de Números y Música lleven a su área.
 
 import { boton } from '../interfaz/boton.js';
 import { logo } from '../interfaz/logo.js';
@@ -7,7 +7,7 @@ import { logo } from '../interfaz/logo.js';
 const PUERTAS = [
   { etiqueta: 'CREAR', color: 'calendula', icono: 'crear', area: 'crear' },
   { etiqueta: 'NÚMEROS\nY LÓGICA', color: 'cobalto', icono: 'numeros' },
-  { etiqueta: 'LETRAS', color: 'tomate', icono: 'letras' },
+  { etiqueta: 'LETRAS', color: 'tomate', icono: 'letras', area: 'letras' },
   { etiqueta: 'MÚSICA', color: 'hoja', icono: 'musica' },
 ];
 const ALTO_PUERTA = 192;

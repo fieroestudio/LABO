@@ -6,6 +6,7 @@ import { area } from './pantallas/area.js';
 import { casa } from './pantallas/casa.js';
 import { nevera } from './pantallas/nevera.js';
 import { mesa } from './juegos/mesa/pantalla.js';
+import { taller } from './juegos/taller-palabras/pantalla.js';
 import { miniatura as miniaturaMesa } from './juegos/mesa/miniatura.js';
 import { abrirAlmacen } from './datos/almacen.js';
 import { crearMemoria } from './datos/memoria.js';
@@ -20,7 +21,7 @@ const almacen = await abrirAlmacen().catch((error) => {
   return crearMemoria();
 });
 const perfil = await perfilPrincipal(almacen);
-iniciarNavegacion(document.getElementById('app'), { arranque, casa, area, mesa, nevera }, 'arranque', { almacen, perfil, miniaturas: { mesa: miniaturaMesa } });
+iniciarNavegacion(document.getElementById('app'), { arranque, casa, area, mesa, taller, nevera }, 'arranque', { almacen, perfil, miniaturas: { mesa: miniaturaMesa } });
 
 // Tras la carga, para que la caché del service worker no compita con el primer pintado.
 if ('serviceWorker' in navigator) {
