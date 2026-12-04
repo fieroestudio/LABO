@@ -83,6 +83,18 @@ const FORMAS = {
     media.at(-1).c = true;
     return [media];
   },
+  // C: arco grueso (de medio radio) abierto a la derecha. Cuatro esquinas vivas: los dos extremos de cada arco.
+  letraC: (w, h) => {
+    const r = Math.min(w, h) / 2;
+    const abertura = Math.PI * (50 / 180);
+    const exterior = arco(w / 2, h / 2, r, abertura, 2 * Math.PI - abertura, 60);
+    const interior = arco(w / 2, h / 2, r / 2, 2 * Math.PI - abertura, abertura, 60);
+    for (const tramo of [exterior, interior]) {
+      tramo[0].c = true;
+      tramo.at(-1).c = true;
+    }
+    return [[...exterior, ...interior]];
+  },
   // A con muesca en la base (dos patas) y hueco triangular: la usa el icono de Letras.
   letraA: (w, h) => [
     [P(w / 2, 0, true), P(w, h, true), P(w * 0.64, h, true), P(w * 0.5, h * 0.74, true), P(w * 0.36, h, true), P(0, h, true)],

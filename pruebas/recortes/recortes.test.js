@@ -52,7 +52,7 @@ test('dentro de una talla el número de cortes es el mismo', () => {
 });
 
 test('el contorno no se sale de su caja (salvo menos de 1 px)', () => {
-  for (const [forma, w, h] of [['cuadrado', 64, 64], ['circulo', 96, 96], ['triangulo', 96, 88], ['semicirculo', 96, 48], ['letraA', 96, 96]]) {
+  for (const [forma, w, h] of [['cuadrado', 64, 64], ['circulo', 96, 96], ['triangulo', 96, 88], ['semicirculo', 96, 48], ['letraA', 96, 96], ['letraC', 96, 96]]) {
     const c = caja(cut(forma, w, h, { id: 'caja' }));
     assert.ok(c.x0 >= -1 && c.y0 >= -1 && c.x1 <= w + 1 && c.y1 <= h + 1, `${forma} ${JSON.stringify(c)}`);
   }
@@ -62,8 +62,16 @@ test('esquinas vivas: ningún ángulo de menos de 35°', () => {
   for (const id of ['a', 'b', 'c', 'd', 'e']) {
     assert.ok(anguloMinimo(cut('triangulo', 96, 88, { id })) >= 35, `triángulo ${id}`);
     assert.ok(anguloMinimo(cut('letraA', 96, 96, { id })) >= 35, `A ${id}`);
+    assert.ok(anguloMinimo(cut('letraC', 56, 56, { id })) >= 35, `C ${id}`);
     assert.ok(anguloMinimo(cut('cuadrado', 64, 64, { id })) >= 80, `cuadrado ${id}`);
   }
+});
+
+test('la C está abierta a la derecha: no hay contorno en el hueco de la boca', () => {
+  const c = cut('letraC', 96, 96, { id: 'c-abierta' });
+  const boca = puntos(c).filter((p) => p.x > 60 && Math.abs(p.y - 48) < 10);
+  assert.equal(boca.length, 0);
+  assert.equal(c.contornos.length, 1);
 });
 
 test('el giro rota la pieza y no cambia su número de puntos', () => {
@@ -171,6 +179,7 @@ const REFERENCIAS = {
   'circulo-96-pulsada': () => ficha({ recorte: cut('circulo', 96, 96, { id: 'ref/circulo' }), color: 'cobalto', estado: 'pulsada' }),
   'triangulo-96-encajada': () => ficha({ recorte: cut('triangulo', 96, 88, { id: 'ref/triangulo' }), color: 'tomate', estado: 'encajada' }),
   'semicirculo-64-reposo': () => ficha({ recorte: cut('semicirculo', 64, 32, { id: 'ref/semicirculo' }), color: 'hoja' }),
+  'letra-c-96-reposo': () => ficha({ recorte: cut('letraC', 96, 96, { id: 'ref/letra-c' }), color: 'tomate' }),
   'letra-a-96-girada': () => ficha({ recorte: cut('letraA', 96, 96, { id: 'ref/letra-a', giro: 6 }), color: 'tomate' }),
 };
 
