@@ -19,7 +19,7 @@ export function nevera(contenedor, { ancho, ir, estado, almacen, perfil, miniatu
   const lista = document.createElement('div');
   lista.className = 'nevera-lista';
   const pantalla = document.createElement('div');
-  pantalla.className = 'pantalla area';
+  pantalla.className = 'pantalla area nevera';
   pantalla.append(cabecera({ titulo: 'LA NEVERA', alVolver: () => ir('casa') }), lista);
   contenedor.append(pantalla);
 

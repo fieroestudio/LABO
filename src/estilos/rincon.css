@@ -37,3 +37,26 @@
   font-size: var(--fs-titulo);
   font-weight: 800;
 }
+
+/* Móvil bajo (p. ej. 320 × 568): el teclado de 4 filas de 72 deja poco alto; el texto se achica y se pega más. */
+@media (max-height: 700px) {
+  .pantalla.pin { gap: var(--s1); }
+  .pin-texto { font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); }
+}
+
+/* Móvil girado: el teclado (4 columnas × 3 filas) a la derecha; a la izquierda VOLVER, el visor, el texto y, si toca, HE OLVIDADO EL PIN. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.pin {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-auto-rows: auto;
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+    align-content: center;
+  }
+  .pantalla.pin > .cabecera { grid-column: 1; grid-row: 1; flex-wrap: wrap; }
+  .pantalla.pin .visor { flex-basis: 100%; justify-content: flex-start; }
+  .pantalla.pin > .pin-texto { grid-column: 1; grid-row: 2; text-align: left; }
+  .pantalla.pin > .teclado { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  .pantalla.pin > .boton { grid-column: 1; grid-row: 3; align-self: start; }
+}

@@ -14,8 +14,8 @@ test('al cambiar el ancho se redibuja con el mismo estado', () => {
       llamadas.push({ ancho, estado });
     },
   }, 'juego');
-  nav.cambiarAncho(400);
-  nav.cambiarAncho(800);
+  nav.cambiarMedidas(400, 600);
+  nav.cambiarMedidas(800, 600);
   assert.equal(llamadas.length, 2);
   assert.equal(llamadas[1].ancho, 800);
   assert.equal(llamadas[1].estado, llamadas[0].estado);
@@ -23,14 +23,15 @@ test('al cambiar el ancho se redibuja con el mismo estado', () => {
   assert.equal(contenedor.vaciados, 2);
 });
 
-test('el mismo ancho no redibuja y sin ancho no se dibuja', () => {
-  let dibujos = 0;
-  const nav = crearNavegacion(contenedorFalso(), { a: () => dibujos++ }, 'a');
-  nav.cambiarAncho(0);
-  assert.equal(dibujos, 0);
-  nav.cambiarAncho(300);
-  nav.cambiarAncho(300);
-  assert.equal(dibujos, 1);
+test('las mismas medidas no redibujan, sin ancho no se dibuja y un cambio de alto sí redibuja', () => {
+  const medidas = [];
+  const nav = crearNavegacion(contenedorFalso(), { a: (_, { ancho, alto }) => medidas.push([ancho, alto]) }, 'a');
+  nav.cambiarMedidas(0, 500);
+  assert.equal(medidas.length, 0);
+  nav.cambiarMedidas(300, 500);
+  nav.cambiarMedidas(300, 500);
+  nav.cambiarMedidas(300, 400);
+  assert.deepEqual(medidas, [[300, 500], [300, 400]]);
 });
 
 test('al ir a otra pantalla el estado empieza vacío o con los datos pasados', () => {
@@ -39,7 +40,7 @@ test('al ir a otra pantalla el estado empieza vacío o con los datos pasados', (
     a: (_, { estado }) => { estado.sucio = true; estados.push(estado); },
     b: (_, { estado }) => estados.push(estado),
   }, 'a');
-  nav.cambiarAncho(300);
+  nav.cambiarMedidas(300, 500);
   nav.ir('b');
   assert.deepEqual(estados[1], {});
   const datos = { nivel: 2 };
@@ -56,10 +57,10 @@ test('la limpieza de la pantalla se llama antes de redibujar y al salir', () => 
     a: () => { registro.push('dibuja a'); return () => registro.push('limpia a'); },
     b: () => { registro.push('dibuja b'); },
   }, 'a');
-  nav.cambiarAncho(300);
-  nav.cambiarAncho(600);
+  nav.cambiarMedidas(300, 500);
+  nav.cambiarMedidas(600, 500);
   nav.ir('b');
-  nav.cambiarAncho(300);
+  nav.cambiarMedidas(300, 500);
   assert.deepEqual(registro, ['dibuja a', 'limpia a', 'dibuja a', 'limpia a', 'dibuja b', 'dibuja b']);
 });
 
@@ -70,7 +71,7 @@ test('los servicios llegan a todas las pantallas junto con el ancho y el estado'
     a: (_, args) => recibido.push(args),
     b: (_, args) => recibido.push(args),
   }, 'a', servicios);
-  nav.cambiarAncho(300);
+  nav.cambiarMedidas(300, 500);
   nav.ir('b');
   assert.equal(recibido.length, 2);
   for (const args of recibido) {

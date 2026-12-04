@@ -67,7 +67,8 @@
 
 .pregunta { justify-content: flex-start; gap: var(--s6); }
 
-/* Nevera: tarjetas de papel en dos columnas, con scroll si hay muchas. */
+/* Nevera: tarjetas de papel en dos columnas, con scroll si hay muchas. La pantalla no crece más que la app: es la lista la que se desplaza. */
+.pantalla.nevera { min-height: 0; }
 .nevera-lista {
   flex: 1;
   min-height: 0;

@@ -7,10 +7,10 @@
 // llega desde la pantalla de bienvenida: entonces se vuelve a la casa en vez de a la lista de Crear.
 
 import { arrastrable, cancelarArrastre } from '../../interfaz/arrastre.js';
-import { bandeja, RELLENO_BANDEJA, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
+import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { div, APAISADO } from '../../interfaz/dom.js';
-import { herramientas, medidasFila, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
+import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
 import { fichaPieza } from '../../interfaz/monstruo.js';
 import { paleta, NOMBRES_COLOR } from '../../interfaz/paleta.js';
 import { pregunta } from '../../interfaz/pregunta.js';
@@ -154,8 +154,10 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
   function dibujarBandeja() {
     const piezas = piezasDe(estado.cajon);
     const porFila = apaisado ? 2 : piezas.length;
-    const { lado } = medidasFila((apaisado ? ANCHO_BANDEJA_APAISADO : ancho) - 2 * RELLENO_BANDEJA, porFila);
+    const medidas = medidasBandeja(apaisado ? ANCHO_BANDEJA_APAISADO : ancho, porFila);
+    const { lado } = medidas;
     return bandeja({
+      medidas,
       piezas: piezas.map((def) => {
         const nueva = { pieza: def.id, color: estado.color, giro: 0, tam: def.tam };
         const alColocar = (x, y) => {

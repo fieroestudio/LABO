@@ -35,6 +35,7 @@
     grid-template-columns: minmax(0, 1fr) auto auto; /* minmax: la columna del escenario se encoge en vez de empujar las otras fuera */
     grid-template-rows: auto 1fr;
     column-gap: var(--s1);
+    padding-block: var(--s-half); /* las dos filas de herramientas y las dos de pestañas del editor, justas en 320 de alto */
   }
   .pantalla.mesa > .cabecera { grid-column: 1; grid-row: 1; }
   /* Con tan poco ancho el título no cabe junto a VOLVER y LISTO: se quita (el escenario ya dice dónde estás). */
@@ -56,4 +57,10 @@
 /* Móvil estrecho (320 px): 'MONSTRUO' no cabe junto a VOLVER y LISTO. */
 @media (max-width: 345px) {
   .pantalla.monstruo .cabecera-titulo { display: none; }
+}
+
+/* Móvil vertical bajo (p. ej. 320 × 568): menos aire entre cabecera, escenario y zona de abajo para que el escenario conserve su alto. */
+@media (orientation: portrait) and (max-height: 640px) {
+  .pantalla.mesa { gap: var(--s1); }
+  .inferior { gap: var(--s1); }
 }
