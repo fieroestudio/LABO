@@ -28,10 +28,10 @@ test('los huecos toman el color de la cara de la ficha, también hundida', () =>
   assert.ok(insignia('casa', 'carbon', 40).includes(`--cara:${PALETA.papel[0]}`));
 });
 
-test('volver es siguiente en espejo', () => {
-  const caja = (nombre) => { const p = puntos(icono(nombre, { color: 'carbon' })); return [Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0]))]; };
-  const [sig, vol] = [caja('siguiente'), caja('volver')];
-  assert.ok(Math.abs(sig[0] + vol[1] - 64) < 4 && Math.abs(sig[1] + vol[0] - 64) < 4);
+test('volver es exactamente el recorte de siguiente dado la vuelta', () => {
+  const pts = (nombre) => puntos(icono(nombre, { color: 'carbon' }));
+  const fmt = (x, y) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  assert.deepEqual(pts('volver').map(([x, y]) => fmt(x, y)).sort(), pts('siguiente').map(([x, y]) => fmt(64 - x, y)).sort());
 });
 
 test('Letras mide 132 de ancho y sus A y B son el trazado del logotipo, sin tijera', () => {
