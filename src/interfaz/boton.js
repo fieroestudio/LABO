@@ -54,6 +54,7 @@ export function boton({ ancho, alto, color, etiqueta, icono: nombreIcono, dispos
   el.type = 'button';
   el.className = 'boton';
   el.setAttribute('aria-label', lineas.join(' '));
+  if (nombreIcono) pegatinas = `<g class="icono">${pegatinas}</g>`;
   el.innerHTML = ficha({ recorte, color, fondo, pegatinas, seleccion: seleccionado, ...(inactivo ? { estado: 'inactiva' } : { tactil: true }) });
   if (inactivo) {
     el.disabled = true;

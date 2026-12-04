@@ -9,7 +9,7 @@
 .escenario {
   position: relative;
   flex: 1;
-  min-height: 272px; /* cabe la paleta de 3 × 3 muestras */
+  min-height: 200px;
   overflow: hidden;
   background: var(--papel);
 }
@@ -21,15 +21,26 @@
 .pieza svg path { pointer-events: visiblePainted; }
 .pieza.arrastrando { visibility: hidden; }
 
-.escenario .paleta {
-  position: absolute;
-  left: 50%;
-  bottom: var(--s1);
-  transform: translateX(-50%);
-}
-
 .inferior {
   display: flex;
   flex-direction: column;
   gap: var(--s2);
+}
+
+/* Móvil girado (mismo criterio que APAISADO en pantalla.js): escenario a la izquierda, con la
+   cabecera encima, y la zona de abajo en columnas a la derecha, para que todo quepa sin desplazar. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.mesa {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--s1);
+  }
+  .pantalla.mesa > .cabecera { grid-column: 1; grid-row: 1; }
+  .pantalla.mesa > .escenario { grid-column: 1; grid-row: 2; min-height: 0; }
+  .inferior { display: contents; }
+  .inferior > .herramientas { grid-column: 2; grid-row: 1 / -1; align-content: start; width: 152px; }
+  .inferior > .bandeja { grid-column: 3; grid-row: 1 / -1; align-content: start; width: 168px; }
+  /* Abierta, la paleta ocupa el sitio de herramientas y bandeja. */
+  .inferior > .paleta { grid-column: 2 / 4; grid-row: 1 / -1; align-self: start; }
 }

@@ -14,11 +14,13 @@
 
 .herramientas {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
 }
 
 .bandeja {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: var(--s1);
   padding: var(--s1);
@@ -35,7 +37,8 @@
 
 .paleta {
   display: grid;
-  grid-template-columns: repeat(3, 72px);
+  grid-template-columns: repeat(4, 72px);
+  justify-content: center;
   gap: var(--s1);
   padding: var(--s1);
   background: var(--papel);
