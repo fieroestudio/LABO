@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { contornoDe, contornosDeSvg, girado, poligonoDe, sectorDe } from '../../src/recortes/trazos.js';
+import { contornoDe, contornosDeSvg, curvaDe, girado, poligonoDe, sectorDe } from '../../src/recortes/trazos.js';
 import { cut } from '../../src/recortes/recortes.js';
 
 test('un polígono marca todas sus esquinas; un arco largo, solo sus extremos', () => {
@@ -56,4 +56,12 @@ test('a más detalle, menos mordida: la tijera se mete menos', () => {
 
 test('una forma con contornos de menos de 3 puntos falla', () => {
   assert.throws(() => cut({ contornos: [[[0, 0, true], [1, 1, true]]] }, 10, 10), /forma/);
+});
+
+test('una curva libre pasa por sus puntos, se cierra y solo marca como esquina los vivos', () => {
+  const puntos = [[0, 0], [40, 0], [40, 30], [0, 30]];
+  const c = curvaDe(puntos, [0, 2]);
+  assert.equal(c.length, puntos.length * 8);
+  puntos.forEach(([x, y], i) => assert.deepEqual(c[i * 8].slice(0, 2), [x, y]));
+  assert.deepEqual(c.flatMap((p, i) => (p[2] ? [i] : [])), [0, 16]);
 });
