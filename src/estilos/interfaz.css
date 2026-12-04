@@ -58,7 +58,7 @@
 
 /* La acción de la cabecera (LISTO) va a la derecha; el título ocupa el resto y se achica para que quepa en 360 px. */
 .cabecera-titulo { flex: 1; min-width: 0; }
-.cabecera.con-accion { gap: var(--s1); }
+.cabecera.con-accion { gap: var(--s1); justify-content: space-between; } /* sin título, LISTO queda a la derecha */
 /* Móvil estrecho (320 px): título aún más pequeño para que LISTO no se salga de la pantalla. */
 @media (max-width: 367px) {
   .cabecera.con-accion .cabecera-titulo { font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); }
@@ -87,3 +87,21 @@
 }
 .miniatura .pieza { pointer-events: none; }
 .boton.pulsado .miniatura { transform: translateY(var(--s-half)); }
+
+/* Monstruo: la miniatura suelta (casa, primera vez) ocupa su sitio; ojos y bocas de la bandeja van sobre un trozo de cuerpo. */
+.miniatura.suelta { position: relative; }
+.sobre-cuerpo { position: relative; }
+.sobre-cuerpo > svg + svg {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 4px); /* la mitad del canto del trozo de cuerpo */
+  transform: translate(-50%, -50%);
+}
+.insignia { position: absolute; left: 8px; top: 8px; pointer-events: none; }
+.monstruo-casa { display: flex; justify-content: center; }
+.texto-grande {
+  font-size: var(--fs-titulo);
+  line-height: var(--lh-titulo);
+  font-weight: 800;
+  text-align: center;
+}

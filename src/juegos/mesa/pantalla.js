@@ -6,36 +6,22 @@
 // pregunta antes de salir. `estado.base` es la escena tal como se abrió.
 
 import { arrastrable, cancelarArrastre } from '../../interfaz/arrastre.js';
-import { bandeja } from '../../interfaz/bandeja.js';
+import { bandeja, RELLENO_BANDEJA, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
+import { div, APAISADO } from '../../interfaz/dom.js';
 import { fichaForma } from '../../interfaz/forma.js';
-import { herramientas, medidasFila } from '../../interfaz/herramientas.js';
-import { paleta } from '../../interfaz/paleta.js';
+import { herramientas, medidasFila, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
+import { paleta, NOMBRES_COLOR } from '../../interfaz/paleta.js';
 import { pregunta } from '../../interfaz/pregunta.js';
+import { crearSoltar } from '../../interfaz/soltar.js';
 import { guardar } from '../../datos/nevera.js';
 import {
   FORMAS, COLORES, COLOR_INICIAL, TAM_INICIAL,
   escenaVacia, anadir, mover, alFrente, alFondo, puedeIrAlFondo, girar, cambiarTam, puedeCambiarTam, pintar, quitar, dimensiones,
 } from './logica.js';
 
-const RELLENO_BANDEJA = 8; // el de .bandeja en interfaz.css
-// En apaisado, herramientas y bandeja van en columnas de 2 (mesa.css): 2 × 72 + hueco, más el relleno de la bandeja.
-const ANCHO_HERRAMIENTAS_APAISADO = 152;
-const ANCHO_BANDEJA_APAISADO = 168;
-const APAISADO = '(orientation: landscape) and (max-height: 560px)'; // el mismo de mesa.css
 const LADO_BANDEJA = 64; // lado de las formas en la bandeja
-const NOMBRES_COLOR = {
-  carbon: 'CARBÓN', calendula: 'CALÉNDULA', cobalto: 'COBALTO', tomate: 'TOMATE', hoja: 'HOJA',
-  chicle: 'CHICLE', ciruela: 'CIRUELA', mandarina: 'MANDARINA', cielo: 'CIELO',
-};
 const NOMBRES_FORMA = { cuadrado: 'CUADRADO', circulo: 'CÍRCULO', triangulo: 'TRIÁNGULO', semicirculo: 'SEMICÍRCULO' };
-
-const div = (clase) => {
-  const el = document.createElement('div');
-  el.className = clase;
-  return el;
-};
-const dentro = ({ left, top, right, bottom }, x, y) => x >= left && x <= right && y >= top && y <= bottom;
 
 export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.escena ??= estado.registro?.contenido ?? escenaVacia(); // `registro`: la creación que se abre desde la nevera
@@ -59,6 +45,7 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const pantalla = div('pantalla mesa');
   const escenario = div('escenario');
   const inferior = div('inferior');
+  const soltarEn = crearSoltar(escenario, inferior);
   async function terminar() {
     if (estado.guardando || estado.escena.piezas.length === 0) return;
     estado.guardando = true;
@@ -128,24 +115,6 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
     });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     return el;
-  }
-
-  // Dónde cae algo: dentro del escenario se coloca (su centro manda); sobre la zona de abajo se quita;
-  // en cualquier otro sitio vuelve deslizándose.
-  // `alQuitar` falta en lo que viene de la bandeja: soltarlo abajo vuelve a la bandeja.
-  function soltarEn({ alColocar, alQuitar }) {
-    return ({ x, y, centroX, centroY }) => {
-      const e = escenario.getBoundingClientRect();
-      if (dentro(e, centroX, centroY)) {
-        alColocar((centroX - e.left) / e.width, (centroY - e.top) / e.height);
-        return true;
-      }
-      // Zona de abajo: herramientas y bandeja (o paleta), sea cual sea la disposición.
-      if (![...inferior.children].some((hijo) => dentro(hijo.getBoundingClientRect(), x, y))) return false;
-      if (!alQuitar) return false;
-      alQuitar();
-      return true;
-    };
   }
 
   function dibujarHerramientas() {

@@ -2,6 +2,11 @@
 
 import { boton, LADO_TACTIL } from './boton.js';
 
+export const NOMBRES_COLOR = {
+  carbon: 'CARBÓN', calendula: 'CALÉNDULA', cobalto: 'COBALTO', tomate: 'TOMATE', hoja: 'HOJA',
+  chicle: 'CHICLE', ciruela: 'CIRUELA', mandarina: 'MANDARINA', cielo: 'CIELO',
+};
+
 // colores: [{ nombre, etiqueta }]
 export function paleta({ colores, actual, alElegir }) {
   const el = document.createElement('div');
