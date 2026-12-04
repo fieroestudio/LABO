@@ -10,7 +10,10 @@ const AREAS = {
   crear: {
     titulo: 'CREAR',
     color: 'calendula',
-    juegos: [{ etiqueta: 'MESA DE\nRECORTES', icono: 'crear', pantalla: 'mesa' }],
+    juegos: [
+      { etiqueta: 'MONSTRUOS', icono: 'monstruo', pantalla: 'monstruo' },
+      { etiqueta: 'MESA DE\nRECORTES', icono: 'crear', pantalla: 'mesa' },
+    ],
   },
   letras: {
     titulo: 'LETRAS',

@@ -3,6 +3,9 @@
 
 import { arrastrable } from './arrastre.js';
 
+export const RELLENO_BANDEJA = 8; // el de .bandeja en interfaz.css
+// En apaisado la bandeja va en una columna de 2 (mesa.css).
+export const ANCHO_BANDEJA_APAISADO = 168;
 const ALTO_CASILLA = 80; // la ficha más alta (64 de cara + 8 de canto) con aire
 
 // piezas: [{ etiqueta, html (la ficha en reposo), ancho (de casilla), crearFantasma, alSoltar }]

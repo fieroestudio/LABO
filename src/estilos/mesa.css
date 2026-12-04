@@ -32,15 +32,28 @@
 @media (orientation: landscape) and (max-height: 560px) {
   .pantalla.mesa {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto; /* minmax: la columna del escenario se encoge en vez de empujar las otras fuera */
     grid-template-rows: auto 1fr;
     column-gap: var(--s1);
   }
   .pantalla.mesa > .cabecera { grid-column: 1; grid-row: 1; }
+  /* Con tan poco ancho el título no cabe junto a VOLVER y LISTO: se quita (el escenario ya dice dónde estás). */
+  .pantalla.mesa .cabecera-titulo { display: none; }
   .pantalla.mesa > .escenario { grid-column: 1; grid-row: 2; min-height: 0; }
   .inferior { display: contents; }
   .inferior > .herramientas { grid-column: 2; grid-row: 1 / -1; align-content: start; width: 152px; }
   .inferior > .bandeja { grid-column: 3; grid-row: 1 / -1; align-content: start; width: 168px; }
   /* Abierta, la paleta ocupa el sitio de herramientas y bandeja. */
   .inferior > .paleta { grid-column: 2 / 4; grid-row: 1 / -1; align-self: start; }
+}
+
+/* Editor de monstruos: herramientas y pestañas van juntas (en columna), y la bandeja a su lado en apaisado. */
+.controles { display: flex; flex-direction: column; gap: var(--s1); }
+@media (orientation: landscape) and (max-height: 560px) {
+  .inferior > .controles { grid-column: 2; grid-row: 1 / -1; align-content: start; width: 152px; }
+}
+
+/* Móvil estrecho (320 px): 'MONSTRUO' no cabe junto a VOLVER y LISTO. */
+@media (max-width: 345px) {
+  .pantalla.monstruo .cabecera-titulo { display: none; }
 }
