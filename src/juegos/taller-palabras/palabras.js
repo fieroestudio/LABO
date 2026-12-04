@@ -48,6 +48,17 @@ function hoja(ancho, alto, pasos = 14) {
   return { forma: { contornos: [[...arriba, [ancho, alto / 2, true], ...abajo].map(([x, y, e]) => [redondeo(x), redondeo(y), e])] }, w: ancho, h: alto };
 }
 
+// Nube clásica: tres bultos (pequeño, grande y mediano) sobre una base plana, más ancha que alta.
+// Tres arcos que se cortan en sus puntos de encuentro; los ángulos salen de esa intersección.
+function nube() {
+  const contorno = contornoDe([
+    ['A', 24, 56, 24, 90, 280],
+    ['A', 64, 36, 36, 185.8, 348.6],
+    ['A', 106, 54, 26, 255, 450],
+  ]);
+  return { forma: { contornos: [contorno] }, w: 132, h: 80 };
+}
+
 // Estrella de cuatro puntas de radio `radio`.
 function estrella(radio) {
   const puntos = Array.from({ length: 8 }, (_, i) => {
@@ -160,12 +171,7 @@ export const PALABRAS = [
   },
   {
     texto: 'NUBE',
-    dibujo: [
-      { forma: 'circulo', color: 'cielo', x: 26, y: 68, w: 58, h: 58 },
-      { forma: 'circulo', color: 'cielo', x: 116, y: 60, w: 62, h: 62 },
-      { forma: 'circulo', color: 'cielo', x: 56, y: 26, w: 88, h: 88 },
-      { forma: 'circulo', color: 'cielo', x: 72, y: 74, w: 56, h: 56 },
-    ],
+    dibujo: [{ ...nube(), color: 'cielo', x: 34, y: 35 }],
   },
   {
     texto: 'MESA',
