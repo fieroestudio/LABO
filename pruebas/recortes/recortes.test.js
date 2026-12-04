@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { cut, cantoDe, ficha, pegatina, cordon, ESTADOS, PALETA } from '../../src/recortes/recortes.js';
+import { cut, cantoDe, espejado, ficha, pegatina, cordon, ESTADOS, PALETA } from '../../src/recortes/recortes.js';
 
 const aqui = (ruta) => fileURLToPath(new URL(ruta, import.meta.url));
 
@@ -191,3 +191,12 @@ for (const [nombre, generar] of Object.entries(REFERENCIAS)) {
     assert.equal(`${actual}\n`, readFileSync(ruta, 'utf8'), `${nombre} ha cambiado`);
   });
 }
+
+test('espejado da la vuelta al recorte sin tocar el original, y dos veces lo deja igual', () => {
+  const r = cut('triangulo', 40, 30, { id: 'espejo' });
+  const e = espejado(r);
+  assert.equal(e.canto, r.canto);
+  assert.equal(e.contornos[0].length, r.contornos[0].length);
+  assert.ok(e.contornos[0].every((p, i) => Math.abs(p.x - (40 - r.contornos[0][i].x)) < 1e-9 && p.y === r.contornos[0][i].y));
+  assert.deepEqual(espejado(e).contornos, r.contornos);
+});

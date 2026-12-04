@@ -3,7 +3,7 @@
 // Regla (decisiones §3 "Iconos"): silueta convencional para un niño de 6 años; las piezas del niño y las
 // puertas de área siguen con formas básicas. Se cortan con `detalle` 2 (tijera de ~1,8 px, §15.8).
 
-import { cut, pegatina, PALETA } from '../recortes/recortes.js';
+import { cut, espejado, pegatina, PALETA } from '../recortes/recortes.js';
 import { contornoDe, contornosDeSvg, girado, poligonoDe, sectorDe } from '../recortes/trazos.js';
 
 export const TAMANO_ICONO = 64;
@@ -122,7 +122,7 @@ const ICONOS = {
     { forma: 'circulo', x: 38, y: 44, w: 16, h: 16 },
   ],
   // flechas: volver es el mismo recorte de siguiente, dado la vuelta (no otro recorte espejado: saldría con otra tijera)
-  volver: [{ ...SIGUIENTE, de: 'siguiente', espejo: true }],
+  volver: [{ ...SIGUIENTE, espejoDe: 'siguiente' }],
   siguiente: [SIGUIENTE],
   // flecha circular gruesa
   girar: (() => {
@@ -209,8 +209,8 @@ export function icono(nombre, { color, x = 0, y = 0 }) {
   if (!Object.hasOwn(ICONOS, nombre)) throw new Error(`Icono desconocido: ${nombre}`);
   return ICONOS[nombre].map((pieza, i) => {
     const cortado = pieza.exacto
-      ?? cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${pieza.de ?? nombre}/${i}`, giro: pieza.giro, detalle: pieza.detalle ?? DETALLE });
-    const recorte = pieza.espejo ? { contornos: cortado.contornos.map((c) => c.map((p) => ({ x: pieza.w - p.x, y: p.y }))) } : cortado;
+      ?? cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${pieza.espejoDe ?? nombre}/${i}`, giro: pieza.giro, detalle: pieza.detalle ?? DETALLE });
+    const recorte = pieza.espejoDe ? espejado(cortado) : cortado;
     return pegatina({ recorte, color: pieza.color ?? color, x: x + (pieza.x ?? 0), y: y + (pieza.y ?? 0) });
   }).join('');
 }

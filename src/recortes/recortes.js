@@ -290,6 +290,13 @@ export function cut(forma, ancho, alto, { id, giro = 0, detalle = 1 } = {}) {
   return recorte;
 }
 
+// El mismo recorte dado la vuelta de izquierda a derecha dentro de una caja de `ancho`: no es otro corte,
+// así que la tijera es exactamente la misma. No se modifica el original.
+export const espejado = (recorte, ancho = recorte.ancho) => ({
+  ...recorte,
+  contornos: recorte.contornos.map((c) => c.map((p) => ({ x: ancho - p.x, y: p.y }))),
+});
+
 // ---------- salida SVG ----------
 
 const r1 = (v) => Math.round(v * 10) / 10;

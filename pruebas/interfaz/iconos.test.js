@@ -29,9 +29,9 @@ test('los huecos toman el color de la cara de la ficha, también hundida', () =>
 });
 
 test('volver es exactamente el recorte de siguiente dado la vuelta', () => {
-  const lista = (nombre) => puntos(icono(nombre, { color: 'carbon' })).map(([x, y]) => [x.toFixed(1), y.toFixed(1)].join());
-  const espejados = puntos(icono('siguiente', { color: 'carbon' })).map(([x, y]) => [(64 - x).toFixed(1), y.toFixed(1)].join());
-  assert.deepEqual(lista('volver').sort(), espejados.sort());
+  const pts = (nombre) => puntos(icono(nombre, { color: 'carbon' }));
+  const fmt = (x, y) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  assert.deepEqual(pts('volver').map(([x, y]) => fmt(x, y)).sort(), pts('siguiente').map(([x, y]) => fmt(64 - x, y)).sort());
 });
 
 test('Letras mide 132 de ancho y sus A y B son el trazado del logotipo, sin tijera', () => {
