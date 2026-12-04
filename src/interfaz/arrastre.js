@@ -1,0 +1,94 @@
+// LABO — arrastre con eventos de puntero: ratón, dedo y lápiz con el mismo código.
+// Un toque corto no es un arrastre. Al arrastrar aparece un "fantasma" (la ficha hundida) que
+// sigue al puntero; con dedo o lápiz va --arrastre-offset px por encima, para verlo bajo el dedo.
+// Si la pantalla se redibuja a mitad (girar el móvil), `cancelarArrastre()` lo deshace sin más:
+// no se llama a `alSoltar`, así que nada se penaliza ni se guarda.
+
+const UMBRAL = 8; // px que hay que moverse para que sea un arrastre y no un toque
+
+let activo = null; // limpiar() del arrastre en curso; solo hay uno a la vez
+
+// Centro del fantasma: el puntero, subido `elevacion` px con dedo o lápiz (con ratón, justo en el puntero).
+export function centroArrastrado({ x, y }, tipoPuntero, elevacion) {
+  return { x, y: y - (tipoPuntero === 'mouse' ? 0 : elevacion) };
+}
+
+const token = (nombre) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(nombre));
+
+export function cancelarArrastre() {
+  activo?.();
+}
+
+// opciones:
+//   crearFantasma(e) → { elemento, ancho, alto, origenX, origenY }  se llama al empezar a arrastrar;
+//       `elemento` es la ficha que se ve (ancho × alto de su cara), centrada en el puntero, y
+//       origenX/origenY el centro al que vuelve si se suelta mal.
+//   alToque(e)  se llama si se suelta sin haber arrastrado.
+//   alSoltar({ x, y, centroX, centroY }) → false si el sitio no vale: el fantasma vuelve deslizándose.
+export function arrastrable(origen, { crearFantasma, alToque, alSoltar }) {
+  origen.addEventListener('pointerdown', (e) => {
+    if (activo || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const inicio = { x: e.clientX, y: e.clientY };
+    let elevacion;
+    let fantasma = null; // { capa, pieza, f }
+    let plazo = null;
+
+    function limpiar() {
+      origen.removeEventListener('pointermove', alMover);
+      origen.removeEventListener('pointerup', alLevantar);
+      origen.removeEventListener('pointercancel', limpiar);
+      origen.classList.remove('arrastrando');
+      clearTimeout(plazo);
+      fantasma?.capa.remove();
+      if (activo === limpiar) activo = null;
+    }
+    const colocar = ({ capa, f }, { x, y }) => { capa.style.transform = `translate(${x - f.ancho / 2}px, ${y - f.alto / 2}px)`; };
+
+    function alMover(m) {
+      if (m.pointerId !== e.pointerId) return;
+      if (!fantasma) {
+        if (Math.hypot(m.clientX - inicio.x, m.clientY - inicio.y) < UMBRAL) return;
+        elevacion = token('--arrastre-offset');
+        const f = crearFantasma(e);
+        const capa = document.createElement('div');
+        capa.className = 'arrastre';
+        const pieza = document.createElement('div');
+        pieza.className = 'arrastre-pieza';
+        pieza.append(f.elemento);
+        capa.append(pieza);
+        document.body.append(capa);
+        origen.classList.add('arrastrando');
+        fantasma = { capa, pieza, f };
+        if (e.pointerType !== 'mouse') requestAnimationFrame(() => { pieza.style.transform = `translateY(${-elevacion}px)`; });
+      }
+      colocar(fantasma, { x: m.clientX, y: m.clientY });
+    }
+
+    function alLevantar(m) {
+      if (m.pointerId !== e.pointerId) return;
+      if (!fantasma) {
+        limpiar();
+        alToque?.(m);
+        return;
+      }
+      const centro = centroArrastrado({ x: m.clientX, y: m.clientY }, e.pointerType, elevacion);
+      if (alSoltar({ x: m.clientX, y: m.clientY, centroX: centro.x, centroY: centro.y }) !== false) {
+        limpiar();
+        return;
+      }
+      // Suelto en un sitio que no vale: vuelve deslizándose, sin penalizar.
+      const { capa, pieza, f } = fantasma;
+      capa.classList.add('volviendo');
+      pieza.style.transform = '';
+      colocar(fantasma, { x: f.origenX, y: f.origenY });
+      capa.addEventListener('transitionend', (ev) => { if (ev.target === capa) limpiar(); });
+      plazo = setTimeout(limpiar, 400); // por si no llega transitionend (p. ej. sin movimiento reducido)
+    }
+
+    activo = limpiar;
+    origen.setPointerCapture(e.pointerId);
+    origen.addEventListener('pointermove', alMover);
+    origen.addEventListener('pointerup', alLevantar);
+    origen.addEventListener('pointercancel', limpiar);
+  });
+}

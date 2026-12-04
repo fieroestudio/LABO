@@ -32,6 +32,25 @@ const ICONOS = {
     { forma: 'cuadrado', x: 12, y: 2, w: 40, h: 22 },
     { forma: 'cuadrado', x: 12, y: 30, w: 40, h: 32 },
   ],
+  // herramientas y navegación: dibujadas con holgura de 8 px para caber en un botón de 72
+  volver: [
+    { forma: 'triangulo', giro: 270, x: 8, y: 14, w: 36, h: 36 },
+    { forma: 'cuadrado', x: 40, y: 26, w: 16, h: 12 },
+  ],
+  // el mismo triángulo, derecho y girado
+  girar: [
+    { forma: 'triangulo', x: 6, y: 20, w: 24, h: 24 },
+    { forma: 'triangulo', giro: 90, x: 34, y: 20, w: 24, h: 24 },
+  ],
+  grande: [{ forma: 'cuadrado', x: 10, y: 10, w: 44, h: 44 }],
+  pequeno: [{ forma: 'cuadrado', x: 22, y: 22, w: 20, h: 20 }],
+  // cuatro gotas de color
+  paleta: [
+    { forma: 'circulo', x: 8, y: 8, w: 22, h: 22 },
+    { forma: 'circulo', x: 34, y: 8, w: 22, h: 22 },
+    { forma: 'circulo', x: 8, y: 34, w: 22, h: 22 },
+    { forma: 'circulo', x: 34, y: 34, w: 22, h: 22 },
+  ],
 };
 
 export const NOMBRES_ICONOS = Object.keys(ICONOS);
@@ -40,7 +59,7 @@ export const NOMBRES_ICONOS = Object.keys(ICONOS);
 export function icono(nombre, { color, x = 0, y = 0 }) {
   if (!Object.hasOwn(ICONOS, nombre)) throw new Error(`Icono desconocido: ${nombre}`);
   return ICONOS[nombre].map((pieza, i) => {
-    const recorte = cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${nombre}/${i}` });
+    const recorte = cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${nombre}/${i}`, giro: pieza.giro });
     return pegatina({ recorte, color, x: x + pieza.x, y: y + pieza.y });
   }).join('');
 }

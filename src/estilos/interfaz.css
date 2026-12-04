@@ -1,0 +1,54 @@
+/* LABO — piezas reutilizables de la interfaz: cabecera, herramientas, bandeja, paleta y arrastre. */
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  align-self: stretch;
+}
+.cabecera-titulo {
+  font-size: var(--fs-titulo);
+  line-height: var(--lh-titulo);
+  font-weight: 800;
+}
+
+.herramientas {
+  display: flex;
+  justify-content: center;
+}
+
+.bandeja {
+  display: flex;
+  justify-content: center;
+  gap: var(--s1);
+  padding: var(--s1);
+  background: var(--papel);
+}
+.bandeja-casilla {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none; /* arrastrar no debe desplazar la página */
+  cursor: grab;
+}
+.bandeja-casilla svg { pointer-events: none; }
+
+.paleta {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: var(--s1);
+  padding: var(--s1);
+  background: var(--papel);
+}
+
+/* Fantasma del arrastre: capa fija que sigue al puntero. Se mueve solo con transform. */
+.arrastre {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+.arrastre-pieza { transition: transform var(--t-arrastre-offset) var(--ease-out); }
+.arrastre.volviendo { transition: transform var(--t-volver) var(--ease-in-out); }
+.arrastre-ficha svg { display: block; }

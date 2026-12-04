@@ -1,0 +1,35 @@
+/* LABO — pantalla de la Mesa de recortes: cabecera, escenario (hoja de papel) y zona de abajo. */
+
+.pantalla.area, .pantalla.mesa {
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: var(--s2);
+}
+
+.escenario {
+  position: relative;
+  flex: 1;
+  min-height: 272px; /* cabe la paleta de 3 × 3 muestras */
+  overflow: hidden;
+  background: var(--papel);
+}
+.pieza {
+  position: absolute;
+  touch-action: none;
+  pointer-events: none; /* solo responde el dibujo, no su caja: se agarra lo que se ve */
+}
+.pieza svg path { pointer-events: visiblePainted; }
+.pieza.arrastrando { visibility: hidden; }
+
+.escenario .paleta {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s1);
+  transform: translateX(-50%);
+}
+
+.inferior {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
