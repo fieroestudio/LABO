@@ -18,14 +18,15 @@ function azarCon(semilla) {
   };
 }
 
-test('el vocabulario: 10–12 palabras cortas, sin repetir, sin tildes y dibujables con las formas base', () => {
+test('el vocabulario: 10–12 palabras cortas, sin repetir, sin tildes y dibujables con formas base o polígonos', () => {
   assert.ok(PALABRAS.length >= 10 && PALABRAS.length <= 12);
   assert.equal(new Set(PALABRAS.map((p) => p.texto)).size, PALABRAS.length);
   for (const { texto, dibujo } of PALABRAS) {
     assert.match(texto, /^[A-Z]{3,5}$/);
     assert.ok(dibujo.length > 0);
     for (const { forma, color } of dibujo) {
-      assert.ok(['cuadrado', 'circulo', 'triangulo', 'semicirculo'].includes(forma), `${texto}: ${forma}`);
+      // Formas base, o un polígono propio (la media luna y las estrellas; `contornos` o `poligono`).
+      assert.ok(['cuadrado', 'circulo', 'triangulo', 'semicirculo'].includes(forma) || (forma.poligono ?? forma.contornos?.[0])?.length >= 3, `${texto}: ${JSON.stringify(forma)}`);
       assert.ok(Object.hasOwn(PALETA, color), `${texto}: ${color}`);
       assert.notEqual(color, 'tomate', `${texto}: lo tomate son las letras`);
     }
