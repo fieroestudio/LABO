@@ -43,6 +43,32 @@ const ICONOS = {
     { forma: 'cuadrado', x: 12, y: 2, w: 40, h: 22 },
     { forma: 'cuadrado', x: 12, y: 30, w: 40, h: 32 },
   ],
+  // una casa: tejado de triángulo sobre un cuadrado
+  casa: [
+    { forma: 'triangulo', x: 4, y: 4, w: 56, h: 28 },
+    { forma: 'cuadrado', x: 14, y: 34, w: 36, h: 26 },
+  ],
+  // un monstruo: cuerpo redondo con dos ojos de papel
+  monstruo: [
+    { forma: 'circulo', x: 6, y: 6, w: 52, h: 52 },
+    { forma: 'circulo', color: 'papel', x: 15, y: 20, w: 15, h: 15 },
+    { forma: 'circulo', color: 'papel', x: 34, y: 20, w: 15, h: 15 },
+  ],
+  // cajones del editor: cuerpos (círculo y triángulo), ojos y boca
+  cuerpos: [
+    { forma: 'circulo', x: 2, y: 20, w: 34, h: 34 },
+    { forma: 'triangulo', x: 30, y: 12, w: 32, h: 40 },
+  ],
+  ojos: [
+    { forma: 'circulo', x: 4, y: 16, w: 28, h: 28 },
+    { forma: 'circulo', x: 34, y: 16, w: 28, h: 28 },
+    { forma: 'circulo', color: 'papel', x: 12, y: 24, w: 12, h: 12 },
+    { forma: 'circulo', color: 'papel', x: 42, y: 24, w: 12, h: 12 },
+  ],
+  bocas: [
+    { forma: 'semicirculo', giro: 180, x: 6, y: 16, w: 52, h: 26 },
+    { forma: 'cuadrado', color: 'papel', x: 18, y: 18, w: 9, h: 9 },
+  ],
   // herramientas y navegación: dibujadas con holgura de 8 px para caber en un botón de 72
   volver: [
     { forma: 'triangulo', giro: 270, x: 8, y: 14, w: 36, h: 36 },
@@ -82,4 +108,9 @@ export function icono(nombre, { color, x = 0, y = 0 }) {
     const recorte = cut(pieza.forma, pieza.w, pieza.h, { id: `icono/${nombre}/${i}`, giro: pieza.giro });
     return pegatina({ recorte, color: pieza.color ?? color, x: x + pieza.x, y: y + pieza.y });
   }).join('');
+}
+
+// SVG suelto de un icono (una insignia sobre una tarjeta), de `lado` px.
+export function insignia(nombre, color, lado) {
+  return `<svg class="insignia" width="${lado}" height="${lado}" viewBox="0 0 ${TAMANO_ICONO} ${TAMANO_ICONO}" aria-hidden="true">${icono(nombre, { color })}</svg>`;
 }
