@@ -1,9 +1,10 @@
 // LABO — rincón de mayores: pide el PIN, o la pregunta de mayores si aún no hay PIN o se ha olvidado.
-// Nunca se borra nada. Dentro, de momento, solo se puede cambiar el PIN (la copia de seguridad y la papelera llegan después).
+// Nunca se borra nada sin querer. Dentro (rincon-dentro.js): PIN, copia de seguridad y empezar de cero (la papelera llega después).
 //
 // `estado` lleva el paso y lo tecleado, así que girar el móvil no pierde nada. Pasos:
 //   entrar → (PIN bien) dentro            pregunta → (acierta) nuevo → repetir → dentro
 //   entrar → "he olvidado" → pregunta     dentro → "cambiar PIN" → nuevo
+//   dentro → "empezar de cero" → borrar (VOLVER → dentro)
 // `motivo`: crear (primera vez), recuperar (olvidado) o cambiar (desde dentro); solo decide a dónde lleva VOLVER.
 
 import { boton, LADO_TACTIL } from '../interfaz/boton.js';
@@ -12,12 +13,13 @@ import { div, esApaisado } from '../interfaz/dom.js';
 import { anchoTeclado, teclado, visor } from '../interfaz/teclado.js';
 import { CIFRAS_PIN, comprobarPin, guardarPin, hayPin } from '../datos/pin.js';
 import { crearPregunta, esRespuesta } from '../datos/pregunta-mayores.js';
+import { pintarDentro as dentro } from './rincon-dentro.js';
 
 const CIFRAS_RESPUESTA = 3;
 const HUECO_APAISADO = 8; // el de .pantalla.pin en rincon.css
 const TEXTOS = { entrar: 'Escribe el PIN', nuevo: `Elige un PIN de ${CIFRAS_PIN} cifras`, repetir: 'Escríbelo otra vez' };
 
-export function rincon(contenedor, { ancho, ir, estado, almacen }) {
+export function rincon(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const pantalla = div('pantalla pin');
   contenedor.append(pantalla);
 
@@ -29,9 +31,14 @@ export function rincon(contenedor, { ancho, ir, estado, almacen }) {
     pantalla.append(cabecera({ titulo: '', alVolver: () => ir('casa') })); // VOLVER ya mientras se lee
     estado.inicio.then(() => estado.repintar?.());
     estado.repintar = pintar;
-    return;
+    return limpiar;
   }
   pintar();
+  return limpiar;
+
+  function limpiar() {
+    estado.cancelarMantener?.(); // BORRAR TODO a medias no debe completarse al girar o salir
+  }
 
   function cambiarA(paso, extra = {}) {
     Object.assign(estado, { paso, digitos: '', aviso: undefined, ...extra });
@@ -42,6 +49,7 @@ export function rincon(contenedor, { ancho, ir, estado, almacen }) {
     const { paso, motivo } = estado;
     if (paso === 'pregunta' && motivo === 'recuperar') cambiarA('entrar');
     else if ((paso === 'nuevo' || paso === 'repetir') && motivo === 'cambiar') cambiarA('dentro');
+    else if (paso === 'borrar') cambiarA('dentro');
     else return ir('casa');
     pintar();
   }
@@ -50,7 +58,8 @@ export function rincon(contenedor, { ancho, ir, estado, almacen }) {
   function pintar() {
     estado.repintar = pintar;
     if (!pantalla.isConnected) return;
-    if (estado.paso === 'dentro') return pintarDentro();
+    if (estado.paso === 'dentro' || estado.paso === 'borrar') return pintarDentro();
+    pantalla.className = 'pantalla pin';
     const { paso, aviso } = estado;
     const longitud = paso === 'pregunta' ? CIFRAS_RESPUESTA : CIFRAS_PIN;
     const pantallaVisor = visor({ casillas: longitud, oculto: paso !== 'pregunta' });
@@ -123,15 +132,13 @@ export function rincon(contenedor, { ancho, ir, estado, almacen }) {
   }
 
   function pintarDentro() {
-    const texto = div('pin-texto');
-    texto.innerHTML = estado.aviso ? `<p>${estado.aviso}</p>` : '';
-    pantalla.replaceChildren(
-      cabecera({ titulo: 'Rincón de mayores', alVolver: () => ir('casa') }),
-      texto,
-      boton({
-        ancho, alto: 96, color: 'papel', etiqueta: 'CAMBIAR PIN', icono: 'candado', disposicion: 'fila',
-        alPulsar: () => { cambiarA('nuevo', { motivo: 'cambiar' }); pintar(); },
-      }),
-    );
+    pantalla.className = 'pantalla rincon-dentro';
+    dentro({
+      pantalla, ancho, estado, almacen, perfil, ir,
+      repintar: () => estado.repintar(),
+      volver: atras,
+      cambiarPin: () => { cambiarA('nuevo', { motivo: 'cambiar' }); pintar(); },
+      abrirBorrar: () => { cambiarA('borrar'); pintar(); },
+    });
   }
 }

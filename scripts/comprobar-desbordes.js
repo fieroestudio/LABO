@@ -50,6 +50,7 @@ const PANTALLAS = [
   { nombre: 'rincón: olvidado', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, 'HE OLVIDADO EL PIN'] },
   { nombre: 'rincón: pregunta (primera vez)', sin: true, hayMonstruo: true, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
   { nombre: 'rincón: dentro', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }] },
+  { nombre: 'rincón: empezar de cero', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'EMPEZAR DE CERO'] },
 ];
 
 async function cargarPlaywright() {
@@ -133,7 +134,7 @@ function medir({ tactilMin, permiteScroll }) {
     const { overflowY } = getComputedStyle(el);
     if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) problemas.push(`${nombre(el)} tiene scroll interno`);
   }
-  const vigilados = document.querySelectorAll('.pantalla button, .bandeja, .paleta, .escenario, .tarjeta, .cabecera, .cabecera-titulo, .pin-texto, .teclado, .visor');
+  const vigilados = document.querySelectorAll('.pantalla button, .bandeja, .paleta, .escenario, .tarjeta, .cabecera, .cabecera-titulo, .pin-texto, .rincon-texto, .teclado, .visor');
   for (const el of vigilados) {
     if (permitido?.contains(el)) continue;
     const r = el.getBoundingClientRect();
