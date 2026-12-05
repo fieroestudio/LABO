@@ -44,12 +44,13 @@ export function rincon(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
   }
 
   function cambiarA(paso, extra = {}) {
-    Object.assign(estado, { paso, digitos: '', aviso: undefined, ...extra });
+    Object.assign(estado, { paso, digitos: '', aviso: undefined, ajuste: undefined, ...extra });
     if (paso === 'pregunta') estado.pregunta = crearPregunta();
   }
 
   function atras() {
     const { paso, motivo } = estado;
+    if (paso === 'ajustes' && estado.ajuste) { estado.ajuste = undefined; estado.aviso = undefined; return pintar(); } // de un ajuste a la lista
     if (paso === 'pregunta' && motivo === 'recuperar') cambiarA('entrar');
     else if ((paso === 'nuevo' || paso === 'repetir') && motivo === 'cambiar') cambiarA('dentro');
     else if (paso === 'borrar' || paso === 'papelera' || paso === 'ajustes') cambiarA('dentro');
@@ -150,7 +151,7 @@ export function rincon(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
   }
 
   function pintarLosAjustes() {
-    pantalla.className = 'pantalla rincon-dentro'; // la misma composición que dentro: texto y botones
+    pantalla.className = `pantalla rincon-dentro${estado.ajuste ? ' rincon-ajuste' : ''}`; // la misma composición que dentro: texto y botones
     pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajustes, repintar: () => estado.repintar(), volver: atras });
   }
 

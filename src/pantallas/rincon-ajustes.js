@@ -1,23 +1,15 @@
 // LABO — ajustes de los juegos, dentro del rincón de mayores: retos por tanda y nivel de cada juego.
-// Un botón por ajuste con su valor a la vista; cada toque pasa al valor siguiente y lo guarda al momento.
+// La lista tiene un botón por ajuste con su valor a la vista; tocarlo abre la pantalla de ese ajuste: qué significa
+// y un botón que pasa al valor siguiente y lo guarda al momento (dos toques, pero nunca se cambia algo sin verlo explicado).
 // Se aplica en la siguiente tanda (el rincón está fuera del juego: nunca corta una tanda en curso).
 
-import { boton } from '../interfaz/boton.js';
+import { boton, LADO_TACTIL } from '../interfaz/boton.js';
 import { cabecera } from '../interfaz/cabecera.js';
 import { div, esApaisado, esBajo } from '../interfaz/dom.js';
 import { guardarAjuste, siguienteValor } from '../datos/ajustes.js';
 import { guardarProgreso, JUEGOS, NIVELES, siguienteConfiguracion } from '../datos/progreso.js';
 import { ALTO, HUECO } from './rincon-dentro.js';
-
-// Cómo se dice cada nivel (≤ 12 letras) y el nombre de cada juego. Dos líneas de ≤ 18 letras por botón (a 24 px caben en 320).
-const NIVEL = {
-  taller: { facil: '6 LETRAS', relleno: '9 LETRAS' },
-  completa: { 'un-hueco': '1 HUECO', 'dos-huecos': '2 HUECOS' },
-  eco: { cortas: 'CORTAS', medias: 'MEDIAS', largas: 'LARGAS', xilofono: 'XILÓFONO' },
-  robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
-  tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
-};
-const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', robot: 'ROBOT', tren: 'TREN' };
+import { NIVEL, NOMBRE, parrafosJuego, RETOS, TITULO } from './rincon-explicaciones.js';
 
 // Un botón por juego: automático (sube y baja solo; con un mínimo si se quiere) o un nivel fijo.
 const etiquetaNivel = (juego, { modo, minimo, nivel }) => {
@@ -55,16 +47,38 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
     await guardarProgreso(almacen, perfil.id, ajustes.progreso);
   });
 
+  const alto = apaisado || esBajo() ? ALTO.apaisado : ALTO.vertical;
+  const nuevo = (etiqueta, alPulsar, ancho = anchoBoton) => boton({ ancho, alto, color: 'papel', etiqueta, alPulsar });
+  const etiquetas = {
+    retos: `RETOS POR TANDA\n${ajustes.retos}`,
+    ...Object.fromEntries(JUEGOS.map((juego) => [juego, etiquetaNivel(juego, ajustes.progreso[juego])])),
+  };
+
+  if (estado.ajuste) { // la pantalla de un ajuste: su explicación y el botón que lo cambia
+    const clave = estado.ajuste;
+    const parrafos = clave === 'retos' ? RETOS.map((texto) => ({ texto })) : parrafosJuego(clave, ajustes.progreso[clave]);
+    const texto = div('rincon-texto explicacion');
+    if (estado.aviso) parrafos.push({ texto: estado.aviso });
+    for (const { texto: frase, actual } of parrafos) {
+      const p = document.createElement('p');
+      p.textContent = frase;
+      if (actual) p.className = 'actual';
+      texto.append(p);
+    }
+    // Girado, el botón va en la fila de VOLVER (ver rincon.css): le queda el ancho que deja la cabecera.
+    const anchoCambiar = apaisado ? ancho - LADO_TACTIL - HUECO : ancho;
+    const cambiar = clave === 'retos' ? cambiarRetos : () => cambiarNivel(clave);
+    const botones = div('rincon-botones');
+    botones.append(nuevo(etiquetas[clave], cambiar, anchoCambiar));
+    pantalla.replaceChildren(cabecera({ titulo: TITULO[clave], alVolver: volver }), botones, texto);
+    return;
+  }
+
   const texto = div('rincon-texto');
   // En un móvil vertical bajo (320 × 568) seis botones de 72 llenan la pantalla: la explicación solo sale donde cabe.
   const explicar = !(esBajo() && !apaisado);
-  texto.innerHTML = `${explicar ? '<p>Toca para cambiar. Se aplica en la siguiente tanda.</p>' : ''}${estado.aviso ? `<p>${estado.aviso}</p>` : ''}`;
+  texto.innerHTML = `${explicar ? '<p>Toca un ajuste para ver qué significa y cambiarlo. Se aplica en la siguiente tanda.</p>' : ''}${estado.aviso ? `<p>${estado.aviso}</p>` : ''}`;
   const botones = div('rincon-botones ajustes');
-  const alto = apaisado || esBajo() ? ALTO.apaisado : ALTO.vertical;
-  const nuevo = (etiqueta, alPulsar) => boton({ ancho: anchoBoton, alto, color: 'papel', etiqueta, alPulsar });
-  botones.append(
-    nuevo(`RETOS POR TANDA\n${ajustes.retos}`, cambiarRetos),
-    ...JUEGOS.map((juego) => nuevo(etiquetaNivel(juego, ajustes.progreso[juego]), () => cambiarNivel(juego))),
-  );
+  botones.append(...Object.entries(etiquetas).map(([clave, etiqueta]) => nuevo(etiqueta, () => { estado.ajuste = clave; estado.aviso = undefined; repintar(); })));
   pantalla.replaceChildren(cabecera({ titulo: 'Ajustes de los juegos', alVolver: volver }), texto, botones);
 }

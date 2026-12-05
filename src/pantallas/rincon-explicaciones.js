@@ -1,0 +1,86 @@
+// LABO — textos del rincón de mayores que explican cada ajuste. Solo datos y funciones puras (sin DOM), con test.
+// Lector: un adulto que no sabe cómo está hecha la app. Las etiquetas de los niveles salen de NIVEL, para no escribirlas dos veces.
+
+import { NIVELES, SUBE_TRAS } from '../datos/progreso.js';
+
+// Cómo se dice cada nivel (≤ 12 letras) y el nombre de cada juego.
+export const NIVEL = {
+  taller: { facil: '6 LETRAS', relleno: '9 LETRAS' },
+  completa: { 'un-hueco': '1 HUECO', 'dos-huecos': '2 HUECOS' },
+  eco: { cortas: 'CORTAS', medias: 'MEDIAS', largas: 'LARGAS', xilofono: 'XILÓFONO' },
+  robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
+  tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
+};
+export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', robot: 'ROBOT', tren: 'TREN' };
+
+export const TITULO = {
+  retos: 'Retos por tanda',
+  taller: 'Taller de palabras',
+  completa: 'Completa la palabra',
+  eco: 'Eco de ritmos',
+  robot: 'Robot',
+  tren: 'Tren de decenas',
+};
+
+export const RETOS = [
+  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Robot y Tren. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
+  '3: corta. 5: normal. 8: larga.',
+  'Mesa de recortes y Monstruos no tienen retos: son libres.',
+  `AUTO en cada juego: el nivel cambia al acabar una tanda. Sube tras ${SUBE_TRAS} tandas sin atascarse y baja si se atasca en la mitad de los retos. Atascarse es fallar 2 veces el mismo reto.`,
+];
+
+// Por juego: una frase de qué es y una línea por nivel (el orden lo da NIVELES).
+export const JUEGO = {
+  taller: {
+    intro: 'Ve un dibujo, puede oír la palabra y la escribe arrastrando letras.',
+    niveles: { facil: 'abajo hay 6 letras para elegir.', relleno: 'hay 9; sobran más y cuesta más.' },
+  },
+  completa: {
+    intro: 'Lee una palabra a la que le faltan letras, sin dibujo ni sonido, y arrastra la que falta.',
+    niveles: { 'un-hueco': 'falta una letra.', 'dos-huecos': 'faltan dos, en palabras de 5 o 6 letras.' },
+  },
+  eco: {
+    intro: 'Escucha unos sonidos y los repite tocando los 4 botones; cada uno suena a un instrumento.',
+    niveles: {
+      cortas: '2 o 3 sonidos.',
+      medias: 'de 2 a 4 sonidos.',
+      largas: 'de 3 a 6 sonidos.',
+      xilofono: 'como LARGAS, pero los 4 botones suenan a xilófono, con las notas do, mi, sol y do agudo: tiene que distinguir notas.',
+    },
+  },
+  robot: {
+    intro: 'Lleva al monstruo a la galleta con flechas.',
+    niveles: {
+      facil: 'cada flecha lo mueve al momento.',
+      normal: 'a veces pone todas las flechas y luego PLAY.',
+      dificil: 'siempre todas y luego PLAY, de 3 a 5 pasos.',
+      obstaculos: 'como DIFÍCIL, esquivando rocas y vallas.',
+    },
+  },
+  tren: {
+    intro: 'Lee el número del tren, lo forma con vagones de 10 y pasajeros sueltos, y suma uno.',
+    niveles: {
+      99: 'suma uno cambiando de decena (29 → 30).',
+      120: 'también pasa de 100 (99 → 100).',
+      decenas: 'suma un vagón de 10 de golpe y busca el número que falta en una fila (98, 99, __, 101).',
+    },
+  },
+};
+
+// La línea del modo de un juego: automático, automático desde un mínimo, o fijo.
+export function lineaModo(juego, { modo, minimo, nivel }) {
+  const nombre = (n) => NIVEL[juego][n];
+  if (modo === 'solo') return `SOLO ${nombre(nivel)}: siempre este nivel; no cambia solo.`;
+  if (minimo === NIVELES[juego].lista[0]) return `AUTO: sube o baja solo según cómo le va. Ahora: ${nombre(nivel)}.`;
+  return `AUTO DESDE ${nombre(minimo)}: sube o baja solo, nunca por debajo de ${nombre(minimo)}. Ahora: ${nombre(nivel)}.`;
+}
+
+// Los párrafos de un juego: [{ texto, actual? }], con el nivel en que está ahora marcado.
+export function parrafosJuego(juego, estado) {
+  const { intro, niveles } = JUEGO[juego];
+  return [
+    { texto: intro },
+    ...NIVELES[juego].lista.map((nivel) => ({ texto: `${NIVEL[juego][nivel]}: ${niveles[nivel]}`, actual: nivel === estado.nivel })),
+    { texto: lineaModo(juego, estado) },
+  ];
+}

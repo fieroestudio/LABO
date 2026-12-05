@@ -27,7 +27,7 @@ const TAMANOS = [
 
 // Cada pantalla: cómo llegar desde la casa (o el arranque) con acciones de texto de botón.
 // Pasos: texto de un botón para pulsarlo; { segundo } para pulsar el segundo con ese texto; { hold } para mantenerlo pulsado (3,3 s: vale también para el de 2 s de TIRAR); { teclear } para el teclado de cifras;
-// { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario. `montar`: pantalla a la que no se llega
+// { ajuste: n } para abrir el ajuste n.º n (desde 0) de la lista de ajustes; { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario. `montar`: pantalla a la que no se llega
 // jugando (el final de tanda, el Robot de nivel 2): se dibuja directamente. `sin`: ejecutar con el perfil vacío (sin monstruo ni PIN).
 const PANTALLAS = [
   { nombre: 'arranque', sin: true, pasos: [] },
@@ -97,6 +97,12 @@ const PANTALLAS = [
   { nombre: 'rincón: pregunta (primera vez)', sin: true, hayMonstruo: true, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
   { nombre: 'rincón: dentro', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }] },
   { nombre: 'rincón: ajustes', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS'] },
+  { nombre: 'rincón: ajuste de retos por tanda', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 0 }] },
+  { nombre: 'rincón: ajuste de taller', ajustes: { taller: 'relleno' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 1 }] },
+  { nombre: 'rincón: ajuste de completa la palabra', ajustes: { completa: 'dos-huecos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 2 }] },
+  { nombre: 'rincón: ajuste de eco (la más larga)', ajustes: { eco: 'xilofono' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 3 }] },
+  { nombre: 'rincón: ajuste de robot (la más larga)', ajustes: { robot: 'obstaculos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
+  { nombre: 'rincón: ajuste de tren', ajustes: { tren: 'decenas' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
   { nombre: 'rincón: papelera', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'rincón: papelera con una escena', permiteScroll: '.nevera-lista', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR', { hold: 'SÍ, TIRAR' }, 'VOLVER', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'] },
   { nombre: 'rincón: empezar de cero', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'EMPEZAR DE CERO'] },
@@ -153,6 +159,7 @@ const boton = (pagina, nombre) => pagina.locator(`button[aria-label="${nombre}"]
 
 async function ejecutarPaso(pagina, paso) {
   if (typeof paso === 'string') await boton(pagina, paso).click();
+  else if (paso.ajuste !== undefined) await pagina.locator('.rincon-botones.ajustes button').nth(paso.ajuste).click();
   else if (paso.esperar) await pagina.waitForTimeout(paso.esperar);
   else if (paso.segundo) await pagina.locator(`button[aria-label="${paso.segundo}"]`).nth(1).click();
   else if (paso.hold) {
