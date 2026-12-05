@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dentroDe, masCercano, crearSoltar } from '../../src/interfaz/soltar.js';
+import { dentroDe, masCercano, crearSoltar, destinoSoltar, rectQuitar } from '../../src/interfaz/soltar.js';
 import { QUITADA } from '../../src/interfaz/arrastre.js';
 
 const caja = (left, top, ancho, alto) => ({ getBoundingClientRect: () => ({ left, top, right: left + ancho, bottom: top + alto, width: ancho, height: alto }) });
@@ -36,4 +36,23 @@ test('crearSoltar: colocar es true, quitar es QUITADA (sin clac) y fuera o sin a
   assert.ok(quitada);
   assert.equal(completo(pos(300, 300)), false);
   assert.equal(soltar({ alColocar() {} })(pos(50, 140)), false); // de la bandeja: abajo vuelve
+});
+
+test('destinoSoltar: el centro en el escenario manda aunque el dedo esté abajo; abajo se quita; el resto vuelve', () => {
+  const escenario = caja(0, 0, 100, 100).getBoundingClientRect();
+  const zona = caja(0, 120, 100, 40).getBoundingClientRect();
+  const destino = (x, y, centroX, centroY) => destinoSoltar({ x, y, centroX, centroY }, escenario, zona);
+  assert.equal(destino(50, 130, 50, 90), 'colocar'); // dedo ya abajo, pero el fantasma (40 px más arriba) cae en el papel
+  assert.equal(destino(50, 130, 50, 100), 'colocar'); // borde exacto del escenario
+  assert.equal(destino(50, 140, 50, 101), 'quitar');
+  assert.equal(destino(50, 120, 50, 80 + 41), 'quitar'); // borde exacto de la zona
+  assert.equal(destino(50, 110, 50, 70 + 41), 'volver'); // entre el papel y la zona
+  assert.equal(destino(300, 300, 300, 260), 'volver');
+  assert.equal(destinoSoltar({ x: 50, y: 140, centroX: 50, centroY: 101 }, escenario, null), 'volver'); // sin zona
+});
+
+test('rectQuitar envuelve a todos los hijos de la zona de abajo y es null si no hay', () => {
+  const inferior = { children: [caja(0, 120, 152, 300), caja(160, 120, 168, 300)] };
+  assert.deepEqual(rectQuitar(inferior), { left: 0, top: 120, right: 328, bottom: 420, width: 328, height: 300 });
+  assert.equal(rectQuitar({ children: [] }), null);
 });

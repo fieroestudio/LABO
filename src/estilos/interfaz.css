@@ -115,3 +115,12 @@
   font-weight: 800;
   text-align: center;
 }
+
+/* Panel QUITAR del arrastre: tapa la zona de abajo (justo debajo del fantasma) y no recibe punteros.
+   El fondo kraft tapa lo que asomaría por el borde a tijera del panel. */
+.papelera-arrastre {
+  position: fixed;
+  background: var(--kraft);
+  z-index: 5;
+  pointer-events: none;
+}

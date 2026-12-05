@@ -20,18 +20,36 @@ export function masCercano(elementos, x, y, margen) {
   return mejor;
 }
 
-// Dentro del escenario se coloca (su centro manda); sobre la zona de abajo se quita; en cualquier otro
-// sitio vuelve deslizándose. `alQuitar` falta en lo que viene de la bandeja: soltarlo abajo vuelve a la bandeja.
+// Rectángulo de la zona de abajo: el que envuelve a todos sus hijos (herramientas y bandeja o paleta), sea cual sea la
+// disposición. Los huecos entre ellos cuentan: así el panel de quitar es una sola pieza. null si no hay hijos.
+export function rectQuitar(inferior) {
+  const rects = [...inferior.children].map((hijo) => hijo.getBoundingClientRect());
+  if (rects.length === 0) return null;
+  const left = Math.min(...rects.map((r) => r.left));
+  const top = Math.min(...rects.map((r) => r.top));
+  const right = Math.max(...rects.map((r) => r.right));
+  const bottom = Math.max(...rects.map((r) => r.bottom));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+// Qué pasaría si se soltara ahora: dentro del escenario (manda el centro del fantasma) se coloca, aunque el dedo ya
+// esté abajo; si no, sobre la zona de abajo (manda el puntero) se quita; en cualquier otro sitio vuelve.
+// La usan tanto el soltar como el encendido del panel de quitar: una sola regla.
+export function destinoSoltar({ x, y, centroX, centroY }, escenario, quitar) {
+  if (dentroDe(escenario, centroX, centroY)) return 'colocar';
+  return quitar && dentroDe(quitar, x, y) ? 'quitar' : 'volver';
+}
+
+// `alQuitar` falta en lo que viene de la bandeja: soltarlo abajo vuelve a la bandeja.
 export function crearSoltar(escenario, inferior) {
-  return ({ alColocar, alQuitar }) => ({ x, y, centroX, centroY }) => {
+  return ({ alColocar, alQuitar }) => (punto) => {
     const e = escenario.getBoundingClientRect();
-    if (dentroDe(e, centroX, centroY)) {
-      alColocar((centroX - e.left) / e.width, (centroY - e.top) / e.height);
+    const destino = destinoSoltar(punto, e, rectQuitar(inferior));
+    if (destino === 'colocar') {
+      alColocar((punto.centroX - e.left) / e.width, (punto.centroY - e.top) / e.height);
       return true;
     }
-    // Zona de abajo: herramientas y bandeja (o paleta), sea cual sea la disposición.
-    if (![...inferior.children].some((hijo) => dentroDe(hijo.getBoundingClientRect(), x, y))) return false;
-    if (!alQuitar) return false;
+    if (destino !== 'quitar' || !alQuitar) return false;
     alQuitar();
     return QUITADA;
   };
