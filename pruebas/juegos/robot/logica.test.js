@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, PROPUESTAS, REPARTO, totalRetos,
+  caminosEnL, anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, PROPUESTAS, REPARTO, totalRetos,
   pista, quitarUltimo, retoCompleto, retosHechos, siguienteJugada,
 } from '../../../src/juegos/robot/logica.js';
 
@@ -195,8 +195,8 @@ test('avanzar y retosHechos', () => {
 });
 
 test('consigna: una para el nivel 1 (mover) y otra para el 2 (flechas y play)', () => {
-  assert.equal(consigna(1), 'LLEVA AL MONSTRUO A LA GALLETA');
-  assert.equal(consigna(2), 'PON LAS FLECHAS Y DALE A PLAY');
+  assert.equal(consigna({ nivel: 1 }), 'LLEVA AL MONSTRUO A LA GALLETA');
+  assert.equal(consigna({ nivel: 2, obstaculos: [] }), 'PON LAS FLECHAS Y DALE A PLAY');
 });
 
 test('pista (nivel 2): sin 2 fallos no hay; con 2, el primer bloque que se equivoca o el primer hueco libre', () => {
@@ -239,9 +239,13 @@ test('cada dificultad y tamaño de tanda da su reparto de niveles y distancias',
           if (plan[i] === 'uno') {
             assert.equal(reto.nivel, 1);
             assert.ok(d >= 2 && d <= 4);
+          } else if (typeof plan[i] === 'string') { // 'o2', 'o3': nivel 2 con esos obstáculos (su distancia la prueba la de obstáculos)
+            assert.equal(reto.nivel, 2);
+            assert.equal(reto.obstaculos.length, Number(plan[i][1]));
           } else {
             assert.equal(reto.nivel, 2);
             assert.equal(d, plan[i]);
+            assert.deepEqual(reto.obstaculos, []);
           }
           tanda = avanzar(tanda, azar);
           i++;
@@ -272,4 +276,103 @@ test('difícil con distancia 5: cabe en la tira y la ayuda llega a la galleta', 
 test('una dificultad o tamaño que no existe no crea tanda', () => {
   assert.throws(() => nuevaTanda({ dificultad: 'imposible' }));
   assert.throws(() => nuevaTanda({ retos: 4 }));
+});
+
+// ---------- nivel de obstáculos ----------
+
+const mismas = (a, b) => a.x === b.x && a.y === b.y;
+const pasosMinimos = (reto) => { // búsqueda en anchura aparte de la de la lógica
+  const vistos = new Map([[`${reto.salida.x},${reto.salida.y}`, 0]]);
+  const cola = [reto.salida];
+  for (const c of cola) {
+    for (const [dx, dy] of Object.values(DIRECCIONES)) {
+      const v = { x: c.x + dx, y: c.y + dy };
+      const libre = v.x >= 0 && v.y >= 0 && v.x < reto.columnas && v.y < reto.filas && !reto.obstaculos.some((o) => mismas(o, v));
+      if (!libre || vistos.has(`${v.x},${v.y}`)) continue;
+      vistos.set(`${v.x},${v.y}`, vistos.get(`${c.x},${c.y}`) + 1);
+      cola.push(v);
+    }
+  }
+  return vistos.get(`${reto.galleta.x},${reto.galleta.y}`);
+};
+
+test('el reparto del nivel obstáculos: 3, 5 y 8 retos, con 2 y 3 obstáculos en los de obstáculos', () => {
+  for (const retos of [3, 5, 8]) {
+    for (let semilla = 0; semilla < 20; semilla++) {
+      const azar = azarCon(semilla);
+      let tanda = nuevaTanda({ azar, retos, dificultad: 'obstaculos' });
+      const cuantos = [];
+      while (!tanda.terminada) {
+        assert.equal(tanda.reto.nivel, 2);
+        cuantos.push(tanda.reto.obstaculos.length);
+        tanda = avanzar(tanda, azar);
+      }
+      assert.deepEqual(cuantos, { 3: [2, 3, 3], 5: [0, 2, 2, 3, 3], 8: [0, 0, 2, 2, 2, 3, 3, 3] }[retos]);
+    }
+  }
+});
+
+test('cada reto con obstáculos: fuera de salida y galleta, de 3 a 5 pasos, los dos caminos en L cortados, mezcla de roca y valla', () => {
+  for (let semilla = 0; semilla < 3000; semilla++) {
+    const azar = azarCon(semilla);
+    let tanda = nuevaTanda({ azar, retos: 8, dificultad: 'obstaculos' });
+    while (!tanda.terminada) {
+      const { reto } = tanda;
+      if (reto.obstaculos.length) {
+        for (const o of reto.obstaculos) assert.ok(!mismas(o, reto.salida) && !mismas(o, reto.galleta));
+        assert.equal(new Set(reto.obstaculos.map((o) => `${o.x},${o.y}`)).size, reto.obstaculos.length, 'sin repetir casilla');
+        const pasos = pasosMinimos(reto);
+        assert.ok(pasos >= 3 && pasos <= CAPACIDAD, `pasos ${pasos}`);
+        for (const camino of caminosEnL(reto.salida, reto.galleta)) assert.ok(camino.some((c) => reto.obstaculos.some((o) => mismas(o, c))), 'un camino en L libre');
+        assert.deepEqual([...new Set(reto.obstaculos.map((o) => o.tipo))].sort(), ['roca', 'valla']);
+      }
+      tanda = avanzar(tanda, azar);
+    }
+  }
+});
+
+test('un reto con obstáculos nunca es igual al anterior', () => {
+  const azar = azarCon(7);
+  let tanda = nuevaTanda({ azar, retos: 8, dificultad: 'obstaculos' });
+  while (!tanda.terminada) {
+    const anterior = tanda.reto;
+    tanda = avanzar(tanda, azar);
+    if (tanda.terminada) break;
+    const igualAlAnterior = mismas(anterior.salida, tanda.reto.salida) && mismas(anterior.galleta, tanda.reto.galleta)
+      && anterior.obstaculos.length === tanda.reto.obstaculos.length && anterior.obstaculos.every((o) => tanda.reto.obstaculos.some((p) => mismas(o, p)));
+    assert.ok(!igualAlAnterior);
+  }
+});
+
+test('chocar con un obstáculo es como salirse: el programa se para ahí y el paso no cuenta', () => {
+  const { tanda } = reto2({ x: 0, y: 3 }, { x: 3, y: 0 }, ['derecha', 'derecha', 'arriba']);
+  const reto = { ...tanda.reto, obstaculos: [{ x: 2, y: 3, tipo: 'roca' }] };
+  const { pasos, choque, llega } = ejecutar(reto);
+  assert.deepEqual(pasos.map(({ x, y }) => [x, y]), [[1, 3]]);
+  assert.equal(choque, 1);
+  assert.equal(llega, false);
+});
+
+test('seguir la ayuda llega siempre a la galleta sin chocar, y la pista no manda contra un obstáculo', () => {
+  for (let semilla = 0; semilla < 500; semilla++) {
+    const azar = azarCon(semilla);
+    let tanda = nuevaTanda({ azar, retos: 8, dificultad: 'obstaculos' });
+    for (let reto = 0; reto < 8; reto++) {
+      for (let vueltas = 0; vueltas < 8 && siguienteJugada(tanda)?.tipo === 'flecha'; vueltas++) tanda = anadirBloque(tanda, siguienteJugada(tanda).direccion);
+      assert.equal(siguienteJugada(tanda).tipo, 'play');
+      const { choque, llega } = ejecutar(tanda.reto);
+      assert.ok(llega && choque === null);
+      tanda = avanzar(marcarComida(tanda), azar);
+    }
+  }
+});
+
+test('la pista del nivel obstáculos señala el primer bloque que choca', () => {
+  const { tanda: base } = reto2({ x: 0, y: 3 }, { x: 3, y: 0 }, ['derecha', 'derecha', 'arriba']);
+  const reto = { ...base.reto, obstaculos: [{ x: 2, y: 3, tipo: 'roca' }, { x: 0, y: 2, tipo: 'valla' }], fallos: 2 };
+  assert.equal(pista({ ...base, reto }), 1);
+});
+
+test('la consigna del nivel con obstáculos habla de piedras', () => {
+  assert.equal(consigna({ nivel: 2, obstaculos: [{ x: 1, y: 1, tipo: 'roca' }] }), 'ESQUIVA Y DALE A PLAY');
 });

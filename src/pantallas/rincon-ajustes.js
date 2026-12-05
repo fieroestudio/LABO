@@ -14,7 +14,7 @@ const NIVEL = {
   taller: { facil: '6 LETRAS', relleno: '9 LETRAS' },
   completa: { 'un-hueco': '1 HUECO', 'dos-huecos': '2 HUECOS' },
   eco: { cortas: 'CORTAS', medias: 'MEDIAS', largas: 'LARGAS', xilofono: 'XILÓFONO' },
-  robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL' },
+  robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
   tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
 };
 const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', robot: 'ROBOT', tren: 'TREN' };

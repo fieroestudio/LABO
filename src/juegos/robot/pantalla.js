@@ -23,7 +23,7 @@ import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { monstruoDeCasa } from '../../datos/monstruos.js';
 import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
-import { bloque, botonBloque, galleta, LADO_BLOQUE } from './piezas.js';
+import { bloque, botonBloque, galleta, LADO_BLOQUE, obstaculo } from './piezas.js';
 import {
   anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, pista, quitarUltimo,
   retoCompleto, retosHechos, siguienteJugada, totalRetos,
@@ -35,6 +35,7 @@ const PASO_PLAY = 400;     // ms por bloque al ejecutar un programa (sin prisa)
 const VUELTA = 300;        // ms que tarda en volver a la salida
 const SALTO = 500;         // ms del salto al comer
 const LADO_CASILLA_MAX = 80;
+const OBSTACULO = 0.78; // de la casilla (56 de 72, como en la hoja aprobada)
 const HUECO_PROGRAMA = 10; // entre bloques de la tira: cabe el aro de la pista
 const ANCHO_SIGUIENTE = 160;
 const GROSOR_LINEA = 4;
@@ -182,7 +183,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
         dibujar();
         return;
       }
-      if (choque !== null) { // se sale del tablero: rebota en ese paso
+      if (choque !== null) { // se sale del tablero o choca con un obstáculo: rebota en ese paso
         activo = choque;
         pintarPrograma();
         rebote(programa[choque]);
@@ -315,7 +316,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     }
     const tablero = div('robot-tablero');
     const mando = div('robot-mando');
-    pantalla.append(cab, tira({ total: totalRetos(tanda), hechas: retosHechos(tanda), color: 'cobalto' }), consigna(consignaDe(nivel)), tablero);
+    pantalla.append(cab, tira({ total: totalRetos(tanda), hechas: retosHechos(tanda), color: 'cobalto' }), consigna(consignaDe(reto)), tablero);
     if (nivel === 2) {
       programaEl = div('robot-programa');
       programaEl.style.gap = `${HUECO_PROGRAMA}px`;
@@ -358,6 +359,13 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
       galletaEl.style.cssText = `left:${px(reto.galleta.x * lado)};top:${px(reto.galleta.y * lado)};width:${lado}px;height:${lado}px`;
       galletaEl.innerHTML = galleta(Math.round(lado * 0.62));
       hoja.append(galletaEl);
+    }
+
+    for (const { x, y, tipo } of reto.obstaculos) {
+      const el = div('robot-obstaculo');
+      el.style.cssText = `left:${px(x * lado)};top:${px(y * lado)};width:${lado}px;height:${lado}px`;
+      el.innerHTML = obstaculo(tipo, Math.round(lado * OBSTACULO));
+      hoja.append(el);
     }
 
     // El monstruo de casa a ~85 % de la casilla; sin él (el niño salió del editor sin guardar), un círculo chicle sin cara.

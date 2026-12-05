@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bloque, contornoBloque, contornoGalleta, galleta } from '../../../src/juegos/robot/piezas.js';
+import { bloque, contornoBloque, contornoGalleta, galleta, obstaculo } from '../../../src/juegos/robot/piezas.js';
 import { flecha } from '../../../src/interfaz/iconos.js';
 import { ORDEN } from '../../../src/juegos/robot/logica.js';
 
@@ -54,4 +54,14 @@ test('la flecha gira a las cuatro direcciones y no admite otra', () => {
   const dibujos = new Set(['derecha', 'abajo', 'izquierda', 'arriba'].map((d) => flecha(d, { color: 'papel' })));
   assert.equal(dibujos.size, 4);
   assert.throws(() => flecha('diagonal', { color: 'papel' }), /desconocida/);
+});
+
+test('la roca y la valla se dibujan, distintas entre sí', () => {
+  for (const tipo of ['roca', 'valla']) {
+    for (const lado of [40, 56, 64]) {
+      const svg = obstaculo(tipo, lado);
+      assert.ok(svg.startsWith('<svg'), `${tipo} ${lado}`);
+    }
+  }
+  assert.notEqual(obstaculo('roca', 56), obstaculo('valla', 56));
 });
