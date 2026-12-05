@@ -12,6 +12,9 @@
 
 html, body { height: 100%; }
 
+/* Sin «tirar para recargar»: el gesto se evalúa en el desplazador raíz (html), no solo en body. */
+html { overscroll-behavior: none; }
+
 body {
   background: var(--kraft);
   color: var(--carbon);
