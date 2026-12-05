@@ -99,6 +99,6 @@
 .explicacion .actual { font-weight: 800; }
 /* Girado: VOLVER y el botón en la primera fila, y debajo el texto a todo el ancho en dos columnas. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .pantalla.rincon-ajuste > .rincon-botones { grid-column: 2; grid-template-columns: 1fr; }
+  .pantalla.rincon-ajuste > .rincon-botones { grid-column: 2; grid-template-columns: 1fr; gap: var(--s-half); } /* el Robot tiene dos botones: a 320 de alto no sobra ni un píxel */
   .pantalla.rincon-ajuste > .rincon-texto { grid-column: 1 / -1; align-self: start; column-count: 2; column-gap: var(--s2); }
 }

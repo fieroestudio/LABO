@@ -29,6 +29,12 @@ export const RETOS = [
   `AUTO en cada juego: el nivel cambia al acabar una tanda. Sube tras ${SUBE_TRAS} tandas sin atascarse y baja si se atasca en la mitad de los retos. Atascarse es fallar 2 veces el mismo reto.`,
 ];
 
+// El segundo ajuste de la pantalla del Robot (nivel 2): dibujar por dónde irá el monstruo mientras se ponen las flechas.
+export const CAMINO = {
+  etiqueta: (valor) => `VER EL CAMINO:\n${valor === 'si' ? 'SÍ' : 'NO'}`,
+  texto: 'VER EL CAMINO: se dibuja por dónde irá.',
+};
+
 // Por juego: una frase de qué es y una línea por nivel (el orden lo da NIVELES).
 export const JUEGO = {
   taller: {
@@ -75,12 +81,12 @@ export function lineaModo(juego, { modo, minimo, nivel }) {
   return `AUTO DESDE ${nombre(minimo)}: sube o baja solo, nunca por debajo de ${nombre(minimo)}. Ahora: ${nombre(nivel)}.`;
 }
 
-// Los párrafos de un juego: [{ texto, actual? }], con el nivel en que está ahora marcado.
-export function parrafosJuego(juego, estado) {
+// Los párrafos de un juego: [{ texto, actual? }], con el nivel en que está ahora marcado. `sinModo` quita la línea del modo.
+export function parrafosJuego(juego, estado, { sinModo = false } = {}) {
   const { intro, niveles } = JUEGO[juego];
   return [
     { texto: intro },
     ...NIVELES[juego].lista.map((nivel) => ({ texto: `${NIVEL[juego][nivel]}: ${niveles[nivel]}`, actual: nivel === estado.nivel })),
-    { texto: lineaModo(juego, estado) },
+    ...(sinModo ? [] : [{ texto: lineaModo(juego, estado) }]),
   ];
 }
