@@ -7,7 +7,7 @@
 
 import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir } from '../../datos/azar.js';
-import { hayPista } from '../../interfaz/pista.js';
+import { fuePista, hayPista, pistasTrasReto } from '../../interfaz/pista.js';
 import { COMPLETA } from './completa.js';
 import { PALABRAS } from './palabras.js';
 
@@ -82,7 +82,7 @@ export function nuevaTandaCompleta({ nivel = 'un-hueco', azar = Math.random, ret
   const abiertos = palabras.map((p) => elegir(p.huecos, azar));
   const textos = palabras.map((p) => p.texto);
   return {
-    nivel, modo: 'completa', palabras: textos, abiertos, indice: 0, terminada: false,
+    nivel, modo: 'completa', palabras: textos, abiertos, indice: 0, terminada: false, conPista: 0,
     reto: nuevoRetoCompleta(textos[0], abiertos[0], azar),
     propuesta: elegir(PROPUESTAS_COMPLETA, azar),
   };
@@ -92,7 +92,7 @@ export function nuevaTandaCompleta({ nivel = 'un-hueco', azar = Math.random, ret
 export function nuevaTanda({ nivel = 'facil', azar = Math.random, retos = RETOS_POR_DEFECTO, excluir = [] } = {}) {
   const palabras = elegirPalabras(PALABRAS, excluir, retos, azar).map((p) => p.texto);
   return {
-    nivel, palabras, indice: 0, terminada: false,
+    nivel, palabras, indice: 0, terminada: false, conPista: 0,
     reto: nuevoReto(palabras[0], nivel, azar),
     propuesta: elegir(PROPUESTAS, azar),
   };
@@ -115,6 +115,7 @@ export function colocar(tanda, idFicha, hueco) {
   }
   const reto = {
     fallos: 0,
+    conPista: fuePista(tanda.reto),
     huecos: tanda.reto.huecos.map((l, i) => (i === hueco ? ficha.letra : l)),
     bandeja: tanda.reto.bandeja.filter((f) => f.id !== idFicha),
   };
@@ -139,12 +140,13 @@ export function siguienteJugada(tanda) {
 
 // Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.
 export function avanzar(tanda, azar = Math.random) {
-  if (tanda.indice + 1 >= tanda.palabras.length) return { ...tanda, terminada: true };
+  const conPista = pistasTrasReto(tanda);
+  if (tanda.indice + 1 >= tanda.palabras.length) return { ...tanda, conPista, terminada: true };
   const indice = tanda.indice + 1;
   const reto = tanda.modo === 'completa'
     ? nuevoRetoCompleta(tanda.palabras[indice], tanda.abiertos[indice], azar)
     : nuevoReto(tanda.palabras[indice], tanda.nivel, azar);
-  return { ...tanda, indice, reto };
+  return { ...tanda, conPista, indice, reto };
 }
 
 // Retos terminados: los que quedan atrás, y el actual si ya está completo.

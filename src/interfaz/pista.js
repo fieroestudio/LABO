@@ -1,7 +1,18 @@
 // LABO — pista tras fallar: nada se enciende por tiempo. A los FALLOS_PARA_PISTA fallos en el mismo reto,
 // la pantalla rodea dónde mirar (nunca la respuesta). El conteo vive en el reto (`reto.fallos`) de cada lógica.
-// Sin DOM: lo usan las lógicas puras.
+// Sin DOM: lo usan las lógicas puras. `tanda.conPista` cuenta los retos con pista ya dejados atrás (la dificultad automática la lee).
 
 const FALLOS_PARA_PISTA = 2;
 
 export const hayPista = (reto) => reto.fallos >= FALLOS_PARA_PISTA;
+
+// Un reto "con pista" es uno en el que llegó a encenderse, aunque luego se apague y los fallos vuelvan a 0.
+// `reto.conPista` guarda ese recuerdo; hay que pasarlo al reto nuevo cuando se reinician los fallos.
+export const fuePista = (reto) => Boolean(reto.conPista) || hayPista(reto);
+
+// Para la dificultad automática: `retos` de la tanda y cuántos llegaron a tener pista (un reto con 3 fallos cuenta una vez).
+// Solo vale con la tanda terminada (`avanzar` suma el último reto al cerrarla).
+export const resumenTanda = (tanda, retos) => ({ retos, conPista: tanda.conPista });
+
+// Los retos con pista de la tanda contando el que se deja (se llama al pasar al reto siguiente).
+export const pistasTrasReto = (tanda) => tanda.conPista + Number(fuePista(tanda.reto));

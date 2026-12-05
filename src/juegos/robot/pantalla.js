@@ -21,6 +21,8 @@ import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { cantoDe, cordon, cut, ficha, PALETA } from '../../recortes/recortes.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { monstruoDeCasa } from '../../datos/monstruos.js';
+import { registrarTanda } from '../../datos/progreso.js';
+import { resumenTanda } from '../../interfaz/pista.js';
 import { bloque, botonBloque, galleta, LADO_BLOQUE } from './piezas.js';
 import {
   anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, pista, quitarUltimo,
@@ -42,7 +44,7 @@ const ANCHO_PLAY_APAISADO = 140; // la columna de robot.css
 const mismaCasilla = (a, b) => a.x === b.x && a.y === b.y;
 
 export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
-  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, dificultad: ajustes.robot });
+  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, dificultad: ajustes.progreso.robot.nivel });
   // El monstruo de casa se lee una vez por visita, como en la casa.
   estado.lectura ??= monstruoDeCasa(almacen, perfil)
     .catch((error) => { console.error('No se pudo leer el monstruo de casa', error); })
@@ -67,7 +69,11 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
   function construir() {
     const { tanda } = estado;
     if (tanda.terminada) {
-      if (!estado.finSonado) { estado.finSonado = true; finalDeTanda(); }
+      if (!estado.finSonado) {
+        estado.finSonado = true;
+        finalDeTanda();
+        registrarTanda(almacen, perfil.id, ajustes.progreso, 'robot', resumenTanda(tanda, totalRetos(tanda)));
+      }
       contenedor.append(finDeTanda({ ancho, color: 'cobalto', propuesta: tanda.propuesta, alCasa: () => ir('casa'), alOtra: () => ir('robot') }));
       return () => {};
     }

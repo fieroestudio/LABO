@@ -7,7 +7,7 @@
 
 import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { entero } from '../../datos/azar.js';
-import { hayPista } from '../../interfaz/pista.js';
+import { fuePista, hayPista, pistasTrasReto } from '../../interfaz/pista.js';
 
 export const PADS = 4;
 export const CONSIGNA = 'ESCUCHA Y REPITE';
@@ -45,14 +45,14 @@ export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, nive
   const largos = REPARTO[nivel]?.[retos];
   if (!largos) throw new Error(`Tanda desconocida: ${nivel} con ${retos} retos`);
   return {
-    largos, indice: 0, terminada: false,
+    largos, indice: 0, terminada: false, conPista: 0,
     reto: nuevoReto(largos[0], [], azar),
     propuesta: PROPUESTAS[entero(PROPUESTAS.length, azar)],
   };
 }
 
 // La secuencia ya sonó entera: desde ahora el niño puede responder, empezando por la primera nota. Se apaga la pista.
-export const escuchado = (tanda) => ({ ...tanda, reto: { ...tanda.reto, escuchado: true, hechas: 0, fallos: 0 } });
+export const escuchado = (tanda) => ({ ...tanda, reto: { ...tanda.reto, escuchado: true, hechas: 0, fallos: 0, conPista: fuePista(tanda.reto) } });
 
 // El niño toca un pad. Acierto: avanza una nota. Fallo: vuelve a la primera y suma un fallo.
 // Antes de escuchar no cuenta: ni acierta ni falla.
@@ -74,8 +74,9 @@ export const siguientePad = (tanda) => (retoCompleto(tanda) ? null : tanda.reto.
 // Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.
 export function avanzar(tanda, azar = Math.random) {
   const indice = tanda.indice + 1;
-  if (indice >= tanda.largos.length) return { ...tanda, terminada: true };
-  return { ...tanda, indice, reto: nuevoReto(tanda.largos[indice], tanda.reto.secuencia, azar) };
+  const conPista = pistasTrasReto(tanda);
+  if (indice >= tanda.largos.length) return { ...tanda, conPista, terminada: true };
+  return { ...tanda, conPista, indice, reto: nuevoReto(tanda.largos[indice], tanda.reto.secuencia, azar) };
 }
 
 // Retos de la tanda.

@@ -8,7 +8,7 @@
 
 import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { entero } from '../../datos/azar.js';
-import { hayPista } from '../../interfaz/pista.js';
+import { hayPista, pistasTrasReto } from '../../interfaz/pista.js';
 
 export const DIRECCIONES = { izquierda: [-1, 0], arriba: [0, -1], abajo: [0, 1], derecha: [1, 0] };
 export const ORDEN = Object.keys(DIRECCIONES); // el de la bandeja y los botones: como las flechas de un teclado, de izquierda a derecha
@@ -58,7 +58,7 @@ const retoNumero = (plan, indice, anterior, azar) => (plan[indice] === UNO ? nue
 export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, dificultad = 'normal' } = {}) {
   const plan = REPARTO[dificultad]?.[retos];
   if (!plan) throw new Error(`Tanda desconocida: ${dificultad} con ${retos} retos`);
-  return { plan, indice: 0, terminada: false, reto: retoNumero(plan, 0, null, azar), propuesta: PROPUESTAS[entero(PROPUESTAS.length, azar)] };
+  return { plan, indice: 0, terminada: false, conPista: 0, reto: retoNumero(plan, 0, null, azar), propuesta: PROPUESTAS[entero(PROPUESTAS.length, azar)] };
 }
 
 const conReto = (tanda, cambios) => ({ ...tanda, reto: { ...tanda.reto, ...cambios } });
@@ -157,8 +157,9 @@ export function siguienteJugada(tanda) {
 // Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.
 export function avanzar(tanda, azar = Math.random) {
   const indice = tanda.indice + 1;
-  if (indice >= tanda.plan.length) return { ...tanda, terminada: true };
-  return { ...tanda, indice, reto: retoNumero(tanda.plan, indice, tanda.reto, azar) };
+  const conPista = pistasTrasReto(tanda);
+  if (indice >= tanda.plan.length) return { ...tanda, conPista, terminada: true };
+  return { ...tanda, conPista, indice, reto: retoNumero(tanda.plan, indice, tanda.reto, azar) };
 }
 
 // Retos de la tanda.

@@ -17,6 +17,8 @@ import { crearPlazos } from '../../interfaz/plazos.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { acorde, finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { grupo, NOTAS, tocar } from '../../audio/sonidos.js';
+import { registrarTanda } from '../../datos/progreso.js';
+import { resumenTanda } from '../../interfaz/pista.js';
 import { avanzar, CONSIGNA, escuchado, nuevaTanda, pista, retoCompleto, retosHechos, siguientePad, tocarPad, totalRetos } from './logica.js';
 
 const JUEGO = 'eco-ritmos';
@@ -41,7 +43,7 @@ const GLOBO = 3000;          // ms que el globo del volumen se queda al tocar el
 const LADO_GLOBO = 96;
 
 export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
-  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, nivel: ajustes.eco });
+  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, nivel: ajustes.progreso.eco.nivel });
   estado.altavozSalto ??= false; // el altavoz salta una vez, al entrar en el juego (no en cada reto)
   const plazos = crearPlazos(); // todos se cancelan al salir
   const secuencia = grupo(); // lo que suena de la secuencia: cancelarlo no deja sonidos colgados
@@ -76,7 +78,11 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes })
   function construir() {
     const { tanda } = estado;
     if (tanda.terminada) {
-      if (!estado.finSonado) { estado.finSonado = true; finalDeTanda(); }
+      if (!estado.finSonado) {
+        estado.finSonado = true;
+        finalDeTanda();
+        registrarTanda(almacen, perfil.id, ajustes.progreso, 'eco', resumenTanda(tanda, totalRetos(tanda)));
+      }
       contenedor.append(finDeTanda({
         ancho, color: 'hoja', propuesta: tanda.propuesta,
         alCasa: () => ir('casa'),

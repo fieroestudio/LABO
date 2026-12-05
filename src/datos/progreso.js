@@ -1,0 +1,90 @@
+// LABO — dificultad automática: cada juego con niveles sube o baja de nivel solo, según las pistas de las tandas terminadas.
+// Es lo único que decide; los juegos solo cuentan sus retos con pista y leen el nivel que toca.
+//   Sube un nivel tras SUBE_TRAS tandas seguidas sin ninguna pista; baja uno tras una tanda con pista en la mitad de los retos o más.
+//   Nunca baja del mínimo ni sube del último nivel; solo cambia al empezar la tanda siguiente; el niño no ve nada.
+// Por juego se guarda `{ modo, minimo, nivel, limpias }` en `ajustes/progreso/<perfil>` (fuera de la copia; empezar de cero lo borra):
+//   modo 'auto' (el nivel se mueve, nunca por debajo de `minimo`) o 'solo' (nivel fijo). `limpias`: tandas seguidas sin pista.
+
+import { ESQUEMA } from './esquema.js';
+
+// Niveles de cada juego, de fácil a difícil, y con el que empieza.
+export const NIVELES = {
+  taller: { lista: ['facil', 'relleno'], porDefecto: 'facil' },          // 6 o 9 letras en la bandeja
+  completa: { lista: ['un-hueco', 'dos-huecos'], porDefecto: 'un-hueco' },
+  eco: { lista: ['cortas', 'medias', 'largas'], porDefecto: 'medias' },
+  robot: { lista: ['facil', 'normal', 'dificil'], porDefecto: 'normal' },
+  tren: { lista: [99, 120], porDefecto: 120 },                            // hasta qué número llegan los retos
+};
+export const JUEGOS = Object.keys(NIVELES);
+
+// Los números de las reglas, en un sitio para poder cambiarlos.
+export const SUBE_TRAS = 2;
+export const bajaConPista = (retos) => Math.ceil(retos / 2); // 3 → 2, 5 → 3, 8 → 4
+
+const clave = (perfilId) => `ajustes/progreso/${perfilId}`;
+
+const estadoAuto = (juego) => ({ modo: 'auto', minimo: NIVELES[juego].lista[0], nivel: NIVELES[juego].porDefecto, limpias: 0 });
+export const estadoSolo = (nivel) => ({ modo: 'solo', minimo: nivel, nivel, limpias: 0 });
+
+export const progresoPorDefecto = () => Object.fromEntries(JUEGOS.map((juego) => [juego, estadoAuto(juego)]));
+
+// Lo guardado solo vale si es coherente; si no, vuelve al de por defecto (solo ese juego).
+function leerEstado(juego, crudo) {
+  const { lista } = NIVELES[juego];
+  if (!crudo || !lista.includes(crudo.nivel) || !lista.includes(crudo.minimo) || !Number.isInteger(crudo.limpias) || crudo.limpias < 0) return estadoAuto(juego);
+  if (crudo.modo === 'solo') return crudo.minimo === crudo.nivel ? { ...crudo } : estadoAuto(juego);
+  if (crudo.modo === 'auto' && lista.indexOf(crudo.minimo) <= lista.indexOf(crudo.nivel) && lista.indexOf(crudo.minimo) < lista.length - 1) return { ...crudo };
+  return estadoAuto(juego);
+}
+
+// `legado`: ajustes guardados antes de que existiera esto (un nivel por juego); si no hay progreso guardado y el adulto había
+// elegido un nivel distinto del de por defecto, se respeta como "solo ese nivel".
+export async function leerProgreso(almacen, perfilId, legado = {}) {
+  const guardado = (await almacen.get(clave(perfilId)))?.juegos;
+  return Object.fromEntries(JUEGOS.map((juego) => {
+    if (guardado) return [juego, leerEstado(juego, guardado[juego])];
+    const { lista, porDefecto } = NIVELES[juego];
+    const antiguo = legado[juego];
+    return [juego, lista.includes(antiguo) && antiguo !== porDefecto ? estadoSolo(antiguo) : estadoAuto(juego)];
+  }));
+}
+
+export const guardarProgreso = (almacen, perfilId, progreso) => almacen.put(clave(perfilId), { versionEsquema: ESQUEMA, juegos: progreso });
+
+// Tras una tanda terminada: `resumen = { retos, conPista }`. Devuelve el estado nuevo (el recibido no se toca).
+export function siguienteProgreso(estado, { retos, conPista }, lista) {
+  if (estado.modo === 'solo') return estado;
+  const i = lista.indexOf(estado.nivel);
+  if (conPista >= bajaConPista(retos)) return { ...estado, nivel: lista[Math.max(i - 1, lista.indexOf(estado.minimo))], limpias: 0 };
+  if (conPista > 0) return { ...estado, limpias: 0 };
+  if (estado.limpias + 1 >= SUBE_TRAS && i < lista.length - 1) return { ...estado, nivel: lista[i + 1], limpias: 0 };
+  return { ...estado, limpias: Math.min(estado.limpias + 1, SUBE_TRAS) };
+}
+
+// Apunta una tanda terminada: actualiza `progreso` (el objeto vivo que ven las pantallas) y lo guarda.
+// Si no se puede guardar, el juego sigue con lo que hay en memoria: no es crítico.
+export async function registrarTanda(almacen, perfilId, progreso, juego, resumen) {
+  progreso[juego] = siguienteProgreso(progreso[juego], resumen, NIVELES[juego].lista);
+  await guardarProgreso(almacen, perfilId, progreso).catch((error) => console.error('No se pudo guardar el progreso', error));
+}
+
+// Las configuraciones que recorre el rincón: automático (con todos los niveles) · automático desde cada nivel menos el último · solo cada nivel.
+export function configuraciones(juego) {
+  const { lista } = NIVELES[juego];
+  return [
+    ...lista.slice(0, -1).map((minimo) => ({ modo: 'auto', minimo })),
+    ...lista.map((nivel) => ({ modo: 'solo', minimo: nivel })),
+  ];
+}
+
+// El estado tras pasar a la configuración siguiente del rincón. Pasar de fijo a automático empieza en el nivel por defecto
+// (no en el último fijado: al dar la vuelta sería el más difícil); subir el mínimo por encima del nivel actual lo sube al mínimo.
+export function siguienteConfiguracion(juego, estado) {
+  const { lista, porDefecto } = NIVELES[juego];
+  const todas = configuraciones(juego);
+  const siguiente = todas[(todas.findIndex((c) => c.modo === estado.modo && c.minimo === estado.minimo) + 1) % todas.length];
+  if (siguiente.modo === 'solo') return estadoSolo(siguiente.minimo);
+  const base = estado.modo === 'auto' ? estado.nivel : porDefecto;
+  const nivel = lista[Math.max(lista.indexOf(base), lista.indexOf(siguiente.minimo))];
+  return { modo: 'auto', minimo: siguiente.minimo, nivel, limpias: 0 };
+}
