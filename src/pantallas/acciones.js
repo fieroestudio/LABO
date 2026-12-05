@@ -1,5 +1,5 @@
-// LABO — lo que se puede hacer con una creación de la nevera: EDITAR, TIRAR y, en un monstruo, VIVE EN CASA.
-// El monstruo que vive en casa tiene VIVE EN CASA hundido y no muestra TIRAR hasta que otro ocupe su lugar.
+// LABO — lo que se puede hacer con una creación de la nevera: EDITAR, TIRAR y, en un monstruo, QUE VENGA A CASA (o VIVE EN CASA, hundido, si ya vive).
+// El monstruo que vive en casa no muestra TIRAR hasta que otro ocupe su lugar.
 
 import { boton } from '../interfaz/boton.js';
 import { pantallaVitrina } from '../interfaz/vitrina.js';
@@ -18,7 +18,7 @@ export function acciones(contenedor, { ancho, alto, ir, estado, almacen, perfil,
     cuantos: esMonstruo + 1 + !viveEnCasa,
     botones: (anchoB, altoB) => [
       esMonstruo && boton({
-        ancho: anchoB, alto: altoB, color: 'calendula', etiqueta: 'VIVE EN CASA', icono: 'casa', disposicion: 'fila', inactivo: viveEnCasa,
+        ancho: anchoB, alto: altoB, color: 'calendula', etiqueta: viveEnCasa ? 'VIVE EN CASA' : 'QUE VENGA\nA CASA', icono: 'casa', disposicion: 'fila', inactivo: viveEnCasa,
         alPulsar: async () => {
           if (estado.ocupado) return;
           estado.ocupado = true;

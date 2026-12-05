@@ -91,6 +91,7 @@ const PANTALLAS = [
   { nombre: 'final de tanda', montar: 'finDeTanda', pasos: ['JUGAR'] },
   { nombre: 'nevera', pasos: ['JUGAR', 'LA NEVERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'monstruo de la nevera', pasos: ['JUGAR', 'LA NEVERA', 'ABRIR'] },
+  { nombre: 'monstruo de la nevera que no vive en casa (QUE VENGA A CASA)', otroMonstruo: true, pasos: ['JUGAR', 'LA NEVERA', 'ABRIR'] },
   { nombre: 'escena de la nevera', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }] },
   { nombre: '¿tirar esto?', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR'] },
   { nombre: 'rincón: PIN', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
@@ -128,8 +129,8 @@ async function esperarServidor() {
 }
 
 // Deja guardado un monstruo en casa y un PIN (1234), como si el perfil ya se hubiera usado.
-async function sembrar(pagina, { monstruo, pin, ajustes }) {
-  await pagina.evaluate(async ({ monstruo, pin, ajustes }) => {
+async function sembrar(pagina, { monstruo, otroMonstruo, pin, ajustes }) {
+  await pagina.evaluate(async ({ monstruo, otroMonstruo, pin, ajustes }) => {
     const { abrirAlmacen } = await import('./src/datos/almacen.js');
     const { perfilPrincipal } = await import('./src/datos/perfiles.js');
     const { guardarMonstruo } = await import('./src/datos/monstruos.js');
@@ -145,6 +146,10 @@ async function sembrar(pagina, { monstruo, pin, ajustes }) {
       const { escena } = anadir(escenaVacia(), { pieza: 'cuerpo-cuadrado', color: COLOR_INICIAL, x: 0.5, y: 0.5 });
       await guardarMonstruo(almacen, perfil, { contenido: escena, lienzo: { ancho: 300, alto: 300 } });
     }
+    if (otroMonstruo) { // un segundo monstruo, más nuevo: el de casa sigue siendo el primero y este sale primero en la nevera
+      const { escena } = anadir(escenaVacia(), { pieza: 'cuerpo-cuadrado', color: COLOR_INICIAL, x: 0.5, y: 0.5 });
+      await guardarMonstruo(almacen, perfil, { contenido: escena, lienzo: { ancho: 300, alto: 300 } });
+    }
     if (pin) await guardarPin(almacen, '1234');
     const { guardarAjuste } = await import('./src/datos/ajustes.js');
     const { estadoSolo, guardarProgreso, progresoPorDefecto } = await import('./src/datos/progreso.js');
@@ -154,7 +159,7 @@ async function sembrar(pagina, { monstruo, pin, ajustes }) {
       else progreso[nombre] = estadoSolo(valor);
     }
     await guardarProgreso(almacen, perfil.id, progreso);
-  }, { monstruo, pin, ajustes });
+  }, { monstruo, otroMonstruo, pin, ajustes });
 }
 
 const boton = (pagina, nombre) => pagina.locator(`button[aria-label="${nombre}"]`).first();
@@ -327,7 +332,7 @@ async function main() {
         pagina.on('pageerror', (e) => errores.push(`error de la página: ${e.message}`));
         await pagina.goto(URL_APP);
         if (!pantalla.sin || pantalla.hayMonstruo) {
-          await sembrar(pagina, { monstruo: !pantalla.sin || pantalla.hayMonstruo, pin: !pantalla.sin, ajustes: pantalla.ajustes });
+          await sembrar(pagina, { monstruo: !pantalla.sin || pantalla.hayMonstruo, otroMonstruo: pantalla.otroMonstruo, pin: !pantalla.sin, ajustes: pantalla.ajustes });
           await pagina.reload();
         }
         let problemas;
