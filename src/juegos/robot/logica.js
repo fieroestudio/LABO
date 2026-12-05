@@ -183,6 +183,10 @@ export function ejecutar(reto) {
   return { pasos, choque: null, llega: false };
 }
 
+// Por dónde irá el programa puesto (ayuda "ver el camino"): la salida y las casillas buenas que recorre. Si se sale del tablero o
+// choca, acaba en la última casilla buena, sin marca de error.
+export const caminoPrevisto = (reto) => [reto.salida, ...ejecutar(reto).pasos];
+
 // Tras animar un programa que llega: la galleta se come y el monstruo se queda donde estaba.
 export const marcarComida = (tanda) => conReto(tanda, { posicion: tanda.reto.galleta, comida: true });
 

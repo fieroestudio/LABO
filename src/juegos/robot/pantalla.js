@@ -25,7 +25,7 @@ import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
 import { bloque, botonBloque, galleta, LADO_BLOQUE, obstaculo } from './piezas.js';
 import {
-  anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, pista, quitarUltimo,
+  anadirBloque, anotarFallo, avanzar, caminoPrevisto, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, pista, quitarUltimo,
   retoCompleto, retosHechos, siguienteJugada, totalRetos,
 } from './logica.js';
 
@@ -105,11 +105,19 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
       estado.rastro ??= [reto.salida];
       if (!mismaCasilla(estado.rastro.at(-1), reto.posicion)) estado.rastro.push(reto.posicion); // girar a mitad de un paso
     }
-    const rastro = nivel === 1 ? estado.rastro : [reto.salida, ...(completo ? ejecutar(reto).pasos : [])];
+    // Con "ver el camino" (ajuste del rincón, solo nivel 2) el cordón sigue al programa y el monstruo recorre el ya dibujado.
+    const verCamino = nivel === 2 && ajustes.robotCamino === 'si';
+    const rastro = nivel === 1 ? estado.rastro : (verCamino || completo ? caminoPrevisto(reto) : [reto.salida]);
     const sitio = ({ x, y }) => `translate(${x * lado}px, ${y * lado}px)`;
     const pintarRastro = () => {
       const d = rastro.map(({ x, y }, i) => `${i ? 'L' : 'M'}${(x + 0.5) * lado} ${(y + 0.5) * lado}`).join('');
       rastroSvg.innerHTML = rastro.length > 1 ? cordon(d, 'calendula') : '';
+    };
+
+    const borrarRastro = () => { // con "ver el camino" el cordón es el programa y se queda
+      if (verCamino) return;
+      rastro.length = 1;
+      pintarRastro();
     };
 
     // ---------- el monstruo ----------
@@ -166,15 +174,16 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
       pantalla.classList.add('ejecutando');
       pintarPrograma();
       pintarMando(); // bandeja, BORRAR y PLAY quedan inactivos
-      rastro.length = 1; // se borra al volver a ejecutar
-      pintarRastro();
+      borrarRastro(); // se borra al volver a ejecutar
       for (const paso of pasos) {
         activo = paso.bloque;
         pintarPrograma();
         irA(paso);
         await esperar(PASO);
-        rastro.push(paso);
-        pintarRastro();
+        if (!verCamino) {
+          rastro.push(paso);
+          pintarRastro();
+        }
         await esperar(PASO_PLAY - PASO);
       }
       if (llega) {
@@ -192,8 +201,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
         await esperar(PASO_PLAY); // se queda donde ha acabado un momento
       }
       irA(reto.salida, VUELTA); // vuelve a la salida; el programa se queda como estaba
-      rastro.length = 1;
-      pintarRastro();
+      borrarRastro();
       await esperar(VUELTA);
       ejecutando = false;
       activo = -1;
@@ -201,7 +209,11 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
       pintarPrograma();
       pintarMando();
     };
-    const tocado = () => { // el programa cambia: se repinta (la pista sigue al programa)
+    const tocado = () => { // el programa cambia: se repinta (la pista y el camino siguen al programa)
+      if (verCamino) {
+        rastro.splice(0, rastro.length, ...caminoPrevisto(estado.tanda.reto));
+        pintarRastro();
+      }
       pintarPrograma();
       pintarMando();
     };

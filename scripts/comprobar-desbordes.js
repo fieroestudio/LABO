@@ -57,6 +57,7 @@ const PANTALLAS = [
   { nombre: 'eco: reto de 6 notas con la tira de 8', montar: 'eco-6', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 1', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'ROBOT'] },
   { nombre: 'robot nivel 2', montar: 'robot-2', pasos: ['JUGAR'] },
+  { nombre: 'robot nivel 2: ver el camino con un programa que se sale', montar: 'robot-2-camino', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: tira llena', montar: 'robot-2-llena', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: con la pista', montar: 'robot-2-ayuda', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: reto completo', montar: 'robot-2-completo', pasos: ['JUGAR'] },
@@ -102,6 +103,7 @@ const PANTALLAS = [
   { nombre: 'rincón: ajuste de completa la palabra', ajustes: { completa: 'dos-huecos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 2 }] },
   { nombre: 'rincón: ajuste de eco (la más larga)', ajustes: { eco: 'xilofono' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 3 }] },
   { nombre: 'rincón: ajuste de robot (la más larga)', ajustes: { robot: 'obstaculos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
+  { nombre: 'rincón: ajuste de robot con ver el camino activado', ajustes: { robot: 'obstaculos', robotCamino: 'si' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
   { nombre: 'rincón: ajuste de tren', ajustes: { tren: 'decenas' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
   { nombre: 'rincón: papelera', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'rincón: papelera con una escena', permiteScroll: '.nevera-lista', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR', { hold: 'SÍ, TIRAR' }, 'VOLVER', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'] },
@@ -147,8 +149,8 @@ async function sembrar(pagina, { monstruo, pin, ajustes }) {
     const { guardarAjuste } = await import('./src/datos/ajustes.js');
     const { estadoSolo, guardarProgreso, progresoPorDefecto } = await import('./src/datos/progreso.js');
     const progreso = progresoPorDefecto();
-    for (const [nombre, valor] of Object.entries(ajustes ?? {})) { // `retos` es un ajuste; lo demás, el nivel fijo de un juego
-      if (nombre === 'retos') await guardarAjuste(almacen, perfil.id, nombre, valor);
+    for (const [nombre, valor] of Object.entries(ajustes ?? {})) { // `retos` y `robotCamino` son ajustes; lo demás, el nivel fijo de un juego
+      if (nombre === 'retos' || nombre === 'robotCamino') await guardarAjuste(almacen, perfil.id, nombre, valor);
       else progreso[nombre] = estadoSolo(valor);
     }
     await guardarProgreso(almacen, perfil.id, progreso);
@@ -229,11 +231,11 @@ async function montar(cual) {
     const { perfilPrincipal } = await import('./src/datos/perfiles.js');
     const almacen = await abrirAlmacen();
     const perfil = await perfilPrincipal(almacen);
-    const reto = { ...logica.nuevoReto(2, 4, null, () => 0.5), programa: cual === 'robot-2-llena' ? ['derecha', 'abajo', 'derecha', 'abajo', 'izquierda'] : cual === 'robot-2-ayuda' ? ['derecha', 'izquierda'] : [], fallos: cual === 'robot-2-ayuda' ? 2 : 0 }; // la pista: dos PLAY que no llegan
+    const reto = { ...logica.nuevoReto(2, 4, null, () => 0.5), programa: cual === 'robot-2-llena' ? ['derecha', 'abajo', 'derecha', 'abajo', 'izquierda'] : cual === 'robot-2-ayuda' ? ['derecha', 'izquierda'] : cual === 'robot-2-camino' ? ['derecha', 'arriba', 'arriba', 'izquierda', 'izquierda'] : [], fallos: cual === 'robot-2-ayuda' ? 2 : 0 }; // la pista: dos PLAY que no llegan
     const tanda = { plan: logica.REPARTO.normal[5], indice: 2, terminada: false, propuesta: logica.PROPUESTAS[0], reto: cual === 'robot-2-completo' ? { ...reto, comida: true, posicion: reto.galleta } : reto };
     const estado = { tanda, vistos: { 'robot-2': Promise.resolve(true) }, leido: true };
     app.replaceChildren();
-    robot(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
+    robot(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil, ajustes: cual === 'robot-2-camino' ? { robotCamino: 'si' } : {} });
   }
   if (cual.startsWith('tren-')) { // el Tren se monta con una tanda ya en el reto que interesa
     const { trenDecenas } = await import('./src/juegos/tren/pantalla.js');

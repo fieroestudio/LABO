@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  caminosEnL, anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, PROPUESTAS, REPARTO, totalRetos,
+  caminoPrevisto, caminosEnL, anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, PROPUESTAS, REPARTO, totalRetos,
   pista, quitarUltimo, retoCompleto, retosHechos, siguienteJugada,
 } from '../../../src/juegos/robot/logica.js';
 
@@ -375,4 +375,13 @@ test('la pista del nivel obstáculos señala el primer bloque que choca', () => 
 
 test('la consigna del nivel con obstáculos habla de piedras', () => {
   assert.equal(consigna({ nivel: 2, obstaculos: [{ x: 1, y: 1, tipo: 'roca' }] }), 'ESQUIVA Y DALE A PLAY');
+});
+
+test('caminoPrevisto: programa vacío, que llega, que se sale a mitad y que choca con un obstáculo', () => {
+  const base = { nivel: 2, columnas: 4, filas: 4, salida: { x: 0, y: 0 }, galleta: { x: 2, y: 0 }, obstaculos: [], posicion: { x: 0, y: 0 }, comida: false, fallos: 0 };
+  assert.deepEqual(caminoPrevisto({ ...base, programa: [] }), [{ x: 0, y: 0 }]);
+  assert.deepEqual(caminoPrevisto({ ...base, programa: ['derecha', 'derecha'] }).map(({ x, y }) => [x, y]), [[0, 0], [1, 0], [2, 0]]);
+  assert.deepEqual(caminoPrevisto({ ...base, programa: ['abajo', 'izquierda', 'abajo'] }).map(({ x, y }) => [x, y]), [[0, 0], [0, 1]]);
+  const roca = { ...base, obstaculos: [{ x: 1, y: 0, tipo: 'roca' }], programa: ['derecha', 'abajo'] };
+  assert.deepEqual(caminoPrevisto(roca).map(({ x, y }) => [x, y]), [[0, 0]]);
 });

@@ -71,3 +71,11 @@ test('ajustes: no entran en la copia de seguridad y empezar de cero los borra', 
   await empezarDeCero(m);
   assert.equal(await m.get('ajustes/juegos/principal'), undefined);
 });
+
+test('ajustes: "ver el camino" del Robot está apagado por defecto, se guarda y alterna', async () => {
+  const m = crearMemoria();
+  assert.equal((await leerAjustes(m, 'principal')).robotCamino, 'no');
+  await guardarAjuste(m, 'principal', 'robotCamino', siguienteValor('robotCamino', 'no'));
+  assert.equal((await leerAjustes(m, 'principal')).robotCamino, 'si');
+  assert.equal(siguienteValor('robotCamino', 'si'), 'no');
+});

@@ -9,7 +9,7 @@ import { div, esApaisado, esBajo } from '../interfaz/dom.js';
 import { guardarAjuste, siguienteValor } from '../datos/ajustes.js';
 import { guardarProgreso, JUEGOS, NIVELES, siguienteConfiguracion } from '../datos/progreso.js';
 import { ALTO, HUECO } from './rincon-dentro.js';
-import { NIVEL, NOMBRE, parrafosJuego, RETOS, TITULO } from './rincon-explicaciones.js';
+import { CAMINO, NIVEL, NOMBRE, parrafosJuego, RETOS, TITULO } from './rincon-explicaciones.js';
 
 // Un botón por juego: automático (sube y baja solo; con un mínimo si se quiere) o un nivel fijo.
 const etiquetaNivel = (juego, { modo, minimo, nivel }) => {
@@ -37,10 +37,10 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
     }
     repintar();
   };
-  const cambiarRetos = () => guardar(async () => {
-    const retos = siguienteValor('retos', ajustes.retos);
-    await guardarAjuste(almacen, perfil.id, 'retos', retos);
-    ajustes.retos = retos;
+  const cambiarAjuste = (nombre) => guardar(async () => { // un ajuste fijo (`OPCIONES`): pasa al valor siguiente
+    const valor = siguienteValor(nombre, ajustes[nombre]);
+    await guardarAjuste(almacen, perfil.id, nombre, valor);
+    ajustes[nombre] = valor;
   });
   const cambiarNivel = (juego) => guardar(async () => {
     ajustes.progreso[juego] = siguienteConfiguracion(juego, ajustes.progreso[juego]);
@@ -56,7 +56,10 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
 
   if (estado.ajuste) { // la pantalla de un ajuste: su explicación y el botón que lo cambia
     const clave = estado.ajuste;
-    const parrafos = clave === 'retos' ? RETOS.map((texto) => ({ texto })) : parrafosJuego(clave, ajustes.progreso[clave]);
+    const conCamino = clave === 'robot';
+    // Con dos botones, en un móvil bajo no cabe la línea del modo (el botón ya dice AUTO / DESDE / SOLO).
+    const parrafos = clave === 'retos' ? RETOS.map((texto) => ({ texto })) : parrafosJuego(clave, ajustes.progreso[clave], { sinModo: conCamino && esBajo() });
+    if (conCamino) parrafos.push({ texto: CAMINO.texto });
     const texto = div('rincon-texto explicacion');
     if (estado.aviso) parrafos.push({ texto: estado.aviso });
     for (const { texto: frase, actual } of parrafos) {
@@ -67,9 +70,10 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
     }
     // Girado, el botón va en la fila de VOLVER (ver rincon.css): le queda el ancho que deja la cabecera.
     const anchoCambiar = apaisado ? ancho - LADO_TACTIL - HUECO : ancho;
-    const cambiar = clave === 'retos' ? cambiarRetos : () => cambiarNivel(clave);
+    const cambiar = clave === 'retos' ? () => cambiarAjuste('retos') : () => cambiarNivel(clave);
     const botones = div('rincon-botones');
     botones.append(nuevo(etiquetas[clave], cambiar, anchoCambiar));
+    if (conCamino) botones.append(nuevo(CAMINO.etiqueta(ajustes.robotCamino), () => cambiarAjuste('robotCamino'), anchoCambiar));
     pantalla.replaceChildren(cabecera({ titulo: TITULO[clave], alVolver: volver }), botones, texto);
     return;
   }
