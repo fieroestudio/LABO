@@ -1,6 +1,7 @@
 /* LABO — área Música: aviso de volumen y Eco de ritmos (pads, marcas y botones). */
 
-/* Aviso de volumen: la tarjeta con el altavoz, el botón de probar y el SÍ. */
+/* Aviso de volumen: la pregunta (altavoz-botón, SÍ y NO) y la ayuda (tarjeta con el dibujo, altavoz y YA SE OYE). */
+.aviso-probar { align-self: center; }
 .pantalla.aviso { justify-content: flex-start; gap: var(--s2); }
 .aviso-tarjeta {
   align-self: stretch;
@@ -11,7 +12,7 @@
   padding: var(--s2);
   background: var(--papel);
 }
-.aviso-icono { display: block; }
+.aviso-icono { display: block; flex-shrink: 0; }
 .aviso-texto { font-size: var(--fs-palabra); line-height: var(--lh-palabra); font-weight: 800; }
 
 /* Eco de ritmos. */
@@ -38,11 +39,33 @@
 .eco-inferior { display: flex; align-items: center; justify-content: center; gap: var(--s1); }
 .pantalla.eco:not(.escuchando) .eco-escucha-inactiva, .pantalla.eco.escuchando .eco-escucha { display: none; }
 
+/* El altavoz de Eco: salta una vez al entrar y, al tocarlo, enseña el dibujo de subir el volumen en un globo de papel
+   superpuesto (no empuja nada ni recoge toques). */
+.eco-altavoz { position: relative; }
+.eco-globo {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--s1));
+  z-index: 10;
+  padding: var(--s1);
+  background: var(--papel);
+  pointer-events: none;
+}
+.eco-globo.visible { display: block; }
+.eco-globo svg { display: block; }
+.salta-altavoz { animation: salta-altavoz calc(6 * var(--t-rebote)) var(--ease-out); }
+@keyframes salta-altavoz {
+  30% { transform: translateY(calc(-2 * var(--rebote))); }
+  60% { transform: none; }
+  80% { transform: translateY(calc(-0.5 * var(--rebote))); }
+}
+
 /* Móvil girado (mismo criterio que mesa.css): los pads a la izquierda; cabecera, tira, marcas y botones a la derecha. */
 @media (orientation: landscape) and (max-height: 560px) {
   .pantalla.aviso, .pantalla.eco {
     display: grid;
-    grid-template-columns: 1fr 240px; /* 240: ESCUCHA (160) + hueco + altavoz (72); es ANCHO_BOTONES_APAISADO de dom.js */
+    grid-template-columns: minmax(0, 1fr) 240px; /* 240: ESCUCHA (160) + hueco + altavoz (72); es ANCHO_BOTONES_APAISADO de dom.js */
     column-gap: var(--s1);
     row-gap: var(--s1);
     align-content: start;
@@ -50,13 +73,16 @@
   .pantalla.eco > .eco-pads { grid-column: 1; grid-row: 1 / span 5; }
   .pantalla.eco > :not(.eco-pads) { grid-column: 2; }
   .pantalla.eco .cabecera-titulo { display: none; } /* con VOLVER y la mano basta */
+  /* Izquierda: VOLVER y el altavoz o la tarjeta; derecha: los botones de respuesta. */
   .pantalla.aviso > .cabecera { grid-column: 1; grid-row: 1; }
-  .pantalla.aviso > .aviso-tarjeta { grid-column: 1; grid-row: 2; }
-  .pantalla.aviso > .boton { grid-column: 2; justify-self: center; align-self: center; }
-  .pantalla.aviso > .boton:nth-of-type(1) { grid-row: 1; }
-  .pantalla.aviso > .boton:nth-of-type(2) { grid-row: 2; }
+  .pantalla.aviso > .aviso-tarjeta, .pantalla.aviso > .aviso-probar { grid-column: 1; grid-row: 2; justify-self: center; }
+  .pantalla.aviso > .aviso-arriba:not(.aviso-probar), .pantalla.aviso > .aviso-abajo { grid-column: 2; justify-self: center; align-self: center; }
+  .pantalla.aviso > .aviso-tarjeta { flex-direction: row; min-width: 0; padding: var(--s1); } /* el dibujo y el texto lado a lado: así cabe en el alto */
+  .pantalla.aviso .aviso-texto { font-size: var(--fs-boton); line-height: var(--lh-boton); }
+  .pantalla.aviso > .aviso-arriba:not(.aviso-probar) { grid-row: 1; }
+  .pantalla.aviso > .aviso-abajo { grid-row: 2; }
 }
 /* Móvil vertical bajo (p. ej. 320 × 568): menos aire entre piezas para que quepa sin desplazar. */
 @media (orientation: portrait) and (max-height: 640px) {
-  .pantalla.eco { gap: var(--s1); padding-block: var(--s1); }
+  .pantalla.eco, .pantalla.aviso { gap: var(--s1); padding-block: var(--s1); }
 }
