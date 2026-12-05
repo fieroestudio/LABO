@@ -61,6 +61,7 @@ const PANTALLAS = [
   { nombre: 'robot nivel 2: con la pista', montar: 'robot-2-ayuda', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: reto completo', montar: 'robot-2-completo', pasos: ['JUGAR'] },
   { nombre: 'robot difícil: distancia 5 con 8 retos', montar: 'robot-5', pasos: ['JUGAR'] },
+  { nombre: 'robot obstáculos: 3 obstáculos y la tira llena', montar: 'robot-obst', pasos: ['JUGAR'] },
   { nombre: 'tren con 8 retos hasta 99', ajustes: { retos: 8, tren: 99 }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
   { nombre: 'taller con 9 letras y 8 retos', ajustes: { retos: 8, taller: 'relleno' }, pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
   { nombre: 'tren: leer (entrando)', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
@@ -187,6 +188,19 @@ async function montar(cual) {
     for (let i = 0; i < 7; i++) tanda = logica.avanzar(tanda);
     app.replaceChildren();
     eco(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda: logica.escuchado(tanda), vistos: { 'eco-ritmos': Promise.resolve(true) } }, almacen, perfil, ajustes: {} });
+  }
+  if (cual === 'robot-obst') { // nivel obstáculos con 8 retos: el último, con 3 obstáculos y la tira llena (los primeros bloques de la ayuda)
+    const { robot } = await import('./src/juegos/robot/pantalla.js');
+    const logica = await import('./src/juegos/robot/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    let tanda = logica.nuevaTanda({ retos: 8, dificultad: 'obstaculos' });
+    for (let i = 0; i < 7; i++) tanda = logica.avanzar(tanda);
+    for (let i = 0; i < logica.CAPACIDAD; i++) tanda = logica.anadirBloque(tanda, ['derecha', 'abajo', 'izquierda', 'arriba', 'derecha'][i]);
+    app.replaceChildren();
+    robot(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { 'robot-2': Promise.resolve(true) }, leido: true }, almacen, perfil, ajustes: {} });
   }
   if (cual === 'robot-5') { // difícil con 8 retos: el último, de distancia 5, con la tira llena
     const { robot } = await import('./src/juegos/robot/pantalla.js');

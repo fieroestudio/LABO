@@ -4,7 +4,7 @@
 
 import { cut, ficha, pegatina } from '../../recortes/recortes.js';
 import { flecha } from '../../interfaz/iconos.js';
-import { contornoDe } from '../../recortes/trazos.js';
+import { contornoDe, poligonoDe } from '../../recortes/trazos.js';
 import { hundirAlPulsar } from '../../interfaz/boton.js';
 
 export const LADO_BLOQUE = 64; // cara del bloque en la bandeja y en los botones
@@ -86,4 +86,22 @@ export function galleta(d) {
     color: 'carbon', x: x * d - lado / 2, y: y * d - lado / 2,
   })).join('');
   return ficha({ recorte, color: 'calendula', fondo: 'papel', pegatinas });
+}
+
+// Obstáculos (hoja aprobada por Adrian el 05/12/2026: roca A y valla A). Polígonos en una caja de 64; la roca es carbón y la valla,
+// un solo contorno de tres tablas con punta unidas por una barra, en hoja. Fichas sobre fondo papel, como la galleta.
+const OBSTACULOS = {
+  roca: { color: 'carbon', puntos: [[6, 58], [10, 34], [22, 18], [38, 14], [52, 24], [58, 42], [56, 58]] },
+  valla: {
+    color: 'hoja',
+    puntos: [[6, 60], [6, 14], [12, 4], [18, 14], [18, 30], [26, 30], [26, 14], [32, 4], [38, 14], [38, 30], [46, 30], [46, 14], [52, 4], [58, 14], [58, 60],
+      [46, 60], [46, 44], [38, 44], [38, 60], [26, 60], [26, 44], [18, 44], [18, 60]],
+  },
+};
+
+export function obstaculo(tipo, lado) {
+  const { color, puntos } = OBSTACULOS[tipo];
+  const escala = lado / 64;
+  const contorno = contornoDe(poligonoDe(puntos.map(([x, y]) => [x * escala, y * escala])));
+  return ficha({ recorte: cut({ contornos: [contorno] }, lado, lado, { id: `robot/${tipo}A` }), color, fondo: 'papel' });
 }

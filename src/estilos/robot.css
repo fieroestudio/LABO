@@ -9,8 +9,8 @@
 .robot-hoja > * { position: absolute; left: 0; top: 0; }
 .robot-lineas, .robot-rastro { pointer-events: none; }
 .robot-salida { background: var(--chicle); }
-.robot-galleta, .robot-cuerpo { display: flex; align-items: center; justify-content: center; }
-.robot-galleta svg, .robot-cuerpo > svg { display: block; }
+.robot-galleta, .robot-obstaculo, .robot-cuerpo { display: flex; align-items: center; justify-content: center; }
+.robot-galleta svg, .robot-obstaculo svg, .robot-cuerpo > svg { display: block; }
 /* El monstruo se mueve solo con transform; la duración la pone la pantalla (un paso, o la vuelta a la salida). */
 .robot-monstruo { transition: transform 250ms var(--ease-in-out); }
 .robot-cuerpo { width: 100%; height: 100%; }
