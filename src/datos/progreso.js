@@ -11,9 +11,9 @@ import { ESQUEMA } from './esquema.js';
 export const NIVELES = {
   taller: { lista: ['facil', 'relleno'], porDefecto: 'facil' },          // 6 o 9 letras en la bandeja
   completa: { lista: ['un-hueco', 'dos-huecos'], porDefecto: 'un-hueco' },
-  eco: { lista: ['cortas', 'medias', 'largas'], porDefecto: 'medias' },
+  eco: { lista: ['cortas', 'medias', 'largas', 'xilofono'], porDefecto: 'medias' }, // 'xilofono': largas, con el mismo instrumento en los 4 pads
   robot: { lista: ['facil', 'normal', 'dificil'], porDefecto: 'normal' },
-  tren: { lista: [99, 120], porDefecto: 120 },                            // hasta qué número llegan los retos
+  tren: { lista: [99, 120, 'decenas'], porDefecto: 120 },                // hasta qué número llegan los retos; 'decenas': sube de 10 en 10 y camino de números
 };
 export const JUEGOS = Object.keys(NIVELES);
 

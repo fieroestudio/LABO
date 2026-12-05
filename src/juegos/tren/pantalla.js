@@ -2,6 +2,8 @@
 //   leer: el tren llega con N; se coloca la tarjeta que lo dice (tres a elegir, con errores reales como 43 o 304).
 //   hacer: se monta el número con vagones llenos (10) y pasajeros y se pulsa LISTO; tocar una pieza del tren la baja.
 //   uno más: se sube un pasajero y se coloca la tarjeta del número nuevo; se ve "29 + 1 = [hueco]".
+//   diez más (nivel 'decenas'): igual, pero se sube un vagón lleno: "34 + 10 = [hueco]".
+//   camino (nivel 'decenas'): sin tren; una fila de 4 números con un hueco, y se coloca la tarjeta que falta.
 // Al llenarse el vagón abierto se encoge y se va con los llenos; al llenarse el décimo, los diez forman un tren completo (100).
 // Una pieza o tarjeta equivocada vuelve deslizándose y rebota, sin rojo ni sonido feo. Tras dos fallos en el reto,
 // se rodea de caléndula dónde mirar (los vagones llenos o los pasajeros): nunca por tiempo, nunca la respuesta.
@@ -10,6 +12,7 @@
 
 import { bandeja, medidasBandeja } from '../../interfaz/bandeja.js';
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
+import { medidasFila } from '../../interfaz/herramientas.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
@@ -25,7 +28,7 @@ import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
 import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, LLENO, pasajero, tarjeta, trenDe, vagonLleno } from './piezas.js';
 import {
-  ASIENTOS, avanzar, colocar, consigna as consignaDe, listo, llenaElVagon, nombre, nuevaTanda, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos,
+  ASIENTOS, avanzar, colocar, consigna as consignaDe, esUnoMas, listo, llenaElVagon, nombre, nuevaTanda, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos,
 } from './logica.js';
 
 const CLAVE_VISTO = 'tren';
@@ -35,6 +38,8 @@ const ANCHO_SIGUIENTE = 160;
 const ESCALA_MAX = 1.5;   // el tren crece como mucho esto en pantallas grandes
 const HUECO_NUMERO = { ancho: 96, alto: 64, altoApaisado: 56 }; // la respuesta tiene como mucho 3 cifras
 const ANCHO_LISTO = 96;
+const CANTO_FICHA = 8; // lo que sobresale la ficha de su cara (canto de 8 px)
+const ANCHO_COLUMNA_APAISADO = 188; // la bandeja de 2 columnas y su hueco (tren.css): el camino ocupa el resto
 const SEPARACION_ANDEN = 16;
 
 // Las dos piezas del andén, dibujadas a su tamaño de andén (la ficha sin su caja).
@@ -48,7 +53,7 @@ const fichaVagon = () => ({ html: elVagon({ estado: 'arrastrada' }), ancho: LLEN
 function trenVisto(reto, llenando) {
   if (reto.tipo === 'hacer') return llenando ? { trenes: 0, vagonesLlenos: reto.vagones - 1, sueltos: ASIENTOS } : { trenes: 0, vagonesLlenos: reto.vagones, sueltos: reto.sueltos };
   if (llenando) return { ...partes(reto.inicio), sueltos: ASIENTOS };
-  return partes(reto.tipo === 'leer' ? reto.numero : reto.subido ? reto.inicio + 1 : reto.inicio);
+  return partes(reto.tipo === 'leer' ? reto.numero : reto.subido ? resultado(reto) : reto.inicio);
 }
 
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -89,9 +94,10 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     const arrastres = fantasmasDeBandeja();
     let cancelarMano = () => {};
     const armando = reto.tipo === 'hacer';
-    const conSuma = reto.tipo === 'decena' || reto.tipo === 'cien'; // "29 + 1 = [hueco]" desde que sube el pasajero
+    const camino = reto.tipo === 'camino'; // sin tren: una fila de números con un hueco
+    const conSuma = esUnoMas(reto); // "29 + 1 = [hueco]" desde que sube lo que sube
     const sumando = conSuma && reto.subido;
-    const hayHueco = sumando || reto.tipo === 'leer'; // dónde va la tarjeta: lo que se lee, o lo que sale de sumar
+    const hayHueco = sumando || reto.tipo === 'leer' || camino; // dónde va la tarjeta: lo que se lee, lo que sale de sumar o lo que falta
 
     // ---------- lo que se ve: el número (o su hueco), el tren y el andén ----------
     // La palabra que se ve debajo: la del número que enseña el reto ahora (ninguna mientras se espera la respuesta).
@@ -103,10 +109,24 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     const cifra = div('tren-cifra');
     const palabra = div('tren-palabra');
     let casillaHueco = cifra; // adonde llevan las tarjetas (y la mano)
-    if (hayHueco) {
+    let fila = null; // el camino: 4 casillas de lado a lado
+    if (camino) {
+      const { lado: ladoFila, hueco: huecoFila } = medidasFila(apaisado ? ancho - ANCHO_COLUMNA_APAISADO : ancho, reto.fila.length);
+      const altoFila = apaisado ? HUECO_NUMERO.altoApaisado : ALTO_TARJETA;
+      fila = div('tren-fila');
+      fila.style.gap = `${huecoFila}px`;
+      const ancho1 = ladoFila - CANTO_FICHA; // la ficha ocupa su cara más el canto y el reborde: 4 casillas juntas no pasan del ancho
+      for (const n of reto.fila) {
+        const casilla = div(n === null ? 'tren-hueco' : 'tren-fijo');
+        casilla.innerHTML = n !== null ? tarjeta({ valor: n, ancho: ancho1, alto: altoFila, estado: 'encajada' })
+          : completo ? tarjeta({ valor: resultado(reto), ancho: ancho1, alto: altoFila, estado: 'encajada' }) : huecoNumero(ancho1, altoFila);
+        if (n === null) casillaHueco = casilla;
+        fila.append(casilla);
+      }
+    } else if (hayHueco) {
       if (sumando) {
         const suma = div('tren-suma');
-        suma.textContent = `${reto.inicio} + 1 =`;
+        suma.textContent = `${reto.inicio} + ${resultado(reto) - reto.inicio} =`;
         cifra.append(suma);
       }
       casillaHueco = div('tren-hueco');
@@ -123,14 +143,15 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
       numero.append(altavoz);
     }
 
-    const { elemento: trenEl, abierto, llenos } = trenDe(trenVisto(reto, llenando));
+    const { elemento: trenEl, abierto, llenos } = camino ? {} : trenDe(trenVisto(reto, llenando));
     const zona = div('tren-zona');
-    zona.append(trenEl);
+    zona.append(camino ? fila : trenEl);
     if (encaja) (hayHueco ? casillaHueco : zona).classList.add('encaja');
     // La pista rodea los vagones llenos (o todo el tren si aún no hay ninguno) o el vagón abierto. Un fallo la enciende sin redibujar.
     const marcarPista = () => {
       const queMirar = llenando ? null : pista(estado.tanda);
-      if (queMirar === 'sueltos') abierto.classList.add('tren-pista');
+      if (queMirar === 'fila') fila.classList.add('tren-pista');
+      else if (queMirar === 'sueltos') abierto.classList.add('tren-pista');
       else if (queMirar === 'vagones') (llenos.childElementCount ? llenos : zona).classList.add('tren-pista');
     };
     marcarPista();
@@ -139,7 +160,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     const sobre = (el) => (x, y) => dentroDe(el.getBoundingClientRect(), x, y, MARGEN_SOLTAR);
     const enElVagon = sobre(abierto);
     const enElTren = sobre(zona);
-    const enElNumero = sobre(numero);
+    const enElNumero = sobre(camino ? fila : numero);
     // Un fallo vuelve la pieza deslizándose y, al llegar, rebota un poco; solo suma al conteo de la pista.
     // Los manejadores leen `estado.tanda` para cambiar la partida: un fallo no redibuja, y `tanda` (la del dibujo) se quedaría con el conteo viejo.
     const cambiar = (nueva, extra = {}) => { // la jugada buena: se anota y se redibuja
@@ -196,6 +217,14 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
       llenos.addEventListener('click', (e) => { if (e.target.closest('.tren-lleno')) cambiar(quitar(estado.tanda, 'vagon')); });
       abierto.addEventListener('click', () => { if (reto.sueltos > 0) cambiar(quitar(estado.tanda, 'pasajero')); });
       trenEl.classList.add('tren-quitable');
+    } else if (reto.tipo === 'diez' && !reto.subido) { // se sube un vagón lleno al tren
+      anden.append(bandeja({ piezas: [{
+        etiqueta: 'VAGÓN DE 10',
+        html: elVagon(),
+        ancho: LADO_TACTIL,
+        crearFantasma: (casilla) => arrastres.crear(casilla, fichaVagon()),
+        alSoltar: ({ centroX, centroY }) => (enElTren(centroX, centroY) ? cambiar(subir(estado.tanda)) : arrastres.fallar()),
+      }] }));
     } else if (conSuma && !reto.subido) {
       anden.append(bandeja({ piezas: [{
         etiqueta: 'PASAJERO',
@@ -230,7 +259,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
       if (!toca || llenando) return;
       cancelarMano();
       const casillas = anden.querySelectorAll('.bandeja-casilla');
-      const [casillaVagon, casillaPasajero] = armando ? casillas : [undefined, casillas[0]];
+      const [casillaVagon, casillaPasajero] = armando ? casillas : reto.tipo === 'diez' ? [casillas[0]] : [undefined, casillas[0]];
       const llevar = (desde, hasta, ficha) => { cancelarMano = manoFantasma({ desde: centro(desde), hasta: centro(hasta), pieza: ficha }); };
       if (toca.tipo === 'pasajero') llevar(casillaPasajero, abierto, fichaPasajero());
       else if (toca.tipo === 'vagon') llevar(casillaVagon, zona, fichaVagon());
@@ -248,14 +277,14 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
         accion: accionDemo(completo || llenando, demostrar),
       }),
       tira({ total: totalRetos(tanda), hechas: retosHechos(tanda), color: 'cobalto' }),
-      consigna(consignaDe(tanda)), numero, zona, anden,
+      consigna(consignaDe(tanda)), ...(camino ? [] : [numero]), zona, anden,
     );
     contenedor.append(pantalla); // ya en la página, para medir cuánto sitio sobra
 
     // El tren se escala entero (canto incluido) para llenar la zona sin salirse.
     const caja = zona.getBoundingClientRect();
-    const escala = Math.max(0.1, Math.min(caja.width / ANCHO_TREN, caja.height / trenEl.offsetHeight, ESCALA_MAX));
-    trenEl.style.transform = `scale(${escala})`;
+    const escala = camino ? 1 : Math.max(0.1, Math.min(caja.width / ANCHO_TREN, caja.height / trenEl.offsetHeight, ESCALA_MAX));
+    if (!camino) trenEl.style.transform = `scale(${escala})`;
 
     if (llenando) { // el vagón lleno se ve un momento y luego se encoge hacia los llenos
       plazos.esperar(ESPERA_LLENO).then(() => {

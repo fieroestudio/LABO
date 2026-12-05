@@ -1,5 +1,5 @@
 // LABO — Eco de ritmos: la tanda y sus retos. Lógica pura (sin DOM ni guardado).
-// Una tanda es { largos, indice, reto, propuesta, terminada }. El reto en curso es
+// Una tanda es { nivel, largos, indice, reto, propuesta, terminada }. El reto en curso es
 // { secuencia, hechas, escuchado, fallos }: `secuencia` son pads (0 a 3), `hechas` cuántos lleva bien seguidos,
 // `fallos` los pads equivocados desde que la oyó por última vez (a 2 se enciende la pista: volver a escuchar).
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
@@ -17,6 +17,10 @@ export const REPARTO = {
   medias: { 3: [2, 3, 4], 5: [2, 3, 3, 4, 4], 8: [2, 3, 3, 3, 4, 4, 4, 4] },
   largas: { 3: [4, 5, 6], 5: [3, 4, 5, 5, 6], 8: [3, 4, 4, 5, 5, 5, 6, 6] },
 };
+REPARTO.xilofono = REPARTO.largas; // los mismos largos, pero los 4 pads suenan como xilófono
+// En el nivel 'xilofono' cada pad es una nota del xilófono (de grave a agudo, nombres de `NOTAS` en audio/sonidos.js): solo cambia la altura.
+export const NOTAS_XILOFONO = ['do', 'mi', 'sol', 'do2'];
+export const soloXilofono = (tanda) => tanda.nivel === 'xilofono';
 export const PROPUESTAS = [
   'DA 3 PALMADAS\nY QUE ALGUIEN\nTE LAS COPIE',
   'TOCA UN RITMO\nEN LA MESA\nCON LAS MANOS',
@@ -45,7 +49,7 @@ export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, nive
   const largos = REPARTO[nivel]?.[retos];
   if (!largos) throw new Error(`Tanda desconocida: ${nivel} con ${retos} retos`);
   return {
-    largos, indice: 0, terminada: false, conPista: 0,
+    nivel, largos, indice: 0, terminada: false, conPista: 0,
     reto: nuevoReto(largos[0], [], azar),
     propuesta: PROPUESTAS[entero(PROPUESTAS.length, azar)],
   };
