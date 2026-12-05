@@ -92,3 +92,13 @@
 
 /* Papelera: cada tarjeta es la miniatura con su RECUPERAR debajo; la lista es la de la nevera. */
 .papelera-tarjeta { display: flex; flex-direction: column; gap: var(--s1); }
+
+/* Pantalla de un ajuste: el texto de explicación, alineado a la izquierda (los párrafos, juntos); el nivel actual, más grueso. */
+.rincon-texto.explicacion { text-align: left; }
+.explicacion p + p { margin-top: var(--s-half); }
+.explicacion .actual { font-weight: 800; }
+/* Girado: VOLVER y el botón en la primera fila, y debajo el texto a todo el ancho en dos columnas. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.rincon-ajuste > .rincon-botones { grid-column: 2; grid-template-columns: 1fr; }
+  .pantalla.rincon-ajuste > .rincon-texto { grid-column: 1 / -1; align-self: start; column-count: 2; column-gap: var(--s2); }
+}
