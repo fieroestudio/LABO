@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { NOTAS } from '../../../src/audio/sonidos.js';
 import {
-  nuevaSecuencia, nuevaTanda, escuchado, pista, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PADS, PROPUESTAS, REPARTO, totalRetos,
+  NOTAS_XILOFONO, soloXilofono, nuevaSecuencia, nuevaTanda, escuchado, pista, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PADS, PROPUESTAS, REPARTO, totalRetos,
 } from '../../../src/juegos/eco-ritmos/logica.js';
 
 function azarCon(semilla) {
@@ -162,4 +163,17 @@ test('cada nivel y tamaño de tanda da su reparto, sin repetir tres pads ni la s
 test('un nivel o tamaño que no existe no crea tanda', () => {
   assert.throws(() => nuevaTanda({ nivel: 'enormes' }));
   assert.throws(() => nuevaTanda({ retos: 4 }));
+});
+
+test("xilófono: los largos son los de 'largas' y los 4 pads suenan como xilófono con 4 notas distintas, de grave a agudo", () => {
+  for (const retos of [3, 5, 8]) assert.deepEqual(REPARTO.xilofono[retos], REPARTO.largas[retos]);
+  assert.equal(soloXilofono(nuevaTanda({ nivel: 'xilofono' })), true);
+  assert.equal(soloXilofono(nuevaTanda({ nivel: 'largas' })), false);
+  const frecuencias = NOTAS_XILOFONO.map((nota) => NOTAS[nota]);
+  assert.equal(frecuencias.length, 4);
+  assert.ok(frecuencias.every((f, i) => f > 0 && (i === 0 || f > frecuencias[i - 1])), 'cuatro notas de grave a agudo');
+  let tanda = nuevaTanda({ nivel: 'xilofono', retos: 8, azar: azarCon(3) });
+  const largos = [];
+  while (!tanda.terminada) { largos.push(tanda.reto.secuencia.length); tanda = avanzar(tanda, azarCon(4)); }
+  assert.deepEqual(largos, REPARTO.largas[8]);
 });

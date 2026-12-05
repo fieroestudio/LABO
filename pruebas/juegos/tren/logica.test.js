@@ -301,3 +301,130 @@ test('hasta 99: ningún número de la tanda pasa de 99 (con 3, 5 y 8 retos)', ()
 test('un tamaño de tanda que no existe no crea tanda', () => {
   assert.throws(() => nuevaTanda({ retos: 4 }));
 });
+
+// ---------- nivel 'decenas': diez más y camino de números ----------
+
+const tandaDecenas = (retos, semilla) => {
+  const azar = azarCon(semilla);
+  let tanda = nuevaTanda({ azar, retos, hasta: 'decenas' });
+  const hechos = [];
+  while (!tanda.terminada) { hechos.push(tanda.reto); tanda = avanzar(tanda, azar); }
+  return hechos;
+};
+const REPARTO_ESPERADO = {
+  3: ['diez', 'camino', 'cien'],
+  5: ['leer', 'diez', 'camino', 'diez', 'cien'],
+  8: ['leer', 'hacer', 'diez', 'diez', 'camino', 'camino', 'decena', 'cien'],
+};
+
+test('decenas: el reparto de 3, 5 y 8 retos, sin ningún número repetido en la tanda', () => {
+  for (const retos of [3, 5, 8]) {
+    for (let semilla = 0; semilla < 1500; semilla++) {
+      const hechos = tandaDecenas(retos, semilla);
+      assert.deepEqual(hechos.map((r) => r.tipo), REPARTO_ESPERADO[retos], `${retos} retos, semilla ${semilla}`);
+      assert.equal(totalRetos(nuevaTanda({ retos, hasta: 'decenas' })), retos);
+      const numeros = hechos.flatMap((r) => {
+        if (r.tipo === 'diez') return [r.inicio, r.inicio + 10];
+        if (r.tipo === 'camino') return r.fila.map((n) => n ?? r.respuesta);
+        return r.inicio === undefined ? [resultado(r)] : [r.inicio, r.inicio + 1];
+      });
+      assert.equal(new Set(numeros).size, numeros.length, `${retos} retos, semilla ${semilla}: número repetido`);
+    }
+  }
+});
+
+test('diez: de 11 a 89 sin decenas exactas, y a lo sumo uno de 91 a 99 por tanda', () => {
+  for (let semilla = 0; semilla < 1500; semilla++) {
+    const dieces = tandaDecenas(8, semilla).filter((r) => r.tipo === 'diez');
+    for (const { inicio } of dieces) assert.ok(inicio >= 11 && inicio <= 99 && inicio % 10 !== 0, `inicio ${inicio}`);
+    assert.ok(dieces.filter((r) => r.inicio > 90).length <= 1, `semilla ${semilla}: dos que pasan de 100`);
+  }
+});
+
+test('diez: la buena es inicio + 10 y las equivocadas son sumar uno o sumar once', () => {
+  for (let semilla = 0; semilla < 200; semilla++) {
+    const reto = nuevoReto('diez', [], azarCon(semilla));
+    assert.equal(resultado(reto), reto.inicio + 10);
+    assert.deepEqual([...reto.tarjetas].sort((a, b) => a - b), [reto.inicio + 1, reto.inicio + 10, reto.inicio + 11]);
+  }
+});
+
+test('diez: antes de subir el vagón no se coloca nada; después, la buena acaba el reto y la mala suma un fallo', () => {
+  const tanda = conReto(nuevoReto('diez', [], azarCon(2)));
+  const buena = tanda.reto.inicio + 10;
+  assert.equal(consigna(tanda), 'SUBE UN VAGÓN LLENO');
+  assert.deepEqual(colocar(tanda, buena), { tanda, acierto: false });
+  assert.deepEqual(siguienteJugada(tanda), { tipo: 'vagon' });
+  const subida = subir(tanda);
+  assert.equal(consigna(subida), '¿CUÁNTOS HAY AHORA?');
+  assert.deepEqual(siguienteJugada(subida), { tipo: 'tarjeta', valor: buena });
+  const fallada = colocar(subida, tanda.reto.inicio + 1);
+  assert.equal(fallada.acierto, false);
+  assert.equal(fallada.tanda.reto.fallos, 1);
+  const hecha = colocar(subida, buena);
+  assert.equal(hecha.acierto, true);
+  assert.equal(retoCompleto(hecha.tanda), true);
+  assert.equal(siguienteJugada(hecha.tanda), null);
+});
+
+test('diez: la pista, tras 2 fallos, señala los vagones (nunca la respuesta)', () => {
+  const subida = subir(conReto(nuevoReto('diez', [], azarCon(2))));
+  const mala = subida.reto.inicio + 1;
+  const dos = colocar(colocar(subida, mala).tanda, mala).tanda;
+  assert.equal(pista(subida), null);
+  assert.equal(pista(dos), 'vagones');
+});
+
+test('camino: 4 números con el hueco en el cambio de decena y 3 tarjetas, una sola buena', () => {
+  const vistas = new Set();
+  for (let semilla = 0; semilla < 2000; semilla++) {
+    const reto = nuevoReto('camino', [], azarCon(semilla));
+    const [a, b, hueco, d] = reto.fila;
+    vistas.add(reto.respuesta);
+    assert.equal(hueco, null);
+    assert.equal(b, a + 1);
+    assert.equal(reto.respuesta % 10, 0, 'la respuesta es la decena nueva');
+    assert.equal(reto.respuesta, b + 1);
+    assert.equal(d, reto.respuesta + 1);
+    assert.equal(resultado(reto), reto.respuesta);
+    assert.equal(reto.tarjetas.length, 3);
+    assert.equal(new Set(reto.tarjetas).size, 3);
+    assert.equal(reto.tarjetas.filter((n) => n === reto.respuesta).length, 1);
+    assert.ok(reto.tarjetas.every((n) => Number.isInteger(n) && n > 0));
+  }
+  assert.deepEqual([...vistas].sort((x, y) => x - y), [20, 30, 40, 50, 60, 70, 80, 90, 100], 'salen todas las decenas, también 98, 99, __, 101');
+});
+
+test('camino: la equivocadas son las de siempre (X10 y X0, y las de 100)', () => {
+  const malas = (respuesta) => {
+    for (let semilla = 0; semilla < 2000; semilla++) {
+      const r = nuevoReto('camino', [], azarCon(semilla));
+      if (r.respuesta === respuesta) return r.tarjetas.filter((n) => n !== respuesta).sort((x, y) => x - y);
+    }
+    throw new Error('no salió');
+  };
+  assert.deepEqual(malas(30), [20, 210]);
+  assert.deepEqual(malas(100), [90, 910]);
+});
+
+test('camino: se coloca desde el principio, sin subir nada; la mala suma un fallo y a 2 la pista rodea la fila', () => {
+  const tanda = conReto(nuevoReto('camino', [], azarCon(6)));
+  assert.equal(consigna(tanda), '¿QUÉ NÚMERO FALTA?');
+  assert.deepEqual(siguienteJugada(tanda), { tipo: 'tarjeta', valor: tanda.reto.respuesta });
+  assert.equal(subir(tanda), tanda, 'no hay nada que subir');
+  const mala = tanda.reto.tarjetas.find((n) => n !== tanda.reto.respuesta);
+  const dos = colocar(colocar(tanda, mala).tanda, mala).tanda;
+  assert.equal(dos.reto.fallos, 2);
+  assert.equal(pista(tanda), null);
+  assert.equal(pista(dos), 'fila');
+  const { tanda: hecha, acierto } = colocar(dos, tanda.reto.respuesta);
+  assert.equal(acierto, true);
+  assert.equal(pista(hecha), null);
+  assert.equal(siguienteJugada(hecha), null);
+});
+
+test('el nivel de la tanda debe existir en la lista de niveles del Tren', () => {
+  assert.throws(() => nuevaTanda({ hasta: 'raro' }));
+  assert.equal(nuevaTanda({ hasta: 99 }).tipos.includes('cien'), false);
+  assert.equal(nuevaTanda({ hasta: 120 }).tipos.includes('cien'), true);
+});

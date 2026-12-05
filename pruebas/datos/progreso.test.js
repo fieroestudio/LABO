@@ -7,7 +7,7 @@ import {
   bajaConPista, configuraciones, guardarProgreso, JUEGOS, leerProgreso, NIVELES, progresoPorDefecto, registrarTanda, siguienteConfiguracion, siguienteProgreso, SUBE_TRAS,
 } from '../../src/datos/progreso.js';
 
-const LISTA = NIVELES.eco.lista; // cortas, medias, largas
+const LISTA = ['cortas', 'medias', 'largas']; // una lista cualquiera: las reglas no dependen del juego
 const auto = (nivel, limpias = 0, minimo = LISTA[0]) => ({ modo: 'auto', minimo, nivel, limpias });
 const limpia = (retos = 5) => ({ retos, conPista: 0 });
 const conPista = (n, retos = 5) => ({ retos, conPista: n });
@@ -48,6 +48,14 @@ test('nunca baja del mínimo ni sube del último nivel', () => {
   assert.ok(estado.limpias <= SUBE_TRAS, 'el contador no crece sin fin');
 });
 
+test('los niveles nuevos son los últimos de su lista: solo se llega con tandas limpias en el anterior', () => {
+  assert.deepEqual(NIVELES.eco.lista.slice(-2), ['largas', 'xilofono']);
+  assert.deepEqual(NIVELES.tren.lista, [99, 120, 'decenas']);
+  const dosLimpias = (estado, lista) => siguienteProgreso(siguienteProgreso(estado, limpia(), lista), limpia(), lista);
+  assert.equal(dosLimpias({ ...auto('largas'), minimo: 'cortas' }, NIVELES.eco.lista).nivel, 'xilofono');
+  assert.equal(dosLimpias({ modo: 'auto', minimo: 99, nivel: 120, limpias: 0 }, NIVELES.tren.lista).nivel, 'decenas');
+});
+
 test('fijo no cambia nunca', () => {
   const fijo = { modo: 'solo', minimo: 'medias', nivel: 'medias', limpias: 0 };
   assert.deepEqual(siguienteProgreso(fijo, limpia(), LISTA), fijo);
@@ -61,10 +69,10 @@ test('no toca el estado que recibe', () => {
 
 test('configuraciones: automático, automático desde cada nivel menos el último, y solo cada nivel', () => {
   assert.deepEqual(configuraciones('eco'), [
-    { modo: 'auto', minimo: 'cortas' }, { modo: 'auto', minimo: 'medias' },
-    { modo: 'solo', minimo: 'cortas' }, { modo: 'solo', minimo: 'medias' }, { modo: 'solo', minimo: 'largas' },
+    { modo: 'auto', minimo: 'cortas' }, { modo: 'auto', minimo: 'medias' }, { modo: 'auto', minimo: 'largas' },
+    { modo: 'solo', minimo: 'cortas' }, { modo: 'solo', minimo: 'medias' }, { modo: 'solo', minimo: 'largas' }, { modo: 'solo', minimo: 'xilofono' },
   ]);
-  assert.equal(configuraciones('tren').length, 3, 'dos niveles: automático y los dos fijos');
+  assert.equal(configuraciones('tren').length, 5, 'tres niveles: automático desde los dos primeros y los tres fijos');
 });
 
 test('el rincón recorre todas las configuraciones y da la vuelta', () => {
@@ -80,8 +88,8 @@ test('el rincón recorre todas las configuraciones y da la vuelta', () => {
 test('cambiar de configuración: sube al mínimo si el nivel queda por debajo; fijo → automático empieza en el de por defecto', () => {
   assert.deepEqual(siguienteConfiguracion('eco', auto('cortas')), auto('medias', 0, 'medias'), 'el mínimo sube el nivel');
   assert.deepEqual(siguienteConfiguracion('eco', auto('largas', 1)), auto('largas', 0, 'medias'), 'el nivel actual se conserva si ya cumple');
-  assert.deepEqual(siguienteConfiguracion('eco', auto('largas', 0, 'medias')), { modo: 'solo', minimo: 'cortas', nivel: 'cortas', limpias: 0 });
-  const ultimoFijo = { modo: 'solo', minimo: 'largas', nivel: 'largas', limpias: 0 };
+  assert.deepEqual(siguienteConfiguracion('eco', auto('largas', 0, 'largas')), { modo: 'solo', minimo: 'cortas', nivel: 'cortas', limpias: 0 });
+  const ultimoFijo = { modo: 'solo', minimo: 'xilofono', nivel: 'xilofono', limpias: 0 };
   assert.deepEqual(siguienteConfiguracion('eco', ultimoFijo), auto('medias'), 'al dar la vuelta no empieza en el nivel más difícil');
 });
 
@@ -99,7 +107,7 @@ test('un estado guardado que no vale vuelve al de por defecto, solo ese juego', 
   await m.put('ajustes/progreso/principal', { versionEsquema: 1, juegos: {
     eco: { modo: 'auto', minimo: 'largas', nivel: 'cortas', limpias: 0 },
     robot: { modo: 'raro', minimo: 'facil', nivel: 'facil', limpias: 0 },
-    tren: { modo: 'auto', minimo: 120, nivel: 120, limpias: 0 },
+    tren: { modo: 'auto', minimo: 'decenas', nivel: 'decenas', limpias: 0 },
     taller: { modo: 'solo', minimo: 'relleno', nivel: 'relleno', limpias: 0 },
     completa: { modo: 'auto', minimo: 'un-hueco', nivel: 'dos-huecos', limpias: -1 },
   } });

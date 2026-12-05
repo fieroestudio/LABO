@@ -75,6 +75,16 @@ const PANTALLAS = [
   { nombre: 'tren: uno más con la pista', montar: 'tren-ayuda', pasos: ['JUGAR'] },
   { nombre: 'tren: uno más completo', montar: 'tren-completo', pasos: ['JUGAR'] },
   { nombre: 'tren: quinto reto, 119 + 1 = hueco y 129', montar: 'tren-119', pasos: ['JUGAR'] },
+  { nombre: 'tren de 10 en 10 con 8 retos (entrando)', ajustes: { retos: 8, tren: 'decenas' }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
+  { nombre: 'tren: diez más (sube un vagón lleno)', montar: 'tren-diez', pasos: ['JUGAR'] },
+  { nombre: 'tren: diez más con 95 + 10 (pasa de 100)', montar: 'tren-diez-95', pasos: ['JUGAR'] },
+  { nombre: 'tren: diez más con la pista', montar: 'tren-diez-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'tren: diez más completo', montar: 'tren-diez-completo', pasos: ['JUGAR'] },
+  { nombre: 'tren: camino de números (28, 29, hueco, 31)', montar: 'tren-camino', pasos: ['JUGAR'] },
+  { nombre: 'tren: camino 98, 99, hueco, 101', montar: 'tren-camino-100', pasos: ['JUGAR'] },
+  { nombre: 'tren: camino con la pista', montar: 'tren-camino-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'tren: camino completo', montar: 'tren-camino-completo', pasos: ['JUGAR'] },
+  { nombre: 'eco: nivel xilófono con 8 retos', ajustes: { retos: 8, eco: 'xilofono' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS'] },
   { nombre: 'tren: vagón lleno (antes de encogerse)', montar: 'tren-llenando', pasos: ['JUGAR'] },
   { nombre: 'final de tanda', montar: 'finDeTanda', pasos: ['JUGAR'] },
   { nombre: 'nevera', pasos: ['JUGAR', 'LA NEVERA'], permiteScroll: '.nevera-lista' },
@@ -230,8 +240,12 @@ async function montar(cual) {
       'tren-completo': retoDe('decena', 29, { subido: true, colocada: true }),
       'tren-119': retoDe('cien', 119, { subido: true }), // el tren más lleno (1 + 2 vagones + 9) y la suma más ancha
       'tren-llenando': retoDe('decena', 39, { subido: true }),
+      'tren-diez': retoDe('diez', 34), 'tren-diez-95': retoDe('diez', 95), 'tren-diez-ayuda': retoDe('diez', 34, { subido: true, fallos: 2 }),
+      'tren-diez-completo': retoDe('diez', 34, { subido: true, colocada: true }),
+      'tren-camino': retoDe('camino', 30), 'tren-camino-100': retoDe('camino', 100), 'tren-camino-ayuda': retoDe('camino', 30, { fallos: 2 }),
+      'tren-camino-completo': retoDe('camino', 100, { colocada: true }),
     };
-    const indices = { 'tren-leer-ayuda': 0, 'tren-leer-completo': 0, 'tren-119': 4, 'tren-subido': 2, 'tren-ayuda': 2, 'tren-completo': 2, 'tren-llenando': 2 };
+    const indices = { 'tren-diez': 2, 'tren-diez-95': 2, 'tren-diez-ayuda': 2, 'tren-diez-completo': 2, 'tren-camino': 3, 'tren-camino-100': 3, 'tren-camino-ayuda': 3, 'tren-camino-completo': 3, 'tren-leer-ayuda': 0, 'tren-leer-completo': 0, 'tren-119': 4, 'tren-subido': 2, 'tren-ayuda': 2, 'tren-completo': 2, 'tren-llenando': 2 };
     const estado = { tanda: tanda(retos[cual], indices[cual] ?? 1), vistos: { tren: Promise.resolve(true) }, llenando: cual === 'tren-llenando' };
     app.replaceChildren();
     trenDecenas(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });

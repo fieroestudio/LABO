@@ -25,6 +25,10 @@
   to { transform: none; }
 }
 
+/* El camino de números: 4 tarjetas de lado a lado (3 fijas y el hueco); la pista rodea la fila entera. */
+.tren-fila { display: flex; justify-content: center; align-items: center; }
+.tren-fila svg { display: block; }
+
 /* El tren se dibuja a su tamaño natural y la pantalla lo escala (transform) para que llene la zona. */
 .tren-zona { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; }
 .tren { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
