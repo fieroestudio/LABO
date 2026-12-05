@@ -17,7 +17,7 @@ import { crearPlazos } from '../../interfaz/plazos.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { acorde, finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { grupo, NOTAS, tocar } from '../../audio/sonidos.js';
-import { avanzar, CONSIGNA, escuchado, nuevaTanda, pista, retoCompleto, retosHechos, siguientePad, tocarPad, LARGOS } from './logica.js';
+import { avanzar, CONSIGNA, escuchado, nuevaTanda, pista, retoCompleto, retosHechos, siguientePad, tocarPad, totalRetos } from './logica.js';
 
 const JUEGO = 'eco-ritmos';
 // De grave a agudo, en orden de lectura; los colores van de oscuro a claro (una pista más para distinguirlos).
@@ -40,8 +40,8 @@ const SEPARACION = 8;
 const GLOBO = 3000;          // ms que el globo del volumen se queda al tocar el altavoz
 const LADO_GLOBO = 96;
 
-export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
-  estado.tanda ??= nuevaTanda();
+export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
+  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, nivel: ajustes.eco });
   estado.altavozSalto ??= false; // el altavoz salta una vez, al entrar en el juego (no en cada reto)
   const plazos = crearPlazos(); // todos se cancelan al salir
   const secuencia = grupo(); // lo que suena de la secuencia: cancelarlo no deja sonidos colgados
@@ -158,7 +158,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const botonEscucha = completo
       ? boton({
         ancho: ANCHO_ESCUCHA, alto: ALTO_ESCUCHA, color: 'hoja', icono: 'siguiente', disposicion: 'solo',
-        etiqueta: tanda.indice + 1 === LARGOS.length ? 'TERMINAR' : 'SIGUIENTE',
+        etiqueta: tanda.indice + 1 === totalRetos(tanda) ? 'TERMINAR' : 'SIGUIENTE',
         alPulsar: () => { estado.tanda = avanzar(estado.tanda); dibujar(); },
       })
       : boton({ ancho: ANCHO_ESCUCHA, alto: ALTO_ESCUCHA, color: 'hoja', icono: 'play', disposicion: 'solo', etiqueta: 'ESCUCHA', ayuda: conPista, alPulsar: escucha });
@@ -214,7 +214,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
         alVolver: () => ir('area', { area: 'musica' }),
         accion: accionDemo(completo, demostrar),
       }),
-      tira({ total: LARGOS.length, hechas: retosHechos(tanda), color: 'hoja' }),
+      tira({ total: totalRetos(tanda), hechas: retosHechos(tanda), color: 'hoja' }),
       consigna(CONSIGNA),
       cajaPads,
       elementoMarcas,

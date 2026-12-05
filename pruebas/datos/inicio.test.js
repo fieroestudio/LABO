@@ -24,3 +24,19 @@ test('si abre pero falla al leer o escribir el perfil, también arranca con memo
   assert.notEqual(almacen, roto);
   assert.equal(perfil.id, 'principal');
 });
+
+test('iniciarDatos también devuelve los ajustes de los juegos (los guardados, o los de por defecto)', async () => {
+  const m = crearMemoria();
+  await m.put('ajustes/juegos/principal', { versionEsquema: 1, valores: { retos: 8 } });
+  assert.equal((await iniciarDatos(async () => m)).ajustes.retos, 8);
+  assert.equal((await iniciarDatos(async () => crearMemoria())).ajustes.retos, 5);
+});
+
+test('si fallan solo los ajustes, el guardado sigue siendo el real', async () => {
+  const m = crearMemoria();
+  const get = m.get.bind(m);
+  m.get = async (clave) => { if (clave.startsWith('ajustes/')) throw new Error('registro roto'); return get(clave); };
+  const { almacen, ajustes } = await sinRuido(() => iniciarDatos(async () => m));
+  assert.equal(almacen, m);
+  assert.equal(ajustes.retos, 5);
+});

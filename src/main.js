@@ -23,9 +23,9 @@ import { purgar } from './datos/papelera.js';
 // Pide que el navegador no borre lo guardado por falta de espacio (puede negarlo: no pasa nada).
 navigator.storage?.persist?.();
 
-const { almacen, perfil } = await iniciarDatos();
+const { almacen, perfil, ajustes } = await iniciarDatos();
 purgar(almacen).catch((error) => console.error('No se pudo vaciar la papelera', error)); // vacía lo tirado hace más de 30 días, sin retrasar el arranque
-iniciarNavegacion(document.getElementById('app'), { arranque, primeraVez, casa, area, mesa, taller, eco, robot, tren: trenDecenas, monstruo, nevera, acciones, tirar, rincon }, 'arranque', { almacen, perfil, miniaturas: { mesa: miniaturaMesa, monstruo: miniaturaMonstruo } });
+iniciarNavegacion(document.getElementById('app'), { arranque, primeraVez, casa, area, mesa, taller, eco, robot, tren: trenDecenas, monstruo, nevera, acciones, tirar, rincon }, 'arranque', { almacen, perfil, ajustes, miniaturas: { mesa: miniaturaMesa, monstruo: miniaturaMonstruo } });
 
 // Tras la carga, para que la caché del service worker no compita con el primer pintado.
 if ('serviceWorker' in navigator) {

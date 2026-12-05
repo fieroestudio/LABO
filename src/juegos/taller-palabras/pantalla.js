@@ -20,7 +20,7 @@ import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
 import { CAJA_DIBUJO, PALABRAS } from './palabras.js';
-import { avanzar, colocar, CONSIGNA, nuevaTanda, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, RETOS_POR_TANDA } from './logica.js';
+import { avanzar, colocar, CONSIGNA, nuevaTanda, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, totalRetos } from './logica.js';
 
 const JUEGO = 'taller-palabras';
 const LADO_LETRA = 64;        // cara de la letra en la bandeja y en el aire
@@ -36,8 +36,8 @@ const APAISADO = '(orientation: landscape) and (max-height: 560px)'; // el mismo
 const textoDe = Object.fromEntries(PALABRAS.map((p) => [p.texto, p]));
 const letraEn = (letra, estado, lado = LADO_LETRA) => fichaLetra({ letra, lado, estado, fondo: estado === 'reposo' ? 'papel' : 'kraft' });
 
-export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
-  estado.tanda ??= nuevaTanda({ nivel: estado.nivel, excluir: estado.excluir });
+export function taller(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
+  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, nivel: ajustes.taller, excluir: estado.excluir });
   let limpiarPantalla = () => {};
 
   // Cada cambio redibuja la pantalla entera desde `estado`, igual que al girar el móvil.
@@ -57,7 +57,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
       contenedor.append(finDeTanda({
         ancho, color: 'tomate', propuesta: tanda.propuesta,
         alCasa: () => ir('casa'),
-        alOtra: () => ir('taller', { nivel: tanda.nivel, excluir: tanda.palabras }),
+        alOtra: () => ir('taller', { excluir: tanda.palabras }),
       }));
       return () => {};
     }
@@ -167,7 +167,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
         alVolver,
         accion: accionDemo(completo, demostrar),
       }),
-      tira({ total: RETOS_POR_TANDA, hechas: retosHechos(tanda), color: 'tomate' }),
+      tira({ total: totalRetos(tanda), hechas: retosHechos(tanda), color: 'tomate' }),
       consigna(CONSIGNA),
       tarjeta,
       huecos,

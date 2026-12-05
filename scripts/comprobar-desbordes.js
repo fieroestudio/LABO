@@ -51,11 +51,16 @@ const PANTALLAS = [
   { nombre: 'eco de ritmos: secuencia sonando', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS', 'ESCUCHA', { esperar: 300 }] },
   { nombre: 'eco de ritmos: secuencia oída', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS', 'ESCUCHA', { esperar: 2200 }] },
   { nombre: 'números', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA'] },
+  { nombre: 'eco con 8 retos (tira de 8)', ajustes: { retos: 8, eco: 'largas' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS'] },
+  { nombre: 'eco: reto de 6 notas con la tira de 8', montar: 'eco-6', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 1', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'ROBOT'] },
   { nombre: 'robot nivel 2', montar: 'robot-2', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: tira llena', montar: 'robot-2-llena', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: con la pista', montar: 'robot-2-ayuda', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: reto completo', montar: 'robot-2-completo', pasos: ['JUGAR'] },
+  { nombre: 'robot difícil: distancia 5 con 8 retos', montar: 'robot-5', pasos: ['JUGAR'] },
+  { nombre: 'tren con 8 retos hasta 99', ajustes: { retos: 8, tren: 99 }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
+  { nombre: 'taller con 9 letras y 8 retos', ajustes: { retos: 8, taller: 'relleno' }, pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
   { nombre: 'tren: leer (entrando)', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
   { nombre: 'tren: leer con la pista', montar: 'tren-leer-ayuda', pasos: ['JUGAR'] },
   { nombre: 'tren: leer completo', montar: 'tren-leer-completo', pasos: ['JUGAR'] },
@@ -78,6 +83,7 @@ const PANTALLAS = [
   { nombre: 'rincón: olvidado', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, 'HE OLVIDADO EL PIN'] },
   { nombre: 'rincón: pregunta (primera vez)', sin: true, hayMonstruo: true, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
   { nombre: 'rincón: dentro', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }] },
+  { nombre: 'rincón: ajustes', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS'] },
   { nombre: 'rincón: papelera', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'rincón: papelera con una escena', permiteScroll: '.nevera-lista', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR', { hold: 'SÍ, TIRAR' }, 'VOLVER', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'] },
   { nombre: 'rincón: empezar de cero', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'EMPEZAR DE CERO'] },
@@ -101,8 +107,8 @@ async function esperarServidor() {
 }
 
 // Deja guardado un monstruo en casa y un PIN (1234), como si el perfil ya se hubiera usado.
-async function sembrar(pagina, { monstruo, pin }) {
-  await pagina.evaluate(async ({ monstruo, pin }) => {
+async function sembrar(pagina, { monstruo, pin, ajustes }) {
+  await pagina.evaluate(async ({ monstruo, pin, ajustes }) => {
     const { abrirAlmacen } = await import('./src/datos/almacen.js');
     const { perfilPrincipal } = await import('./src/datos/perfiles.js');
     const { guardarMonstruo } = await import('./src/datos/monstruos.js');
@@ -119,7 +125,9 @@ async function sembrar(pagina, { monstruo, pin }) {
       await guardarMonstruo(almacen, perfil, { contenido: escena, lienzo: { ancho: 300, alto: 300 } });
     }
     if (pin) await guardarPin(almacen, '1234');
-  }, { monstruo, pin });
+    const { guardarAjuste } = await import('./src/datos/ajustes.js');
+    for (const [nombre, valor] of Object.entries(ajustes ?? {})) await guardarAjuste(almacen, perfil.id, nombre, valor);
+  }, { monstruo, pin, ajustes });
 }
 
 const boton = (pagina, nombre) => pagina.locator(`button[aria-label="${nombre}"]`).first();
@@ -150,6 +158,31 @@ async function montar(cual) {
   const app = document.getElementById('app');
   const estilo = getComputedStyle(app);
   const ancho = Math.floor(app.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight));
+  if (cual === 'eco-6') { // el último reto de 8 largos: 6 notas bajo la tira de 8 marcas
+    const { eco } = await import('./src/juegos/eco-ritmos/pantalla.js');
+    const logica = await import('./src/juegos/eco-ritmos/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    let tanda = logica.nuevaTanda({ retos: 8, nivel: 'largas' });
+    for (let i = 0; i < 7; i++) tanda = logica.avanzar(tanda);
+    app.replaceChildren();
+    eco(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda: logica.escuchado(tanda), vistos: { 'eco-ritmos': Promise.resolve(true) } }, almacen, perfil, ajustes: {} });
+  }
+  if (cual === 'robot-5') { // difícil con 8 retos: el último, de distancia 5, con la tira llena
+    const { robot } = await import('./src/juegos/robot/pantalla.js');
+    const logica = await import('./src/juegos/robot/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    let tanda = logica.nuevaTanda({ retos: 8, dificultad: 'dificil' });
+    for (let i = 0; i < 7; i++) tanda = logica.avanzar(tanda);
+    tanda = { ...tanda, reto: { ...tanda.reto, programa: ['derecha', 'abajo', 'derecha', 'abajo', 'derecha'] } };
+    app.replaceChildren();
+    robot(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { 'robot-2': Promise.resolve(true) }, leido: true }, almacen, perfil, ajustes: {} });
+  }
   if (cual.startsWith('robot-2')) { // el nivel 2 no se alcanza sin completar dos retos: se monta con una tanda ya en el reto 3 (distancia 4)
     const { robot } = await import('./src/juegos/robot/pantalla.js');
     const logica = await import('./src/juegos/robot/logica.js');
@@ -158,7 +191,7 @@ async function montar(cual) {
     const almacen = await abrirAlmacen();
     const perfil = await perfilPrincipal(almacen);
     const reto = { ...logica.nuevoReto(2, 4, null, () => 0.5), programa: cual === 'robot-2-llena' ? ['derecha', 'abajo', 'derecha', 'abajo', 'izquierda'] : cual === 'robot-2-ayuda' ? ['derecha', 'izquierda'] : [], fallos: cual === 'robot-2-ayuda' ? 2 : 0 }; // la pista: dos PLAY que no llegan
-    const tanda = { indice: 2, terminada: false, propuesta: logica.PROPUESTAS[0], reto: cual === 'robot-2-completo' ? { ...reto, comida: true, posicion: reto.galleta } : reto };
+    const tanda = { plan: logica.REPARTO.normal[5], indice: 2, terminada: false, propuesta: logica.PROPUESTAS[0], reto: cual === 'robot-2-completo' ? { ...reto, comida: true, posicion: reto.galleta } : reto };
     const estado = { tanda, vistos: { 'robot-2': Promise.resolve(true) }, leido: true };
     app.replaceChildren();
     robot(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
@@ -249,7 +282,7 @@ async function main() {
         pagina.on('pageerror', (e) => errores.push(`error de la página: ${e.message}`));
         await pagina.goto(URL_APP);
         if (!pantalla.sin || pantalla.hayMonstruo) {
-          await sembrar(pagina, { monstruo: !pantalla.sin || pantalla.hayMonstruo, pin: !pantalla.sin });
+          await sembrar(pagina, { monstruo: !pantalla.sin || pantalla.hayMonstruo, pin: !pantalla.sin, ajustes: pantalla.ajustes });
           await pagina.reload();
         }
         let problemas;

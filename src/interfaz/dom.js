@@ -10,6 +10,10 @@ export const div = (clase) => {
 export const APAISADO = '(orientation: landscape) and (max-height: 560px)';
 export const esApaisado = () => matchMedia(APAISADO).matches;
 
+// Móvil bajo (p. ej. 320 × 568 o 360 × 640): el mismo criterio que las media queries de max-height: 700px.
+const BAJO = '(max-height: 700px)';
+export const esBajo = () => matchMedia(BAJO).matches;
+
 // Final de tanda y pregunta de salir: girado, sus dos botones van a la derecha del texto, en una columna de este ancho.
 const ANCHO_BOTONES_APAISADO = 240;
 export const anchoBotonesFinal = (ancho) => (esApaisado() ? ANCHO_BOTONES_APAISADO : ancho);

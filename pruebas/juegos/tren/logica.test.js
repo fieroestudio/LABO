@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ASIENTOS, avanzar, colocar, consigna, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada, subir,
+  ASIENTOS, avanzar, colocar, consigna, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos, REPARTO,
 } from '../../../src/juegos/tren/logica.js';
 
 function azarCon(semilla) {
@@ -62,7 +62,7 @@ test('la tanda tiene los cinco tipos en orden y ningún número repetido', () =>
     assert.ok([d1, d2].every((r) => r.inicio % 10 === 9 && r.inicio >= 19 && r.inicio <= 89));
     assert.ok([99, 100, 109, 119].includes(cien.inicio));
   }
-  assert.equal(RETOS_POR_TANDA, 5);
+  assert.equal(totalRetos(nuevaTanda()), 5);
 });
 
 test('las tarjetas son 3 números distintos y positivos, uno solo bueno', () => {
@@ -203,7 +203,7 @@ test('avanzar pasa de reto, cuenta los hechos y termina con propuesta', () => {
   const azar = azarCon(6);
   let tanda = nuevaTanda({ azar });
   assert.ok(PROPUESTAS.includes(tanda.propuesta));
-  for (let i = 0; i < RETOS_POR_TANDA; i++) {
+  for (let i = 0; i < totalRetos(tanda); i++) {
     assert.equal(tanda.indice, i);
     assert.equal(retosHechos(tanda), i);
     const { reto } = tanda;
@@ -258,4 +258,46 @@ test('pista en hacer: dos LISTO con el tren mal; vagones si las decenas fallan, 
   const bien = listo(poner(fallar(hacer(23, 2, 2)), 'pasajero')); // se corrige y acierta
   assert.equal(bien.acierto, true);
   assert.equal(pista(bien.tanda), null);
+});
+
+const numerosDeReto = (r) => (r.tipo === 'decena' || r.tipo === 'cien' ? [r.inicio, r.inicio + 1] : [resultado(r)]);
+
+test('cada tamaño de tanda da su reparto de tipos y no repite ningún número', () => {
+  for (const [retos, tipos] of Object.entries(REPARTO)) {
+    for (let semilla = 0; semilla < 200; semilla++) {
+      const azar = azarCon(semilla);
+      let tanda = nuevaTanda({ azar, retos: Number(retos) });
+      assert.equal(totalRetos(tanda), Number(retos));
+      const vistos = [];
+      const numeros = [];
+      while (!tanda.terminada) {
+        vistos.push(tanda.reto.tipo);
+        numeros.push(...numerosDeReto(tanda.reto));
+        tanda = avanzar(tanda, azar);
+      }
+      assert.deepEqual(vistos, tipos);
+      assert.equal(new Set(numeros).size, numeros.length, `números repetidos con semilla ${semilla}`);
+    }
+  }
+});
+
+test('hasta 99: ningún número de la tanda pasa de 99 (con 3, 5 y 8 retos)', () => {
+  for (const retos of [3, 5, 8]) {
+    for (let semilla = 0; semilla < 200; semilla++) {
+      const azar = azarCon(semilla);
+      let tanda = nuevaTanda({ azar, retos, hasta: 99 });
+      assert.ok(!tanda.tipos.includes('cien'));
+      assert.equal(tanda.tipos.length, retos);
+      const numeros = [];
+      while (!tanda.terminada) {
+        numeros.push(...numerosDeReto(tanda.reto), ...(tanda.reto.tarjetas ?? []).filter((t) => t === resultado(tanda.reto)));
+        tanda = avanzar(tanda, azar);
+      }
+      assert.ok(numeros.every((n) => n <= 99), numeros.join());
+    }
+  }
+});
+
+test('un tamaño de tanda que no existe no crea tanda', () => {
+  assert.throws(() => nuevaTanda({ retos: 4 }));
 });

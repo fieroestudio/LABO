@@ -4,12 +4,12 @@
 // que quedan, { id, letra }, y `fallos` las letras soltadas en un hueco donde no valían (a 2 se enciende la pista). Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
+import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir } from '../../datos/azar.js';
 import { hayPista } from '../../interfaz/pista.js';
 import { PALABRAS } from './palabras.js';
 
 export const CONSIGNA = 'ESCRIBE LO QUE VES';
-export const RETOS_POR_TANDA = 5; // el ajuste de 3/5/8 llega con el rincón de mayores
 // Fichas en la bandeja según el nivel de relleno: 2 filas o 3 filas de 3 columnas.
 export const FICHAS_POR_NIVEL = { facil: 6, relleno: 9 };
 // Letras de relleno posibles. El relleno de ortografía (B/V, H…) llega más adelante.
@@ -36,7 +36,7 @@ export function nuevoReto(texto, nivel, azar) {
 }
 
 // Palabras distintas de la tanda, al azar. `excluir`: las de la tanda anterior, para no repetirlas si hay otras.
-export function nuevaTanda({ nivel = 'facil', azar = Math.random, retos = RETOS_POR_TANDA, excluir = [] } = {}) {
+export function nuevaTanda({ nivel = 'facil', azar = Math.random, retos = RETOS_POR_DEFECTO, excluir = [] } = {}) {
   const textos = PALABRAS.map((p) => p.texto);
   const nuevas = textos.filter((t) => !excluir.includes(t));
   const base = nuevas.length >= retos ? nuevas : textos;
@@ -47,6 +47,9 @@ export function nuevaTanda({ nivel = 'facil', azar = Math.random, retos = RETOS_
     propuesta: elegir(PROPUESTAS, azar),
   };
 }
+
+// Retos de la tanda (los que eligió el ajuste al crearla).
+export const totalRetos = (tanda) => tanda.palabras.length;
 
 export const palabraActual = (tanda) => tanda.palabras[tanda.indice];
 

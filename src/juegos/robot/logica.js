@@ -1,11 +1,12 @@
 // LABO — Robot (niveles 1 y 2): el monstruo se mueve por un tablero hasta la galleta. Lógica pura (sin DOM, sin tiempos, sin guardado).
 // Nivel 1: el niño toca una flecha y el monstruo da un paso. Nivel 2: arrastra hasta 5 flechas a la tira y pulsa PLAY.
-// Una tanda es { indice, reto, propuesta, terminada }. El reto en curso es
+// Una tanda es { plan, indice, reto, propuesta, terminada }. El reto en curso es
 // { nivel, columnas, filas, salida, galleta, posicion, programa, comida, fallos }; las casillas son { x, y }.
 // `fallos` cuenta los PLAY cuyo programa no llega (a 2 se enciende la pista, solo en el nivel 2).
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
+import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { entero } from '../../datos/azar.js';
 import { hayPista } from '../../interfaz/pista.js';
 
@@ -14,8 +15,15 @@ export const ORDEN = Object.keys(DIRECCIONES); // el de la bandeja y los botones
 export const COLUMNAS = 4;
 export const FILAS = 4;
 export const CAPACIDAD = 5; // bloques que caben en la tira del programa
-export const NIVELES = [1, 1, 2, 2, 2]; // un reto por nivel: dos de "muevo yo" y tres de "planifico y le doy a play"
-export const RETOS_POR_TANDA = NIVELES.length;
+// Cada reto de la tanda según la dificultad (ajuste del rincón) y los retos de la tanda: UNO es el nivel 1 ("muevo yo", distancia
+// al azar de 2 a 4); un número es un reto de nivel 2 ("planifico y le doy a play") a esa distancia.
+const UNO = 'uno';
+const todoUno = (retos) => Array(retos).fill(UNO);
+export const REPARTO = {
+  facil: { 3: todoUno(3), 5: todoUno(5), 8: todoUno(8) },
+  normal: { 3: [UNO, 3, 4], 5: [UNO, UNO, 2, 3, 4], 8: [UNO, UNO, UNO, 2, 3, 3, 4, 4] },
+  dificil: { 3: [3, 4, 5], 5: [3, 3, 4, 4, 5], 8: [3, 3, 4, 4, 4, 5, 5, 5] },
+};
 export const consigna = (nivel) => (nivel === 1 ? 'LLEVA AL MONSTRUO A LA GALLETA' : 'PON LAS FLECHAS Y DALE A PLAY');
 export const PROPUESTAS = [
   'HAZ UN TABLERO\nEN EL SUELO\nY QUE ALGUIEN\nSEA EL ROBOT',
@@ -24,7 +32,7 @@ export const PROPUESTAS = [
   'JUEGA A\nSER EL ROBOT:\nTE DICEN PASOS\nY LOS HACES',
 ];
 
-const DISTANCIAS = [2, 3, 4]; // las posibles; los retos de nivel 2 las siguen en este orden
+const DISTANCIAS = [2, 3, 4]; // las del nivel 1, al azar
 
 const igual = (a, b) => a.x === b.x && a.y === b.y;
 const distancia = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -45,14 +53,12 @@ export function nuevoReto(nivel, distanciaPedida, anterior, azar = Math.random) 
   return { nivel, columnas: COLUMNAS, filas: FILAS, salida, galleta, posicion: salida, programa: [], comida: false, fallos: 0 };
 }
 
-const retoNumero = (indice, anterior, azar) => {
-  const nivel = NIVELES[indice];
-  const metros = nivel === 2 ? DISTANCIAS[indice - NIVELES.indexOf(2)] : null;
-  return nuevoReto(nivel, metros, anterior, azar);
-};
+const retoNumero = (plan, indice, anterior, azar) => (plan[indice] === UNO ? nuevoReto(1, null, anterior, azar) : nuevoReto(2, plan[indice], anterior, azar));
 
-export function nuevaTanda({ azar = Math.random } = {}) {
-  return { indice: 0, terminada: false, reto: retoNumero(0, null, azar), propuesta: PROPUESTAS[entero(PROPUESTAS.length, azar)] };
+export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, dificultad = 'normal' } = {}) {
+  const plan = REPARTO[dificultad]?.[retos];
+  if (!plan) throw new Error(`Tanda desconocida: ${dificultad} con ${retos} retos`);
+  return { plan, indice: 0, terminada: false, reto: retoNumero(plan, 0, null, azar), propuesta: PROPUESTAS[entero(PROPUESTAS.length, azar)] };
 }
 
 const conReto = (tanda, cambios) => ({ ...tanda, reto: { ...tanda.reto, ...cambios } });
@@ -151,9 +157,12 @@ export function siguienteJugada(tanda) {
 // Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.
 export function avanzar(tanda, azar = Math.random) {
   const indice = tanda.indice + 1;
-  if (indice >= RETOS_POR_TANDA) return { ...tanda, terminada: true };
-  return { ...tanda, indice, reto: retoNumero(indice, tanda.reto, azar) };
+  if (indice >= tanda.plan.length) return { ...tanda, terminada: true };
+  return { ...tanda, indice, reto: retoNumero(tanda.plan, indice, tanda.reto, azar) };
 }
+
+// Retos de la tanda.
+export const totalRetos = (tanda) => tanda.plan.length;
 
 // Retos terminados: los que quedan atrás, y el actual si ya está completo.
 export const retosHechos = (tanda) => tanda.indice + (retoCompleto(tanda) ? 1 : 0);

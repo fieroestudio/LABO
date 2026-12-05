@@ -62,3 +62,7 @@
 @media (orientation: portrait) and (max-height: 640px) {
   .pantalla.taller { gap: var(--s1); padding-block: var(--s1); }
 }
+/* Con 9 letras (3 filas) la bandeja come sitio en un móvil vertical bajo: el dibujo se encoge antes que desplazar. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .tarjeta { min-height: 44px; }
+}
