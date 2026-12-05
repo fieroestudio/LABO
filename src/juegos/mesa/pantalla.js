@@ -9,6 +9,7 @@ import { arrastrable, cancelarArrastre, fantasmaFicha } from '../../interfaz/arr
 import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
+import { destinoAlVolver } from '../../interfaz/volver.js';
 import { div, APAISADO } from '../../interfaz/dom.js';
 import { fichaForma } from '../../interfaz/forma.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
@@ -30,8 +31,10 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.base ??= JSON.stringify(estado.escena);
   const hayCambios = () => JSON.stringify(estado.escena) !== estado.base;
 
+  const aDondeVolver = () => ir(...destinoAlVolver(estado.desde));
+
   if (estado.preguntaSalir) {
-    contenedor.append(preguntaSalirSinGuardar({ ancho, alSeguir: () => ir('mesa', { ...estado, preguntaSalir: false }), alSalir: () => ir('area', { area: 'crear' }) }));
+    contenedor.append(preguntaSalirSinGuardar({ ancho, alSeguir: () => ir('mesa', { ...estado, preguntaSalir: false }), alSalir: aDondeVolver }));
     return;
   }
   estado.color ??= COLOR_INICIAL;
@@ -61,7 +64,7 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   // Mientras se guarda, VOLVER no hace nada: si no, el estado con `guardando` cruzaría a la pregunta y, si el guardado falla, LISTO quedaría muerto.
   const volver = () => {
     if (estado.guardando) return;
-    return hayCambios() ? ir('mesa', { ...estado, preguntaSalir: true }) : ir('area', { area: 'crear' });
+    return hayCambios() ? ir('mesa', { ...estado, preguntaSalir: true }) : aDondeVolver();
   };
 
   // LISTO está inactivo mientras el papel esté vacío: la cabecera se rehace con cada cambio.

@@ -10,6 +10,7 @@ import { arrastrable, cancelarArrastre, fantasmaFicha } from '../../interfaz/arr
 import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
+import { destinoAlVolver } from '../../interfaz/volver.js';
 import { div, APAISADO } from '../../interfaz/dom.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
 import { fichaPieza } from '../../interfaz/monstruo.js';
@@ -31,7 +32,7 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.creacion ??= estado.registro?.id;
   estado.base ??= JSON.stringify(estado.escena);
   const hayCambios = () => JSON.stringify(estado.escena) !== estado.base;
-  const aDondeVolver = () => (estado.desde === 'primeraVez' ? ir('casa') : ir('area', { area: 'crear' }));
+  const aDondeVolver = () => ir(...destinoAlVolver(estado.desde));
 
   if (estado.preguntaSalir) {
     contenedor.append(preguntaSalirSinGuardar({ ancho, alSeguir: () => ir('monstruo', { ...estado, preguntaSalir: false }), alSalir: aDondeVolver }));

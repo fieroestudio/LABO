@@ -4,7 +4,7 @@
 // Todo lo que importa vive en `estado` (la tanda): girar el móvil redibuja desde él.
 // La mano fantasma sale sola la primera vez que el perfil entra y después con el botón de la mano.
 
-import { bandeja } from '../../interfaz/bandeja.js';
+import { ALTO_CASILLA, bandeja } from '../../interfaz/bandeja.js';
 import { boton } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
@@ -25,6 +25,7 @@ import { avanzar, colocar, CONSIGNA, nuevaTanda, palabraActual, pista, retoCompl
 const JUEGO = 'taller-palabras';
 const LADO_LETRA = 64;        // cara de la letra en la bandeja y en el aire
 const ANCHO_CASILLA = 72;     // zona táctil de cada casilla de la bandeja
+const ALTO_SIGUIENTE = 96;
 const COLUMNAS = 3;
 const HUECO_ENTRE = 8;        // entre huecos
 const ESCALA_MAX = 1.6;       // el dibujo no se agranda más que esto
@@ -128,9 +129,9 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
       tarjeta.append(boton({ ancho: ANCHO_CASILLA, alto: ANCHO_CASILLA, color: 'kraft', fondo: 'papel', etiqueta: 'ESCUCHAR', icono: 'escuchar', disposicion: 'solo', alPulsar: () => decir(texto) }));
     }
 
-    const inferior = completo
+    const contenido = completo
       ? boton({
-        ancho: apaisado ? ANCHO_BANDEJA_APAISADO : ancho, alto: 96, color: 'tomate', icono: 'siguiente', disposicion: 'fila',
+        ancho: apaisado ? ANCHO_BANDEJA_APAISADO : ancho, alto: ALTO_SIGUIENTE, color: 'tomate', icono: 'siguiente', disposicion: 'fila',
         etiqueta: tanda.indice + 1 === tanda.palabras.length ? 'TERMINAR' : 'SIGUIENTE',
         alPulsar: () => {
           estado.tanda = avanzar(tanda);
@@ -138,7 +139,13 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
         },
       })
       : bandeja({ piezas: fichas });
-    inferior.classList.add('taller-inferior');
+    const inferior = div('taller-inferior');
+    inferior.append(contenido);
+    // La zona de abajo mide siempre lo que midió la bandeja entera al empezar el reto: al gastar letras (o al salir SIGUIENTE)
+    // no se encoge, así que el dibujo no crece y los huecos y las letras no se mueven.
+    const letrasAlEmpezar = tanda.reto.bandeja.length + tanda.reto.huecos.filter((l) => l !== null).length;
+    const filas = Math.ceil(letrasAlEmpezar / COLUMNAS);
+    inferior.style.minHeight = `${Math.max(filas * ALTO_CASILLA + (filas - 1) * HUECO_ENTRE + 2 * HUECO_ENTRE, ALTO_SIGUIENTE)}px`;
 
     // La demostración enseña la jugada que tocaría ahora; no toca la partida.
     const demostrar = () => {
