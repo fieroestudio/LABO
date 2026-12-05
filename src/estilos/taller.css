@@ -22,6 +22,8 @@
 .dibujo svg, .hueco svg { display: block; }
 
 .huecos { display: flex; justify-content: center; }
+/* COMPLETA LA PALABRA: sin tarjeta, la palabra ocupa el sitio del dibujo y queda en el centro. */
+.huecos.huecos-solos { flex: 1; align-items: center; }
 .hueco.encaja { animation: encaja var(--t-encajar) var(--ease-out); }
 @keyframes encaja {
   from { transform: translateY(calc(-1 * var(--s-half))); }
@@ -51,6 +53,7 @@
   .pantalla.taller > .consigna { grid-column: 1; grid-row: 3; }
   .pantalla.taller > .tarjeta { grid-column: 1; grid-row: 4; min-height: 0; }
   .pantalla.taller > .huecos { grid-column: 1; grid-row: 5; }
+  .pantalla.taller > .huecos.huecos-solos { grid-row: 4 / 6; }
   .pantalla.taller > .taller-inferior { grid-column: 2; grid-row: 1 / -1; align-self: start; }
 }
 

@@ -5,8 +5,8 @@ import { crearCopia } from '../../src/datos/copia.js';
 import { empezarDeCero } from '../../src/datos/de-cero.js';
 import { crearMemoria } from '../../src/datos/memoria.js';
 
-test('ajustes: sin nada guardado salen los de por defecto (5 retos, taller 6 letras, eco medias, robot normal, tren hasta 120)', async () => {
-  assert.deepEqual(await leerAjustes(crearMemoria(), 'principal'), { retos: 5, taller: 'facil', eco: 'medias', robot: 'normal', tren: 120 });
+test('ajustes: sin nada guardado salen los de por defecto (5 retos, taller 6 letras, completa un hueco, eco medias, robot normal, tren hasta 120)', async () => {
+  assert.deepEqual(await leerAjustes(crearMemoria(), 'principal'), { retos: 5, taller: 'facil', completa: 'un-hueco', eco: 'medias', robot: 'normal', tren: 120 });
 });
 
 test('ajustes: se guardan de uno en uno y los demás se conservan', async () => {

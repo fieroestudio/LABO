@@ -1,6 +1,6 @@
 // LABO — ajustes de los juegos (los cambia un adulto en el rincón): retos por tanda y nivel de cada juego.
 // Se guardan por perfil en `ajustes/juegos/<perfil>`, fuera de la copia de seguridad (la copia no lleva nada de `ajustes/`).
-// `leerAjustes` siempre devuelve los cinco valores: el de por defecto donde no hay nada guardado o lo guardado no vale.
+// `leerAjustes` siempre devuelve todos los valores: el de por defecto donde no hay nada guardado o lo guardado no vale.
 // Los juegos no tocan el almacén: la app lee los ajustes al arrancar en un objeto vivo que reciben las pantallas
 // (como `perfil`) y el rincón lo actualiza al guardar.
 
@@ -10,6 +10,7 @@ import { ESQUEMA } from './esquema.js';
 export const OPCIONES = {
   retos: { valores: [3, 5, 8], porDefecto: 5 },        // retos por tanda, en todos los juegos con retos
   taller: { valores: ['facil', 'relleno'], porDefecto: 'facil' }, // 6 o 9 letras en la bandeja
+  completa: { valores: ['un-hueco', 'dos-huecos'], porDefecto: 'un-hueco' }, // huecos que deja COMPLETA LA PALABRA
   eco: { valores: ['cortas', 'medias', 'largas'], porDefecto: 'medias' },
   robot: { valores: ['facil', 'normal', 'dificil'], porDefecto: 'normal' },
   tren: { valores: [99, 120], porDefecto: 120 },       // hasta qué número llegan los retos
@@ -29,7 +30,7 @@ export async function leerAjustes(almacen, perfilId) {
   return ajustes;
 }
 
-// Guarda un ajuste (los demás se conservan) y devuelve los cinco. Un nombre o valor que no existe no toca nada.
+// Guarda un ajuste (los demás se conservan) y devuelve todos. Un nombre o valor que no existe no toca nada.
 export async function guardarAjuste(almacen, perfilId, nombre, valor) {
   if (!esValido(nombre, valor)) throw new Error(`Ajuste no válido: ${nombre} = ${valor}`);
   const ajustes = { ...(await leerAjustes(almacen, perfilId)), [nombre]: valor };

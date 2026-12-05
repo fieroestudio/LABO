@@ -26,7 +26,10 @@ const AREAS = {
   letras: {
     titulo: 'LETRAS',
     color: 'tomate',
-    juegos: [{ etiqueta: 'TALLER DE\nPALABRAS', icono: 'letras', pantalla: 'taller' }],
+    juegos: [
+      { etiqueta: 'TALLER DE\nPALABRAS', icono: 'letras', pantalla: 'taller' },
+      { etiqueta: 'COMPLETA LA\nPALABRA', icono: 'completa', pantalla: 'completa' },
+    ],
   },
   numeros: {
     titulo: 'NÚMEROS\nY LÓGICA',

@@ -43,6 +43,8 @@ const PANTALLAS = [
   { nombre: 'mesa: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', { arrastrar: true }, 'VOLVER'] },
   { nombre: 'letras', pasos: ['JUGAR', 'LETRAS'] },
   { nombre: 'taller', pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
+  { nombre: 'completa la palabra', pasos: ['JUGAR', 'LETRAS', 'COMPLETA LA PALABRA'] },
+  { nombre: 'completa la palabra: dos huecos y 8 retos', ajustes: { retos: 8, completa: 'dos-huecos' }, pasos: ['JUGAR', 'LETRAS', 'COMPLETA LA PALABRA'] },
   { nombre: 'música: aviso de volumen', pasos: ['JUGAR', 'MÚSICA'] },
   { nombre: 'música: ayuda de volumen', pasos: ['JUGAR', 'MÚSICA', 'NO SE OYE'] },
   { nombre: 'música', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE'] },

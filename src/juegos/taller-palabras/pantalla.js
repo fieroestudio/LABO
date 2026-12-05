@@ -2,6 +2,7 @@
 // Tanda de 5 retos con tira arriba. Acierto: la letra encaja a ras. Fallo: vuelve sola, sin nada rojo.
 // Tras dos fallos en el reto, el hueco que toca se rodea de caléndula (nunca por tiempo ni se resuelve solo).
 // Todo lo que importa vive en `estado` (la tanda): girar el móvil redibuja desde él.
+// Con `modo: 'completa'` es COMPLETA LA PALABRA: sin dibujo ni ESCUCHAR, la palabra con huecos y las letras que faltan en la bandeja.
 // La mano fantasma sale sola la primera vez que el perfil entra y después con el botón de la mano.
 
 import { ALTO_CASILLA, bandeja } from '../../interfaz/bandeja.js';
@@ -20,9 +21,15 @@ import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
 import { CAJA_DIBUJO, PALABRAS } from './palabras.js';
-import { avanzar, colocar, CONSIGNA, nuevaTanda, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, totalRetos } from './logica.js';
+import {
+  avanzar, colocar, CONSIGNA, CONSIGNA_COMPLETA, FICHAS_COMPLETA, nuevaTanda, nuevaTandaCompleta, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, totalRetos,
+} from './logica.js';
 
-const JUEGO = 'taller-palabras';
+// Lo que cambia entre los dos juegos: dónde se vive, cómo se llama, qué se anota como visto y de dónde sale la tanda.
+const MODOS = {
+  dibujo: { ruta: 'taller', conDibujo: true, titulo: 'TALLER DE\nPALABRAS', consigna: CONSIGNA, juego: 'taller-palabras', tanda: (a, excluir) => nuevaTanda({ retos: a.retos, nivel: a.taller, excluir }) },
+  completa: { ruta: 'completa', conDibujo: false, titulo: 'COMPLETA\nPALABRA', consigna: CONSIGNA_COMPLETA, juego: 'completa-palabra', tanda: (a, excluir) => nuevaTandaCompleta({ retos: a.retos, nivel: a.completa, excluir }) },
+};
 const LADO_LETRA = 64;        // cara de la letra en la bandeja y en el aire
 const ANCHO_CASILLA = 72;     // zona táctil de cada casilla de la bandeja
 const ALTO_SIGUIENTE = 96;
@@ -36,8 +43,11 @@ const APAISADO = '(orientation: landscape) and (max-height: 560px)'; // el mismo
 const textoDe = Object.fromEntries(PALABRAS.map((p) => [p.texto, p]));
 const letraEn = (letra, estado, lado = LADO_LETRA) => fichaLetra({ letra, lado, estado, fondo: estado === 'reposo' ? 'papel' : 'kraft' });
 
-export function taller(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
-  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, nivel: ajustes.taller, excluir: estado.excluir });
+export const taller = (contenedor, contexto) => jugar(contenedor, contexto, MODOS.dibujo);
+export const completa = (contenedor, contexto) => jugar(contenedor, contexto, MODOS.completa);
+
+function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ruta, conDibujo, titulo, consigna: textoConsigna, juego, tanda: crearTanda }) {
+  estado.tanda ??= crearTanda(ajustes, estado.excluir);
   let limpiarPantalla = () => {};
 
   // Cada cambio redibuja la pantalla entera desde `estado`, igual que al girar el móvil.
@@ -57,7 +67,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
       contenedor.append(finDeTanda({
         ancho, color: 'tomate', propuesta: tanda.propuesta,
         alCasa: () => ir('casa'),
-        alOtra: () => ir('taller', { excluir: tanda.palabras }),
+        alOtra: () => ir(ruta, { excluir: tanda.palabras }),
       }));
       return () => {};
     }
@@ -65,7 +75,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
     const apaisado = matchMedia(APAISADO).matches;
     const anchoIzquierda = apaisado ? ancho - ANCHO_BANDEJA_APAISADO - HUECO_ENTRE : ancho;
     const texto = palabraActual(tanda);
-    const habiaVoz = hayVoz();
+    const habiaVoz = conDibujo && hayVoz(); // sin dibujo no hay ESCUCHAR
     const encajado = estado.encajado; // solo anima en el dibujo que sigue al acierto
     estado.encajado = null;
     const completo = retoCompleto(tanda);
@@ -75,7 +85,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
     const plazos = crearPlazos();
     const arrastres = fantasmasDeBandeja();
 
-    // Huecos: uno por letra, todos caben en una fila (la palabra más larga tiene 5).
+    // Huecos: uno por letra, todos caben en una fila (la palabra más larga tiene 6).
     const lado = Math.min(LADO_LETRA, Math.floor((anchoIzquierda - (texto.length - 1) * HUECO_ENTRE) / texto.length));
     const huecos = div('huecos');
     huecos.style.gap = `${HUECO_ENTRE}px`;
@@ -120,14 +130,16 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
 
     const pantalla = div('pantalla taller');
     const alVolver = () => ir('area', { area: 'letras' });
-    const tarjeta = div('tarjeta');
-    const zona = div('tarjeta-zona');
-    const figura = dibujo(textoDe[texto].dibujo);
-    zona.append(figura);
-    tarjeta.append(zona);
-    if (habiaVoz) {
-      tarjeta.append(boton({ ancho: ANCHO_CASILLA, alto: ANCHO_CASILLA, color: 'kraft', fondo: 'papel', etiqueta: 'ESCUCHAR', icono: 'escuchar', disposicion: 'solo', alPulsar: () => decir(texto) }));
-    }
+    // El dibujo y, si hay voz, ESCUCHAR; sin dibujo la palabra ocupa su sitio (clase `huecos-solos`).
+    let tarjeta = null; let zona; let figura;
+    if (conDibujo) {
+      tarjeta = div('tarjeta');
+      zona = div('tarjeta-zona');
+      figura = dibujo(textoDe[texto].dibujo);
+      zona.append(figura);
+      tarjeta.append(zona);
+      if (habiaVoz) tarjeta.append(boton({ ancho: ANCHO_CASILLA, alto: ANCHO_CASILLA, color: 'kraft', fondo: 'papel', etiqueta: 'ESCUCHAR', icono: 'escuchar', disposicion: 'solo', alPulsar: () => decir(texto) }));
+    } else huecos.classList.add('huecos-solos');
 
     const contenido = completo
       ? boton({
@@ -143,7 +155,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
     inferior.append(contenido);
     // La zona de abajo mide siempre lo que midió la bandeja entera al empezar el reto: al gastar letras (o al salir SIGUIENTE)
     // no se encoge, así que el dibujo no crece y los huecos y las letras no se mueven.
-    const letrasAlEmpezar = tanda.reto.bandeja.length + tanda.reto.huecos.filter((l) => l !== null).length;
+    const letrasAlEmpezar = !conDibujo ? FICHAS_COMPLETA : tanda.reto.bandeja.length + tanda.reto.huecos.filter((l) => l !== null).length;
     const filas = Math.ceil(letrasAlEmpezar / COLUMNAS);
     inferior.style.minHeight = `${Math.max(filas * ALTO_CASILLA + (filas - 1) * HUECO_ENTRE + 2 * HUECO_ENTRE, ALTO_SIGUIENTE)}px`;
 
@@ -163,25 +175,27 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
 
     pantalla.append(
       cabecera({
-        titulo: 'TALLER DE\nPALABRAS',
+        titulo,
         alVolver,
         accion: accionDemo(completo, demostrar),
       }),
       tira({ total: totalRetos(tanda), hechas: retosHechos(tanda), color: 'tomate' }),
-      consigna(CONSIGNA),
-      tarjeta,
+      consigna(textoConsigna),
+      ...(tarjeta ? [tarjeta] : []),
       huecos,
       inferior,
     );
     contenedor.append(pantalla);
 
     // El dibujo se escala entero (canto incluido) para llenar la tarjeta sin salirse.
-    const zonaCaja = zona.getBoundingClientRect();
-    const escala = Math.min(zonaCaja.width / CAJA_DIBUJO.ancho, zonaCaja.height / CAJA_DIBUJO.alto, ESCALA_MAX);
-    if (escala > 0) figura.style.transform = `translate(-50%, -50%) scale(${escala})`;
+    if (conDibujo) {
+      const zonaCaja = zona.getBoundingClientRect();
+      const escala = Math.min(zonaCaja.width / CAJA_DIBUJO.ancho, zonaCaja.height / CAJA_DIBUJO.alto, ESCALA_MAX);
+      if (escala > 0) figura.style.transform = `translate(-50%, -50%) scale(${escala})`;
+    }
 
-    const quitarAvisoVoces = alAparecerVoz(habiaVoz, dibujar);
-    if (!completo) demostrarLaPrimeraVez({ estado, almacen, perfil, juego: JUEGO, pantalla, esperar: plazos.esperar, demostrar });
+    const quitarAvisoVoces = conDibujo ? alAparecerVoz(habiaVoz, dibujar) : () => {};
+    if (!completo) demostrarLaPrimeraVez({ estado, almacen, perfil, juego, pantalla, esperar: plazos.esperar, demostrar });
 
     return () => {
       plazos.cancelar();
