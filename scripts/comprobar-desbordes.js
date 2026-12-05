@@ -128,7 +128,13 @@ async function sembrar(pagina, { monstruo, pin, ajustes }) {
     }
     if (pin) await guardarPin(almacen, '1234');
     const { guardarAjuste } = await import('./src/datos/ajustes.js');
-    for (const [nombre, valor] of Object.entries(ajustes ?? {})) await guardarAjuste(almacen, perfil.id, nombre, valor);
+    const { estadoSolo, guardarProgreso, progresoPorDefecto } = await import('./src/datos/progreso.js');
+    const progreso = progresoPorDefecto();
+    for (const [nombre, valor] of Object.entries(ajustes ?? {})) { // `retos` es un ajuste; lo demás, el nivel fijo de un juego
+      if (nombre === 'retos') await guardarAjuste(almacen, perfil.id, nombre, valor);
+      else progreso[nombre] = estadoSolo(valor);
+    }
+    await guardarProgreso(almacen, perfil.id, progreso);
   }, { monstruo, pin, ajustes });
 }
 

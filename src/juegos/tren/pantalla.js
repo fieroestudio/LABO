@@ -21,6 +21,8 @@ import { dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
+import { registrarTanda } from '../../datos/progreso.js';
+import { resumenTanda } from '../../interfaz/pista.js';
 import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, LLENO, pasajero, tarjeta, trenDe, vagonLleno } from './piezas.js';
 import {
   ASIENTOS, avanzar, colocar, consigna as consignaDe, listo, llenaElVagon, nombre, nuevaTanda, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos,
@@ -52,7 +54,7 @@ function trenVisto(reto, llenando) {
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
-  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, hasta: ajustes.tren });
+  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, hasta: ajustes.progreso.tren.nivel });
   estado.llenando ??= false; // el vagón recién llenado, antes de encogerse
   let limpiarPantalla = () => {};
   dibujar();
@@ -69,7 +71,11 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
   function construir() {
     const { tanda } = estado;
     if (tanda.terminada) {
-      if (!estado.finSonado) { estado.finSonado = true; finalDeTanda(); }
+      if (!estado.finSonado) {
+        estado.finSonado = true;
+        finalDeTanda();
+        registrarTanda(almacen, perfil.id, ajustes.progreso, 'tren', resumenTanda(tanda, totalRetos(tanda)));
+      }
       contenedor.append(finDeTanda({ ancho, color: 'cobalto', propuesta: tanda.propuesta, alCasa: () => ir('casa'), alOtra: () => ir('tren') }));
       return () => {};
     }

@@ -18,6 +18,8 @@ import { MARGEN_SOLTAR, masCercano } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
+import { registrarTanda } from '../../datos/progreso.js';
+import { resumenTanda } from '../../interfaz/pista.js';
 import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
 import { CAJA_DIBUJO, PALABRAS } from './palabras.js';
@@ -27,8 +29,8 @@ import {
 
 // Lo que cambia entre los dos juegos: dónde se vive, cómo se llama, qué se anota como visto y de dónde sale la tanda.
 const MODOS = {
-  dibujo: { ruta: 'taller', conDibujo: true, titulo: 'TALLER DE\nPALABRAS', consigna: CONSIGNA, juego: 'taller-palabras', tanda: (a, excluir) => nuevaTanda({ retos: a.retos, nivel: a.taller, excluir }) },
-  completa: { ruta: 'completa', conDibujo: false, titulo: 'COMPLETA\nPALABRA', consigna: CONSIGNA_COMPLETA, juego: 'completa-palabra', tanda: (a, excluir) => nuevaTandaCompleta({ retos: a.retos, nivel: a.completa, excluir }) },
+  dibujo: { ruta: 'taller', conDibujo: true, titulo: 'TALLER DE\nPALABRAS', consigna: CONSIGNA, juego: 'taller-palabras', ajuste: 'taller', tanda: (retos, nivel, excluir) => nuevaTanda({ retos, nivel, excluir }) },
+  completa: { ruta: 'completa', conDibujo: false, titulo: 'COMPLETA\nPALABRA', consigna: CONSIGNA_COMPLETA, juego: 'completa-palabra', ajuste: 'completa', tanda: (retos, nivel, excluir) => nuevaTandaCompleta({ retos, nivel, excluir }) },
 };
 const LADO_LETRA = 64;        // cara de la letra en la bandeja y en el aire
 const ANCHO_CASILLA = 72;     // zona táctil de cada casilla de la bandeja
@@ -46,8 +48,8 @@ const letraEn = (letra, estado, lado = LADO_LETRA) => fichaLetra({ letra, lado, 
 export const taller = (contenedor, contexto) => jugar(contenedor, contexto, MODOS.dibujo);
 export const completa = (contenedor, contexto) => jugar(contenedor, contexto, MODOS.completa);
 
-function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ruta, conDibujo, titulo, consigna: textoConsigna, juego, tanda: crearTanda }) {
-  estado.tanda ??= crearTanda(ajustes, estado.excluir);
+function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ruta, conDibujo, titulo, consigna: textoConsigna, juego, ajuste, tanda: crearTanda }) {
+  estado.tanda ??= crearTanda(ajustes.retos, ajustes.progreso[ajuste].nivel, estado.excluir);
   let limpiarPantalla = () => {};
 
   // Cada cambio redibuja la pantalla entera desde `estado`, igual que al girar el móvil.
@@ -63,7 +65,11 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
   function construir() {
     const { tanda } = estado;
     if (tanda.terminada) {
-      if (!estado.finSonado) { estado.finSonado = true; finalDeTanda(); }
+      if (!estado.finSonado) {
+        estado.finSonado = true;
+        finalDeTanda();
+        registrarTanda(almacen, perfil.id, ajustes.progreso, ajuste, resumenTanda(tanda, totalRetos(tanda)));
+      }
       contenedor.append(finDeTanda({
         ancho, color: 'tomate', propuesta: tanda.propuesta,
         alCasa: () => ir('casa'),

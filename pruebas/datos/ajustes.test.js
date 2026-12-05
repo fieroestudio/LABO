@@ -5,31 +5,40 @@ import { crearCopia } from '../../src/datos/copia.js';
 import { empezarDeCero } from '../../src/datos/de-cero.js';
 import { crearMemoria } from '../../src/datos/memoria.js';
 
-test('ajustes: sin nada guardado salen los de por defecto (5 retos, taller 6 letras, completa un hueco, eco medias, robot normal, tren hasta 120)', async () => {
-  assert.deepEqual(await leerAjustes(crearMemoria(), 'principal'), { retos: 5, taller: 'facil', completa: 'un-hueco', eco: 'medias', robot: 'normal', tren: 120 });
+test('ajustes: sin nada guardado salen los de por defecto (5 retos y todos los juegos en automático)', async () => {
+  assert.deepEqual(await leerAjustes(crearMemoria(), 'principal'), ajustesPorDefecto());
+  assert.equal(ajustesPorDefecto().retos, 5);
+  assert.equal(ajustesPorDefecto().progreso.eco.nivel, 'medias');
 });
 
-test('ajustes: se guardan de uno en uno y los demás se conservan', async () => {
+test('ajustes: se guarda y se lee; cada perfil los suyos', async () => {
   const m = crearMemoria();
   await guardarAjuste(m, 'principal', 'retos', 8);
-  const todos = await guardarAjuste(m, 'principal', 'eco', 'largas');
-  assert.deepEqual(todos, { ...ajustesPorDefecto(), retos: 8, eco: 'largas' });
-  assert.deepEqual(await leerAjustes(m, 'principal'), todos);
-  assert.deepEqual(await leerAjustes(m, 'otro'), ajustesPorDefecto(), 'cada perfil los suyos');
+  assert.equal((await leerAjustes(m, 'principal')).retos, 8);
+  assert.equal((await leerAjustes(m, 'otro')).retos, 5);
 });
 
-test('ajustes: un valor o nombre que no existe no se guarda', async () => {
+test('ajustes: un valor o nombre que no existe no se guarda (los niveles ya no son un ajuste, los mueve progreso)', async () => {
   const m = crearMemoria();
   await assert.rejects(guardarAjuste(m, 'principal', 'retos', 4));
-  await assert.rejects(guardarAjuste(m, 'principal', 'tren', '99'));
+  await assert.rejects(guardarAjuste(m, 'principal', 'eco', 'largas'));
   await assert.rejects(guardarAjuste(m, 'principal', 'musica', 1));
   assert.equal(await m.get('ajustes/juegos/principal'), undefined);
 });
 
-test('ajustes: un valor guardado que ya no vale vuelve al de por defecto, solo ese', async () => {
+test('ajustes: guardar los retos conserva un nivel antiguo que aún no pasó a progreso', async () => {
   const m = crearMemoria();
-  await m.put('ajustes/juegos/principal', { versionEsquema: 1, valores: { retos: 12, eco: 'largas', robot: 7 } });
-  assert.deepEqual(await leerAjustes(m, 'principal'), { ...ajustesPorDefecto(), eco: 'largas' });
+  await m.put('ajustes/juegos/principal', { versionEsquema: 1, valores: { eco: 'largas' } });
+  await guardarAjuste(m, 'principal', 'retos', 3);
+  const leidos = await leerAjustes(m, 'principal');
+  assert.equal(leidos.retos, 3);
+  assert.deepEqual(leidos.progreso.eco, { modo: 'solo', minimo: 'largas', nivel: 'largas', limpias: 0 });
+});
+
+test('ajustes: un valor guardado que ya no vale vuelve al de por defecto', async () => {
+  const m = crearMemoria();
+  await m.put('ajustes/juegos/principal', { versionEsquema: 1, valores: { retos: 12 } });
+  assert.deepEqual(await leerAjustes(m, 'principal'), ajustesPorDefecto());
   await m.put('ajustes/juegos/principal', 'basura');
   assert.deepEqual(await leerAjustes(m, 'principal'), ajustesPorDefecto());
 });
@@ -47,9 +56,9 @@ test('ajustes: siguienteValor recorre los valores y da la vuelta', () => {
 test('ajustes: recargarAjustes pone lo guardado en el objeto vivo que ven las pantallas', async () => {
   const m = crearMemoria();
   const vivo = ajustesPorDefecto();
-  await guardarAjuste(m, 'principal', 'tren', 99);
+  await guardarAjuste(m, 'principal', 'retos', 3);
   await recargarAjustes(m, 'principal', vivo);
-  assert.equal(vivo.tren, 99);
+  assert.equal(vivo.retos, 3);
   await empezarDeCero(m);
   await recargarAjustes(m, 'principal', vivo);
   assert.deepEqual(vivo, ajustesPorDefecto());

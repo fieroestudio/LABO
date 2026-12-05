@@ -11,9 +11,10 @@
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
-import { OPCIONES, RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
+import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
+import { NIVELES } from '../../datos/progreso.js';
 import { barajar, elegir } from '../../datos/azar.js';
-import { hayPista } from '../../interfaz/pista.js';
+import { hayPista, pistasTrasReto } from '../../interfaz/pista.js';
 
 export const ASIENTOS = 10; // asientos de cada vagón (2 filas de 5)
 export const VAGONES = 10;  // vagones llenos que forman un tren completo (100)
@@ -94,11 +95,11 @@ export function nuevoReto(tipo, usados = [], azar = Math.random) {
   return { tipo, inicio, subido: false, tarjetas: barajar([inicio + 1, ...equivocadas(inicio)], azar), colocada: false, fallos: 0 };
 }
 
-export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, hasta = OPCIONES.tren.porDefecto } = {}) {
+export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, hasta = NIVELES.tren.porDefecto } = {}) {
   if (!REPARTO[retos]) throw new Error(`Tanda desconocida: ${retos} retos`);
   const tipos = hasta < 100 ? REPARTO[retos].map((t) => (t === 'cien' ? 'decena' : t)) : REPARTO[retos];
   const reto = nuevoReto(tipos[0], [], azar);
-  return { indice: 0, terminada: false, propuesta: elegir(PROPUESTAS, azar), tipos, usados: numerosDe(reto), reto };
+  return { indice: 0, terminada: false, conPista: 0, propuesta: elegir(PROPUESTAS, azar), tipos, usados: numerosDe(reto), reto };
 }
 
 const conReto = (tanda, cambios) => ({ ...tanda, reto: { ...tanda.reto, ...cambios } });
@@ -193,9 +194,10 @@ export function siguienteJugada(tanda) {
 // Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.
 export function avanzar(tanda, azar = Math.random) {
   const indice = tanda.indice + 1;
-  if (indice >= tanda.tipos.length) return { ...tanda, terminada: true };
+  const conPista = pistasTrasReto(tanda);
+  if (indice >= tanda.tipos.length) return { ...tanda, conPista, terminada: true };
   const reto = nuevoReto(tanda.tipos[indice], tanda.usados, azar);
-  return { ...tanda, indice, reto, usados: [...tanda.usados, ...numerosDe(reto)] };
+  return { ...tanda, conPista, indice, reto, usados: [...tanda.usados, ...numerosDe(reto)] };
 }
 
 // Retos de la tanda.

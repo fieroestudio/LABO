@@ -45,7 +45,7 @@ recursos/   iconos/ fuentes/ recortes/ (SVG exportados, no se editan)
 src/        main.js, navegacion.js
   estilos/    tokens.css, base.css
   recortes/   generador (no importa nada del resto)
-  datos/      almacen, memoria, perfiles, nevera y papelera
+  datos/      almacen, memoria, perfiles, nevera, papelera, ajustes y progreso (dificultad automática)
   audio/      sonidos y voz
   interfaz/   piezas reutilizables: ficha, arrastre y encaje, bandeja, herramientas, mano fantasma, tira de tanda, consigna
   pantallas/  arranque, primera vez, casa, área, nevera, tirar, rincón de mayores
@@ -82,7 +82,7 @@ Decidido: copia de seguridad (exportar e importar en un archivo) desde el rincó
 - Todo se entiende sin sonido (excepto el área de Música, con aviso visual de volumen).
 - Tandas cortas con final. Sin puntos, rachas, monedas, premios al azar, cuentas atrás, anuncios ni notificaciones.
 - Nada arranca solo; salir siempre es fácil; nunca se corta a mitad de reto.
-- Todo juego con retos recibe `retos` (3, 5 u 8) y su nivel desde `datos/ajustes.js`; su `logica.js` define el reparto para cada tamaño en una tabla y tiene test. La tira sale de la tanda, nunca de una constante.
+- Todo juego con retos recibe `retos` (3, 5 u 8) y su nivel (`ajustes.progreso.<juego>.nivel`: lo mueve la dificultad automática de `datos/progreso.js`; los retos, `datos/ajustes.js`); su `logica.js` define el reparto para cada tamaño en una tabla y tiene test. La tira sale de la tanda, nunca de una constante.
 - El monstruo no habla ni presiona. LABO es el nombre de la app, nunca de un personaje.
 
 ## Fase 1 (sección 12)
