@@ -3,7 +3,7 @@
 // Sin skipWaiting: la versión nueva entra al cerrar la app, nunca a mitad de un reto.
 
 // <generado>
-const VERSION = '5bffe23023';
+const VERSION = 'e57c2443f0';
 const ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
@@ -62,6 +62,7 @@ const ARCHIVOS = [
   "src/interfaz/monstruo.js",
   "src/interfaz/pad.js",
   "src/interfaz/paleta.js",
+  "src/interfaz/papelera-arrastre.js",
   "src/interfaz/pista.js",
   "src/interfaz/plazos.js",
   "src/interfaz/pregunta.js",

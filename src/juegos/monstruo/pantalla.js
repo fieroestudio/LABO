@@ -15,6 +15,7 @@ import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herram
 import { fichaPieza } from '../../interfaz/monstruo.js';
 import { paleta, NOMBRES_COLOR } from '../../interfaz/paleta.js';
 import { preguntaSalirSinGuardar } from '../../interfaz/pregunta.js';
+import { papeleraArrastre } from '../../interfaz/papelera-arrastre.js';
 import { crearSoltar } from '../../interfaz/soltar.js';
 import { guardarMonstruo } from '../../datos/monstruos.js';
 import {
@@ -46,6 +47,7 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const escenario = div('escenario');
   const inferior = div('inferior');
   const soltarEn = crearSoltar(escenario, inferior);
+  const papelera = papeleraArrastre(escenario, inferior); // el panel QUITAR sale al arrastrar una pieza puesta
   async function terminar() {
     if (estado.guardando || estado.escena.piezas.length === 0) return;
     const { width, height } = escenario.getBoundingClientRect();
@@ -100,6 +102,7 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
     el.style.margin = `${-h / 2}px 0 0 ${-w / 2}px`;
     el.innerHTML = fichaPieza({ pieza: pieza.pieza, lado: w, giro: pieza.giro, color: pieza.color, seleccion: pieza.id === estado.seleccion });
     arrastrable(el, {
+      ...papelera,
       crearFantasma: () => {
         const r = el.getBoundingClientRect();
         return fantasma(pieza, r.left + w / 2, r.top + h / 2);

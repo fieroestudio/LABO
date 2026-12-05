@@ -30,9 +30,11 @@ export function cancelarArrastre() {
 //       `elemento` es la ficha que se ve (ancho × alto de su cara), centrada en el puntero, y
 //       origenX/origenY el centro al que vuelve si se suelta mal.
 //   alToque(e)  se llama si se suelta sin haber arrastrado.
+//   alEmpezar() / alMoverse({ x, y, centroX, centroY }) / alTerminar()  (opcionales) para pintar algo mientras dura el arrastre
+//       (el panel de quitar): al nacer el fantasma, con cada movimiento, y al soltar o cancelar (siempre, y puede repetirse).
 //   alSoltar({ x, y, centroX, centroY }) → false si el sitio no vale: el fantasma vuelve deslizándose (suena la vuelta);
 //       QUITADA si la pieza se quita (sin sonido); cualquier otra cosa es colocar, también mover una pieza ya puesta (suena el clac).
-export function arrastrable(origen, { crearFantasma, alToque, alSoltar }) {
+export function arrastrable(origen, { crearFantasma, alToque, alSoltar, alEmpezar, alMoverse, alTerminar }) {
   origen.addEventListener('pointerdown', (e) => {
     if (activo || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const inicio = { x: e.clientX, y: e.clientY };
@@ -46,10 +48,16 @@ export function arrastrable(origen, { crearFantasma, alToque, alSoltar }) {
       origen.removeEventListener('pointercancel', limpiar);
       origen.classList.remove('arrastrando');
       clearTimeout(plazo);
+      alTerminar?.();
       fantasma?.capa.remove();
       if (activo === limpiar) activo = null;
     }
     const colocar = ({ capa, f }, { x, y }) => { capa.style.transform = `translate(${x - f.ancho / 2}px, ${y - f.alto / 2}px)`; };
+
+    const centroDe = (m) => {
+      const c = centroArrastrado({ x: m.clientX, y: m.clientY }, e.pointerType, elevacion);
+      return { centroX: c.x, centroY: c.y };
+    };
 
     function alMover(m) {
       if (m.pointerId !== e.pointerId) return;
@@ -66,9 +74,11 @@ export function arrastrable(origen, { crearFantasma, alToque, alSoltar }) {
         document.body.append(capa);
         origen.classList.add('arrastrando');
         fantasma = { capa, pieza, f };
+        alEmpezar?.();
         if (e.pointerType !== 'mouse') requestAnimationFrame(() => { pieza.style.transform = `translateY(${-elevacion}px)`; });
       }
       colocar(fantasma, { x: m.clientX, y: m.clientY });
+      alMoverse?.({ x: m.clientX, y: m.clientY, ...centroDe(m) });
     }
 
     function alLevantar(m) {
@@ -78,8 +88,8 @@ export function arrastrable(origen, { crearFantasma, alToque, alSoltar }) {
         alToque?.(m);
         return;
       }
-      const centro = centroArrastrado({ x: m.clientX, y: m.clientY }, e.pointerType, elevacion);
-      const resultado = alSoltar({ x: m.clientX, y: m.clientY, centroX: centro.x, centroY: centro.y });
+      alTerminar?.();
+      const resultado = alSoltar({ x: m.clientX, y: m.clientY, ...centroDe(m) });
       if (resultado !== false) {
         if (resultado !== QUITADA) tocar('clac');
         limpiar();
