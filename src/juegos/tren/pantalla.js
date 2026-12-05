@@ -23,7 +23,7 @@ import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, LLENO, pasajero, tarjeta, trenDe, vagonLleno } from './piezas.js';
 import {
-  ASIENTOS, avanzar, colocar, consigna as consignaDe, listo, llenaElVagon, nombre, nuevaTanda, partes, pista, poner, quitar, resultado, retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada, subir,
+  ASIENTOS, avanzar, colocar, consigna as consignaDe, listo, llenaElVagon, nombre, nuevaTanda, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos,
 } from './logica.js';
 
 const CLAVE_VISTO = 'tren';
@@ -51,8 +51,8 @@ function trenVisto(reto, llenando) {
 
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 
-export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) {
-  estado.tanda ??= nuevaTanda();
+export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
+  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, hasta: ajustes.tren });
   estado.llenando ??= false; // el vagón recién llenado, antes de encogerse
   let limpiarPantalla = () => {};
   dibujar();
@@ -147,7 +147,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
     if (completo) {
       anden.append(boton({
         ancho: ANCHO_SIGUIENTE, alto: 96, color: 'cobalto', icono: 'siguiente', disposicion: 'solo',
-        etiqueta: tanda.indice + 1 === RETOS_POR_TANDA ? 'TERMINAR' : 'SIGUIENTE',
+        etiqueta: tanda.indice + 1 === totalRetos(tanda) ? 'TERMINAR' : 'SIGUIENTE',
         alPulsar: () => cambiar(avanzar(estado.tanda)),
       }));
     } else if (!llenando && armando) { // (mientras el vagón se va con los llenos no hay nada que tocar)
@@ -241,7 +241,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
         alVolver: () => ir('area', { area: 'numeros' }),
         accion: accionDemo(completo || llenando, demostrar),
       }),
-      tira({ total: RETOS_POR_TANDA, hechas: retosHechos(tanda), color: 'cobalto' }),
+      tira({ total: totalRetos(tanda), hechas: retosHechos(tanda), color: 'cobalto' }),
       consigna(consignaDe(tanda)), numero, zona, anden,
     );
     contenedor.append(pantalla); // ya en la página, para medir cuánto sitio sobra

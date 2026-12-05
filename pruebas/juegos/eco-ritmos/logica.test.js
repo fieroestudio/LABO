@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  nuevaSecuencia, nuevaTanda, escuchado, pista, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PADS, LARGOS, PROPUESTAS,
+  nuevaSecuencia, nuevaTanda, escuchado, pista, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PADS, PROPUESTAS, REPARTO, totalRetos,
 } from '../../../src/juegos/eco-ritmos/logica.js';
 
 function azarCon(semilla) {
@@ -16,7 +16,9 @@ function azarCon(semilla) {
 
 const sinTresSeguidos = (s) => s.every((p, i) => i < 2 || !(p === s[i - 1] && p === s[i - 2]));
 
-test('la tanda tiene retos de 2, 3, 3, 4 y 4 notas', () => {
+const LARGOS = REPARTO.medias[5]; // el de por defecto
+
+test('la tanda de por defecto tiene retos de 2, 3, 3, 4 y 4 notas', () => {
   assert.deepEqual(LARGOS, [2, 3, 3, 4, 4]);
   for (let semilla = 0; semilla < 50; semilla++) {
     const azar = azarCon(semilla);
@@ -131,4 +133,33 @@ test('pista: tocar antes de escuchar no es un fallo', () => {
   for (let i = 0; i < 3; i++) tanda = tocarPad(tanda, malo).tanda;
   assert.equal(pista(tanda), null);
   assert.equal(tanda.reto.fallos, 0);
+});
+
+test('cada nivel y tamaño de tanda da su reparto, sin repetir tres pads ni la secuencia anterior', () => {
+  for (const [nivel, porTamano] of Object.entries(REPARTO)) {
+    for (const [retos, largos] of Object.entries(porTamano)) {
+      assert.equal(largos.length, Number(retos));
+      assert.deepEqual(largos, [...largos].sort((a, b) => a - b), 'de fácil a difícil');
+      for (let semilla = 0; semilla < 40; semilla++) {
+        const azar = azarCon(semilla);
+        let tanda = nuevaTanda({ azar, retos: Number(retos), nivel });
+        assert.equal(totalRetos(tanda), Number(retos));
+        const vistos = [];
+        while (!tanda.terminada) {
+          const { secuencia } = tanda.reto;
+          vistos.push(secuencia.length);
+          assert.ok(sinTresSeguidos(secuencia));
+          const siguiente = avanzar(tanda, azar);
+          if (!siguiente.terminada) assert.notEqual(siguiente.reto.secuencia.join(), secuencia.join());
+          tanda = siguiente;
+        }
+        assert.deepEqual(vistos, largos);
+      }
+    }
+  }
+});
+
+test('un nivel o tamaño que no existe no crea tanda', () => {
+  assert.throws(() => nuevaTanda({ nivel: 'enormes' }));
+  assert.throws(() => nuevaTanda({ retos: 4 }));
 });

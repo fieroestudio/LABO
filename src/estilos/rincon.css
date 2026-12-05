@@ -69,6 +69,9 @@
 @media (max-height: 700px) {
   .pantalla.rincon-dentro { gap: var(--s1); }
 }
+/* Móvil bajo en vertical: seis botones en una columna no caben; los dos primeros van juntos en una fila y los demás a todo el ancho. */
+.rincon-botones.pareja { display: grid; grid-template-columns: 1fr 1fr; }
+.rincon-botones.pareja > :nth-child(n + 3) { grid-column: 1 / -1; }
 @media (orientation: landscape) and (max-height: 560px) {
   .rincon-botones { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   /* Con cinco acciones en dos columnas no cabe también el texto debajo de la cabecera: va a su lado. */

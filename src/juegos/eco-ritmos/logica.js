@@ -5,12 +5,18 @@
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
+import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { entero } from '../../datos/azar.js';
 import { hayPista } from '../../interfaz/pista.js';
 
 export const PADS = 4;
 export const CONSIGNA = 'ESCUCHA Y REPITE';
-export const LARGOS = [2, 3, 3, 4, 4]; // un reto por largo; el ajuste llega con el rincón de mayores
+// Largo de la secuencia de cada reto, según el nivel (ajuste del rincón) y los retos de la tanda: de fácil a difícil.
+export const REPARTO = {
+  cortas: { 3: [2, 2, 3], 5: [2, 2, 3, 3, 3], 8: [2, 2, 2, 3, 3, 3, 3, 3] },
+  medias: { 3: [2, 3, 4], 5: [2, 3, 3, 4, 4], 8: [2, 3, 3, 3, 4, 4, 4, 4] },
+  largas: { 3: [4, 5, 6], 5: [3, 4, 5, 5, 6], 8: [3, 4, 4, 5, 5, 5, 6, 6] },
+};
 export const PROPUESTAS = [
   'DA 3 PALMADAS\nY QUE ALGUIEN\nTE LAS COPIE',
   'TOCA UN RITMO\nEN LA MESA\nCON LAS MANOS',
@@ -35,10 +41,12 @@ export function nuevaSecuencia(largo, anterior = [], azar = Math.random) {
 
 const nuevoReto = (largo, anterior, azar) => ({ secuencia: nuevaSecuencia(largo, anterior, azar), hechas: 0, escuchado: false, fallos: 0 });
 
-export function nuevaTanda({ azar = Math.random } = {}) {
+export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, nivel = 'medias' } = {}) {
+  const largos = REPARTO[nivel]?.[retos];
+  if (!largos) throw new Error(`Tanda desconocida: ${nivel} con ${retos} retos`);
   return {
-    largos: LARGOS, indice: 0, terminada: false,
-    reto: nuevoReto(LARGOS[0], [], azar),
+    largos, indice: 0, terminada: false,
+    reto: nuevoReto(largos[0], [], azar),
     propuesta: PROPUESTAS[entero(PROPUESTAS.length, azar)],
   };
 }
@@ -69,6 +77,9 @@ export function avanzar(tanda, azar = Math.random) {
   if (indice >= tanda.largos.length) return { ...tanda, terminada: true };
   return { ...tanda, indice, reto: nuevoReto(tanda.largos[indice], tanda.reto.secuencia, azar) };
 }
+
+// Retos de la tanda.
+export const totalRetos = (tanda) => tanda.largos.length;
 
 // Retos terminados: los que quedan atrás, y el actual si ya está completo.
 export const retosHechos = (tanda) => tanda.indice + (retoCompleto(tanda) ? 1 : 0);

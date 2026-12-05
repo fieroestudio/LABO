@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, NIVELES, PROPUESTAS,
+  anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, PROPUESTAS, REPARTO, totalRetos,
   pista, quitarUltimo, retoCompleto, retosHechos, siguienteJugada,
 } from '../../../src/juegos/robot/logica.js';
 
@@ -18,15 +18,17 @@ function azarCon(semilla) {
 const distancia = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 // Un reto de nivel 2 a mano: salida, galleta y programa.
 const reto2 = (salida, galleta, programa = []) => ({
-  tanda: { indice: 2, terminada: false, propuesta: 'X', reto: { nivel: 2, columnas: COLUMNAS, filas: FILAS, salida, galleta, posicion: salida, programa, comida: false, fallos: 0 } },
+  tanda: { plan: REPARTO.normal[5], indice: 2, terminada: false, propuesta: 'X', reto: { nivel: 2, columnas: COLUMNAS, filas: FILAS, salida, galleta, posicion: salida, programa, comida: false, fallos: 0 } },
 });
 const reto1 = (salida, galleta) => {
   const { tanda } = reto2(salida, galleta);
   return { ...tanda, indice: 0, reto: { ...tanda.reto, nivel: 1 } };
 };
 
-test('la tanda tiene retos de nivel 1, 1, 2, 2 y 2', () => {
-  assert.deepEqual(NIVELES, [1, 1, 2, 2, 2]);
+const NIVELES = [1, 1, 2, 2, 2]; // los de la tanda de por defecto (normal, 5 retos)
+
+test('la tanda de por defecto tiene retos de nivel 1, 1, 2, 2 y 2', () => {
+  assert.equal(totalRetos(nuevaTanda()), 5);
   for (let semilla = 0; semilla < 50; semilla++) {
     const azar = azarCon(semilla);
     let tanda = nuevaTanda({ azar });
@@ -82,7 +84,7 @@ test('ningún reto es igual al anterior y todo cabe en el tablero de 4 × 4', ()
 test('la tanda termina con una propuesta sin pantalla', () => {
   let tanda = nuevaTanda();
   assert.ok(PROPUESTAS.includes(tanda.propuesta));
-  for (let i = 0; i < NIVELES.length; i++) tanda = avanzar(tanda);
+  for (let i = 0; i < totalRetos(tanda); i++) tanda = avanzar(tanda);
   assert.equal(tanda.terminada, true);
 });
 
@@ -220,4 +222,54 @@ test('anotarFallo suma uno; el reto nuevo y el nivel 1 no tienen pista', () => {
   assert.equal(avanzar(dos).reto.fallos, 0);
   assert.equal(pista(anotarFallo(anotarFallo(reto1({ x: 0, y: 0 }, { x: 2, y: 2 })))), null);
   assert.equal(pista(anotarFallo(anotarFallo(marcarComida(tanda)))), null, 'reto completo');
+});
+
+test('cada dificultad y tamaño de tanda da su reparto de niveles y distancias', () => {
+  for (const [dificultad, porTamano] of Object.entries(REPARTO)) {
+    for (const [retos, plan] of Object.entries(porTamano)) {
+      assert.equal(plan.length, Number(retos));
+      for (let semilla = 0; semilla < 40; semilla++) {
+        const azar = azarCon(semilla);
+        let tanda = nuevaTanda({ azar, retos: Number(retos), dificultad });
+        assert.equal(totalRetos(tanda), Number(retos));
+        let i = 0;
+        while (!tanda.terminada) {
+          const { reto } = tanda;
+          const d = distancia(reto.salida, reto.galleta);
+          if (plan[i] === 'uno') {
+            assert.equal(reto.nivel, 1);
+            assert.ok(d >= 2 && d <= 4);
+          } else {
+            assert.equal(reto.nivel, 2);
+            assert.equal(d, plan[i]);
+          }
+          tanda = avanzar(tanda, azar);
+          i++;
+        }
+        assert.equal(i, Number(retos));
+      }
+    }
+  }
+});
+
+test('difícil con distancia 5: cabe en la tira y la ayuda llega a la galleta', () => {
+  for (let semilla = 0; semilla < 100; semilla++) {
+    let tanda = nuevaTanda({ azar: azarCon(semilla), retos: 3, dificultad: 'dificil' });
+    tanda = avanzar(avanzar(tanda, azarCon(semilla)), azarCon(semilla)); // el reto de distancia 5
+    assert.equal(distancia(tanda.reto.salida, tanda.reto.galleta), 5);
+    assert.ok(tanda.reto.salida.x !== tanda.reto.galleta.x && tanda.reto.salida.y !== tanda.reto.galleta.y);
+    for (let paso = 0; paso < CAPACIDAD; paso++) {
+      const jugada = siguienteJugada(tanda);
+      if (jugada.tipo === 'play') break;
+      assert.equal(jugada.tipo, 'flecha');
+      tanda = anadirBloque(tanda, jugada.direccion);
+    }
+    assert.equal(ejecutar(tanda.reto).llega, true);
+    assert.ok(tanda.reto.programa.length <= CAPACIDAD);
+  }
+});
+
+test('una dificultad o tamaño que no existe no crea tanda', () => {
+  assert.throws(() => nuevaTanda({ dificultad: 'imposible' }));
+  assert.throws(() => nuevaTanda({ retos: 4 }));
 });

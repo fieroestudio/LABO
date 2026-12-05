@@ -1,6 +1,6 @@
 // LABO — Tren de decenas (puerta Números y lógica): tres tipos de reto con vagones de 10 y pasajeros sueltos.
-// Lógica pura (sin DOM, sin tiempos, sin guardado). Una tanda de 5, en orden fijo: leer, hacer, dos "uno más" con cambio
-// de decena y un "uno más" por encima de 99.
+// Lógica pura (sin DOM, sin tiempos, sin guardado). Una tanda de 3, 5 u 8 (ajuste del rincón) con un orden fijo (REPARTO): leer, hacer, "uno más" con cambio
+// de decena y "uno más" por encima de 99 (salvo con tope 99).
 // Una tanda es { indice, terminada, propuesta, tipos, usados, reto }; `usados` son los números ya vistos (no se repite ninguno).
 // El reto en curso depende de su `tipo`:
 //   'leer'            { tipo, numero, tarjetas, colocada, fallos }: el tren llega con `numero`; se coloca la tarjeta que lo dice.
@@ -11,14 +11,19 @@
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
+import { OPCIONES, RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir } from '../../datos/azar.js';
 import { hayPista } from '../../interfaz/pista.js';
 
 export const ASIENTOS = 10; // asientos de cada vagón (2 filas de 5)
 export const VAGONES = 10;  // vagones llenos que forman un tren completo (100)
-const TIPOS = ['leer', 'hacer', 'decena', 'decena', 'cien']; // la tanda, de fácil a difícil
+// Los tipos de reto de la tanda según los retos que lleva, de fácil a difícil. Con tope 99 cada 'cien' pasa a ser 'decena'.
+export const REPARTO = {
+  3: ['leer', 'decena', 'cien'],
+  5: ['leer', 'hacer', 'decena', 'decena', 'cien'],
+  8: ['leer', 'leer', 'hacer', 'hacer', 'decena', 'decena', 'cien', 'cien'],
+};
 const MAX_VAGONES = VAGONES - 1; // nueve: el décimo sería un tren completo
-export const RETOS_POR_TANDA = TIPOS.length;
 export const PROPUESTAS = [
   'HAZ MONTONES\nDE 10\nCON PINZAS\nO GARBANZOS',
   'BUSCA LA\nPÁGINA 100\nDE UN LIBRO\nY PASA UNA',
@@ -89,9 +94,11 @@ export function nuevoReto(tipo, usados = [], azar = Math.random) {
   return { tipo, inicio, subido: false, tarjetas: barajar([inicio + 1, ...equivocadas(inicio)], azar), colocada: false, fallos: 0 };
 }
 
-export function nuevaTanda({ azar = Math.random } = {}) {
-  const reto = nuevoReto(TIPOS[0], [], azar);
-  return { indice: 0, terminada: false, propuesta: elegir(PROPUESTAS, azar), tipos: TIPOS, usados: numerosDe(reto), reto };
+export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, hasta = OPCIONES.tren.porDefecto } = {}) {
+  if (!REPARTO[retos]) throw new Error(`Tanda desconocida: ${retos} retos`);
+  const tipos = hasta < 100 ? REPARTO[retos].map((t) => (t === 'cien' ? 'decena' : t)) : REPARTO[retos];
+  const reto = nuevoReto(tipos[0], [], azar);
+  return { indice: 0, terminada: false, propuesta: elegir(PROPUESTAS, azar), tipos, usados: numerosDe(reto), reto };
 }
 
 const conReto = (tanda, cambios) => ({ ...tanda, reto: { ...tanda.reto, ...cambios } });
@@ -186,10 +193,13 @@ export function siguienteJugada(tanda) {
 // Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.
 export function avanzar(tanda, azar = Math.random) {
   const indice = tanda.indice + 1;
-  if (indice >= RETOS_POR_TANDA) return { ...tanda, terminada: true };
+  if (indice >= tanda.tipos.length) return { ...tanda, terminada: true };
   const reto = nuevoReto(tanda.tipos[indice], tanda.usados, azar);
   return { ...tanda, indice, reto, usados: [...tanda.usados, ...numerosDe(reto)] };
 }
+
+// Retos de la tanda.
+export const totalRetos = (tanda) => tanda.tipos.length;
 
 // Retos terminados: los que quedan atrás, y el actual si ya está completo.
 export const retosHechos = (tanda) => tanda.indice + (retoCompleto(tanda) ? 1 : 0);

@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { RETOS_POR_DEFECTO } from '../../../src/datos/ajustes.js';
 import { PALABRAS, CAJA_DIBUJO } from '../../../src/juegos/taller-palabras/palabras.js';
 import { PALETA } from '../../../src/recortes/recortes.js';
 import {
   nuevoReto, nuevaTanda, colocar, comprobar, pista, retoCompleto, siguienteJugada, avanzar, palabraActual, retosHechos,
-  RETOS_POR_TANDA, FICHAS_POR_NIVEL,
+  FICHAS_POR_NIVEL, totalRetos,
 } from '../../../src/juegos/taller-palabras/logica.js';
 
 // Azar determinista (mulberry32) para que los tests no dependan de la suerte.
@@ -53,8 +54,8 @@ test('un reto lleva las letras de la palabra más relleno distinto, hasta el tot
 
 test('una tanda tiene 5 palabras distintas y empieza en el primer reto', () => {
   const tanda = nuevaTanda({ azar: azarCon(3) });
-  assert.equal(tanda.palabras.length, RETOS_POR_TANDA);
-  assert.equal(new Set(tanda.palabras).size, RETOS_POR_TANDA);
+  assert.equal(tanda.palabras.length, RETOS_POR_DEFECTO);
+  assert.equal(new Set(tanda.palabras).size, RETOS_POR_DEFECTO);
   assert.equal(tanda.indice, 0);
   assert.equal(tanda.terminada, false);
   assert.equal(tanda.reto.huecos.length, palabraActual(tanda).length);
@@ -65,7 +66,7 @@ test('otra tanda no repite las palabras de la anterior mientras haya otras', () 
   const segunda = nuevaTanda({ azar: azarCon(6), excluir: primera.palabras });
   assert.ok(segunda.palabras.every((p) => !primera.palabras.includes(p)));
   const todas = PALABRAS.map((p) => p.texto);
-  assert.equal(nuevaTanda({ azar: azarCon(6), excluir: todas }).palabras.length, RETOS_POR_TANDA);
+  assert.equal(nuevaTanda({ azar: azarCon(6), excluir: todas }).palabras.length, RETOS_POR_DEFECTO);
 });
 
 test('comprobar: la letra va en su hueco y no en otro', () => {
@@ -102,7 +103,7 @@ test('colocar: acierto encaja la ficha; fallo solo suma un fallo', () => {
 test('completar la palabra y avanzar hasta el final de la tanda', () => {
   let tanda = nuevaTanda({ azar: azarCon(21) });
   const azar = azarCon(22);
-  for (let reto = 0; reto < RETOS_POR_TANDA; reto++) {
+  for (let reto = 0; reto < RETOS_POR_DEFECTO; reto++) {
     assert.equal(retoCompleto(tanda), false);
     assert.equal(retosHechos(tanda), reto);
     for (let i = 0; i < palabraActual(tanda).length; i++) {
@@ -118,7 +119,7 @@ test('completar la palabra y avanzar hasta el final de la tanda', () => {
     tanda = avanzar(tanda, azar);
   }
   assert.equal(tanda.terminada, true);
-  assert.equal(tanda.indice, RETOS_POR_TANDA - 1);
+  assert.equal(tanda.indice, RETOS_POR_DEFECTO - 1);
 });
 
 test('una palabra más larga que el total del nivel no desborda la bandeja ni rompe la ayuda', () => {
@@ -153,4 +154,21 @@ test('pista: con el reto completo no hay', () => {
     tanda = colocar(tanda, ficha, hueco).tanda;
   }
   assert.equal(pista(tanda), null);
+});
+
+test('la tanda lleva 3, 5 u 8 palabras distintas y la bandeja del nivel', () => {
+  for (const retos of [3, 5, 8]) {
+    for (const nivel of Object.keys(FICHAS_POR_NIVEL)) {
+      for (let semilla = 0; semilla < 20; semilla++) {
+        const azar = azarCon(semilla);
+        let tanda = nuevaTanda({ azar, retos, nivel });
+        assert.equal(totalRetos(tanda), retos);
+        assert.equal(new Set(tanda.palabras).size, retos);
+        while (!tanda.terminada) {
+          assert.equal(tanda.reto.bandeja.length, Math.max(FICHAS_POR_NIVEL[nivel], palabraActual(tanda).length));
+          tanda = avanzar(tanda, azar);
+        }
+      }
+    }
+  }
 });

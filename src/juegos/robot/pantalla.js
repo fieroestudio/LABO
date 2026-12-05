@@ -24,7 +24,7 @@ import { monstruoDeCasa } from '../../datos/monstruos.js';
 import { bloque, botonBloque, galleta, LADO_BLOQUE } from './piezas.js';
 import {
   anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, pista, quitarUltimo,
-  retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada,
+  retoCompleto, retosHechos, siguienteJugada, totalRetos,
 } from './logica.js';
 
 const JUEGOS = { 1: 'robot', 2: 'robot-2' }; // la mano sale sola una vez más al llegar al primer reto de nivel 2
@@ -41,8 +41,8 @@ const ANCHO_PLAY_APAISADO = 140; // la columna de robot.css
 
 const mismaCasilla = (a, b) => a.x === b.x && a.y === b.y;
 
-export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
-  estado.tanda ??= nuevaTanda();
+export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
+  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, dificultad: ajustes.robot });
   // El monstruo de casa se lee una vez por visita, como en la casa.
   estado.lectura ??= monstruoDeCasa(almacen, perfil)
     .catch((error) => { console.error('No se pudo leer el monstruo de casa', error); })
@@ -225,7 +225,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
       if (completo) {
         mando.append(boton({
           ancho: ANCHO_SIGUIENTE, alto: 96, color: 'cobalto', icono: 'siguiente', disposicion: 'solo',
-          etiqueta: tanda.indice + 1 === RETOS_POR_TANDA ? 'TERMINAR' : 'SIGUIENTE',
+          etiqueta: tanda.indice + 1 === totalRetos(tanda) ? 'TERMINAR' : 'SIGUIENTE',
           alPulsar: () => { estado.tanda = avanzar(tanda); estado.rastro = null; dibujar(); },
         }));
         return;
@@ -309,7 +309,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
     }
     const tablero = div('robot-tablero');
     const mando = div('robot-mando');
-    pantalla.append(cab, tira({ total: RETOS_POR_TANDA, hechas: retosHechos(tanda), color: 'cobalto' }), consigna(consignaDe(nivel)), tablero);
+    pantalla.append(cab, tira({ total: totalRetos(tanda), hechas: retosHechos(tanda), color: 'cobalto' }), consigna(consignaDe(nivel)), tablero);
     if (nivel === 2) {
       programaEl = div('robot-programa');
       programaEl.style.gap = `${HUECO_PROGRAMA}px`;
