@@ -80,3 +80,10 @@ test('los servicios llegan a todas las pantallas junto con el ancho y el estado'
     assert.equal(args.ancho, 300);
   }
 });
+
+test('VOLVER lleva a donde se vino: nevera, casa (primera vez) o el área Crear', async () => {
+  const { destinoAlVolver } = await import('../src/interfaz/volver.js');
+  assert.deepEqual(destinoAlVolver('nevera'), ['nevera', {}]);
+  assert.deepEqual(destinoAlVolver('primeraVez'), ['casa', {}]);
+  assert.deepEqual(destinoAlVolver(undefined), ['area', { area: 'crear' }]);
+});

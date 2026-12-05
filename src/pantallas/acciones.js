@@ -31,7 +31,7 @@ export function acciones(contenedor, { ancho, alto, ir, estado, almacen, perfil,
           }
         },
       }),
-      boton({ ancho: anchoB, alto: altoB, color: 'papel', etiqueta: 'EDITAR', icono: esMonstruo ? 'monstruo' : 'crear', disposicion: 'fila', alPulsar: () => ir(registro.juego, { registro }) }),
+      boton({ ancho: anchoB, alto: altoB, color: 'papel', etiqueta: 'EDITAR', icono: esMonstruo ? 'monstruo' : 'crear', disposicion: 'fila', alPulsar: () => ir(registro.juego, { registro, desde: 'nevera' }) }),
       !viveEnCasa && boton({ ancho: anchoB, alto: altoB, color: 'tomate', etiqueta: 'TIRAR', icono: 'papelera', disposicion: 'fila', alPulsar: () => ir('tirar', { registro }) }),
     ].filter(Boolean),
   });
