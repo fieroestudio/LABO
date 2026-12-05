@@ -8,13 +8,14 @@ import { div, esApaisado, esBajo } from '../interfaz/dom.js';
 import { guardarAjuste, siguienteValor } from '../datos/ajustes.js';
 import { ALTO, HUECO } from './rincon-dentro.js';
 
-// Orden de los botones y cómo se dice cada valor.
+// Orden de los botones y cómo se dice cada valor: nombre arriba y valor debajo, dos líneas de ≤ 18 letras (a 24 px caben en 320).
 const AJUSTES = [
-  { nombre: 'retos', etiqueta: (v) => `RETOS POR TANDA: ${v}` },
-  { nombre: 'taller', etiqueta: (v) => `TALLER: ${v === 'facil' ? 6 : 9} LETRAS` },
-  { nombre: 'eco', etiqueta: (v) => `ECO: ${v.toUpperCase()}` },
-  { nombre: 'robot', etiqueta: (v) => `ROBOT: ${{ facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL' }[v]}` },
-  { nombre: 'tren', etiqueta: (v) => `TREN: HASTA ${v}` },
+  { nombre: 'retos', etiqueta: (v) => `RETOS POR TANDA\n${v}` },
+  { nombre: 'taller', etiqueta: (v) => `LETRAS PARA ELEGIR\nTALLER: ${v === 'facil' ? 'POCAS (6)' : 'MUCHAS (9)'}` },
+  { nombre: 'completa', etiqueta: (v) => `COMPLETA PALABRA\n${v === 'un-hueco' ? 'UN HUECO' : 'DOS HUECOS'}` },
+  { nombre: 'eco', etiqueta: (v) => `ECO: SECUENCIAS\n${v.toUpperCase()}` },
+  { nombre: 'robot', etiqueta: (v) => `ROBOT: DIFICULTAD\n${{ facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL' }[v]}` },
+  { nombre: 'tren', etiqueta: (v) => `TREN: NÚMEROS\nHASTA ${v}` },
 ];
 
 // ctx: { pantalla, ancho, estado, almacen, perfil, ajustes, repintar, volver }; `ajustes` es el objeto vivo que ven los juegos.
@@ -38,8 +39,10 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
   };
 
   const texto = div('rincon-texto');
-  texto.innerHTML = `<p>Toca para cambiar. Se aplica en la siguiente tanda.</p>${estado.aviso ? `<p>${estado.aviso}</p>` : ''}`;
-  const botones = div('rincon-botones');
+  // En un móvil vertical bajo (320 × 568) seis botones de 72 llenan la pantalla: la explicación solo sale donde cabe.
+  const explicar = !(esBajo() && !apaisado);
+  texto.innerHTML = `${explicar ? '<p>Toca para cambiar. Se aplica en la siguiente tanda.</p>' : ''}${estado.aviso ? `<p>${estado.aviso}</p>` : ''}`;
+  const botones = div('rincon-botones ajustes');
   botones.append(...AJUSTES.map(({ nombre, etiqueta }) => boton({
     ancho: anchoBoton, alto: apaisado || esBajo() ? ALTO.apaisado : ALTO.vertical, color: 'papel', etiqueta: etiqueta(ajustes[nombre]), alPulsar: () => cambiar(nombre),
   })));

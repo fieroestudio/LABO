@@ -9,7 +9,7 @@ import { contornoDe, contornosDeSvg, girado, poligonoDe, sectorDe } from '../rec
 export const TAMANO_ICONO = 64;
 const DETALLE = 2;
 // Los iconos que necesitan más ancho que 64 lo dicen aquí.
-const ANCHOS = { letras: 132 };
+const ANCHOS = { letras: 132, completa: 132 };
 export const anchoIcono = (nombre) => ANCHOS[nombre] ?? TAMANO_ICONO;
 
 // Una pieza de trazado que ocupa toda la caja: rectas y arcos (ver trazos.js).
@@ -85,6 +85,12 @@ const ICONOS = {
     { forma: 'cuadrado', x: 16, y: 8, w: 8, h: 44 },
     { forma: 'cuadrado', x: 48, y: 2, w: 8, h: 44 },
     { forma: { poligono: [[16, 8], [56, 2], [56, 16], [16, 22]] }, x: 0, y: 0, w: 64, h: 24 },
+  ],
+  // COMPLETA LA PALABRA: la A y la C de Letras con un hueco de papel entre las dos
+  completa: [
+    { exacto: exacto(LOGO.a, -31.22788203753351, 3.729758713136729) },
+    { forma: 'cuadrado', color: 'papel', x: 52, y: 12, w: 28, h: 40 },
+    { forma: 'letraC', x: 76, y: 4, w: 56, h: 56 },
   ],
   // dos cajones con tirador
   nevera: [

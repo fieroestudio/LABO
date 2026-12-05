@@ -1,5 +1,6 @@
 // LABO — Taller de palabras: la tanda y sus retos. Lógica pura (sin DOM ni guardado).
-// Una tanda es { nivel, palabras, indice, reto, propuesta, terminada }. El reto en curso es
+// Una tanda es { nivel, palabras, indice, reto, propuesta, terminada } (y, en COMPLETA LA PALABRA, `abiertos`: por palabra, los
+// huecos que se dejan; el resto de letras ya está puesto). El reto en curso es
 // { huecos, bandeja, fallos }: huecos[i] es la letra encajada (o null), la bandeja son las fichas
 // que quedan, { id, letra }, y `fallos` las letras soltadas en un hueco donde no valían (a 2 se enciende la pista). Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
@@ -7,11 +8,15 @@
 import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir } from '../../datos/azar.js';
 import { hayPista } from '../../interfaz/pista.js';
+import { COMPLETA } from './completa.js';
 import { PALABRAS } from './palabras.js';
 
 export const CONSIGNA = 'ESCRIBE LO QUE VES';
+export const CONSIGNA_COMPLETA = 'COMPLETA LA PALABRA';
 // Fichas en la bandeja según el nivel de relleno: 2 filas o 3 filas de 3 columnas.
 export const FICHAS_POR_NIVEL = { facil: 6, relleno: 9 };
+export const FICHAS_COMPLETA = 6;
+export const HUECOS_POR_NIVEL = { 'un-hueco': 1, 'dos-huecos': 2 };
 // Letras de relleno posibles. El relleno de ortografía (B/V, H…) llega más adelante.
 const RELLENO = 'ABCDEFGILMNOPRSTUZ';
 // Propuestas para hacer sin pantalla al acabar la tanda (sección 3: "puente a la vida real").
@@ -22,6 +27,22 @@ export const PROPUESTAS = [
   'BUSCA 3 COSAS\nQUE EMPIECEN\nPOR LA LETRA C',
 ];
 
+export const PROPUESTAS_COMPLETA = [
+  'ESCRIBE UNA\nPALABRA CON UN HUECO\nPARA ALGUIEN DE CASA',
+  'BUSCA UN CARTEL\nY LEE SUS LETRAS\nEN VOZ ALTA',
+  'ESCRIBE TU NOMBRE\nEN UN PAPEL\nSIN UNA LETRA',
+  'ENSEÑA UNA\nPALABRA A ALGUIEN\nDE TU CASA',
+];
+
+// Las fichas de un reto: ids para distinguir las repetidas, y barajadas.
+const bandejaDe = (letras, azar) => barajar(letras, azar).map((letra, id) => ({ id, letra }));
+
+// Las palabras de la tanda, al azar: sin las de la tanda anterior (`excluir`) si quedan bastantes.
+function elegirPalabras(candidatas, excluir, retos, azar) {
+  const nuevas = candidatas.filter((c) => !excluir.includes(c.texto));
+  return barajar(nuevas.length >= retos ? nuevas : candidatas, azar).slice(0, retos);
+}
+
 // Las letras de la palabra más relleno distinto de ellas, hasta FICHAS_POR_NIVEL[nivel], barajadas.
 export function nuevoReto(texto, nivel, azar) {
   if (!Object.hasOwn(FICHAS_POR_NIVEL, nivel)) throw new Error(`Nivel desconocido: ${nivel}`);
@@ -31,16 +52,45 @@ export function nuevoReto(texto, nivel, azar) {
   return {
     huecos: letras.map(() => null),
     fallos: 0,
-    bandeja: barajar([...letras, ...relleno], azar).map((letra, id) => ({ id, letra })),
+    bandeja: bandejaDe([...letras, ...relleno], azar),
+  };
+}
+
+// Los huecos que se pueden dejar en una palabra de COMPLETA según el nivel: cada uno es una lista de posiciones y las
+// letras que la bandeja no puede llevar. Solo los que dejan relleno de sobra para llenar la bandeja.
+export function huecosPosibles({ texto, evitar, parejas }, nivel) {
+  if (!Object.hasOwn(HUECOS_POR_NIVEL, nivel)) throw new Error(`Nivel desconocido: ${nivel}`);
+  const opciones = HUECOS_POR_NIVEL[nivel] === 1
+    ? Object.entries(evitar).map(([i, prohibidas]) => [[Number(i)], prohibidas])
+    : texto.length < 5 ? [] : Object.entries(parejas).map(([par, prohibidas]) => [par.split(',').map(Number), prohibidas]);
+  return opciones
+    .map(([posiciones, prohibidas]) => ({ posiciones, relleno: [...RELLENO].filter((l) => !prohibidas.includes(l) && !texto.includes(l)) }))
+    .filter(({ posiciones, relleno }) => relleno.length >= FICHAS_COMPLETA - posiciones.length);
+}
+
+// Un reto de COMPLETA: la palabra con `abiertos` vacíos y, en la bandeja, solo sus letras más relleno que no forme otra palabra.
+export function nuevoRetoCompleta(texto, { posiciones, relleno }, azar) {
+  const huecos = [...texto].map((l, i) => (posiciones.includes(i) ? null : l));
+  const letras = [...posiciones.map((i) => texto[i]), ...barajar(relleno, azar).slice(0, FICHAS_COMPLETA - posiciones.length)];
+  return { huecos, fallos: 0, bandeja: bandejaDe(letras, azar) };
+}
+
+// Una tanda de COMPLETA: palabras distintas con huecos elegidos al azar (las que no admiten el nivel, no salen).
+export function nuevaTandaCompleta({ nivel = 'un-hueco', azar = Math.random, retos = RETOS_POR_DEFECTO, excluir = [] } = {}) {
+  const validas = COMPLETA.map((p) => ({ texto: p.texto, huecos: huecosPosibles(p, nivel) })).filter((p) => p.huecos.length > 0);
+  const palabras = elegirPalabras(validas, excluir, retos, azar);
+  const abiertos = palabras.map((p) => elegir(p.huecos, azar));
+  const textos = palabras.map((p) => p.texto);
+  return {
+    nivel, modo: 'completa', palabras: textos, abiertos, indice: 0, terminada: false,
+    reto: nuevoRetoCompleta(textos[0], abiertos[0], azar),
+    propuesta: elegir(PROPUESTAS_COMPLETA, azar),
   };
 }
 
 // Palabras distintas de la tanda, al azar. `excluir`: las de la tanda anterior, para no repetirlas si hay otras.
 export function nuevaTanda({ nivel = 'facil', azar = Math.random, retos = RETOS_POR_DEFECTO, excluir = [] } = {}) {
-  const textos = PALABRAS.map((p) => p.texto);
-  const nuevas = textos.filter((t) => !excluir.includes(t));
-  const base = nuevas.length >= retos ? nuevas : textos;
-  const palabras = barajar(base, azar).slice(0, retos);
+  const palabras = elegirPalabras(PALABRAS, excluir, retos, azar).map((p) => p.texto);
   return {
     nivel, palabras, indice: 0, terminada: false,
     reto: nuevoReto(palabras[0], nivel, azar),
@@ -91,7 +141,10 @@ export function siguienteJugada(tanda) {
 export function avanzar(tanda, azar = Math.random) {
   if (tanda.indice + 1 >= tanda.palabras.length) return { ...tanda, terminada: true };
   const indice = tanda.indice + 1;
-  return { ...tanda, indice, reto: nuevoReto(tanda.palabras[indice], tanda.nivel, azar) };
+  const reto = tanda.modo === 'completa'
+    ? nuevoRetoCompleta(tanda.palabras[indice], tanda.abiertos[indice], azar)
+    : nuevoReto(tanda.palabras[indice], tanda.nivel, azar);
+  return { ...tanda, indice, reto };
 }
 
 // Retos terminados: los que quedan atrás, y el actual si ya está completo.
