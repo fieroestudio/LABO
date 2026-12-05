@@ -42,7 +42,7 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
   // En un móvil vertical bajo (320 × 568) seis botones de 72 llenan la pantalla: la explicación solo sale donde cabe.
   const explicar = !(esBajo() && !apaisado);
   texto.innerHTML = `${explicar ? '<p>Toca para cambiar. Se aplica en la siguiente tanda.</p>' : ''}${estado.aviso ? `<p>${estado.aviso}</p>` : ''}`;
-  const botones = div('rincon-botones');
+  const botones = div('rincon-botones ajustes');
   botones.append(...AJUSTES.map(({ nombre, etiqueta }) => boton({
     ancho: anchoBoton, alto: apaisado || esBajo() ? ALTO.apaisado : ALTO.vertical, color: 'papel', etiqueta: etiqueta(ajustes[nombre]), alPulsar: () => cambiar(nombre),
   })));

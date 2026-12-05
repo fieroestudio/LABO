@@ -17,8 +17,8 @@ function azarCon(semilla) {
 }
 const NIVELES = Object.keys(HUECOS_POR_NIVEL);
 
-test('los datos: 59 palabras de 3 a 6 letras, sin tilde ni Ñ, con las 20 del Taller, y posiciones dentro de la palabra', () => {
-  assert.equal(COMPLETA.length, 59);
+test('los datos: 61 palabras de 3 a 6 letras, sin tilde ni Ñ, con las 20 del Taller, y posiciones dentro de la palabra', () => {
+  assert.equal(COMPLETA.length, 61);
   assert.equal(new Set(COMPLETA.map((p) => p.texto)).size, COMPLETA.length);
   const textos = COMPLETA.map((p) => p.texto);
   for (const { texto } of PALABRAS) assert.ok(textos.includes(texto), `${texto} del Taller`);
