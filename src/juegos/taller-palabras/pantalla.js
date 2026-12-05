@@ -15,6 +15,7 @@ import { manoFantasma } from '../../interfaz/mano.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
 import { MARGEN_SOLTAR, masCercano } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
+import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
@@ -51,6 +52,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
   function construir() {
     const { tanda } = estado;
     if (tanda.terminada) {
+      if (!estado.finSonado) { estado.finSonado = true; finalDeTanda(); }
       contenedor.append(finDeTanda({
         ancho, color: 'tomate', propuesta: tanda.propuesta,
         alCasa: () => ir('casa'),
@@ -109,6 +111,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
         }
         estado.tanda = nueva;
         estado.encajado = hueco;
+        if (retoCompleto(nueva)) retoLogrado();
         dibujar();
         return true;
       },
