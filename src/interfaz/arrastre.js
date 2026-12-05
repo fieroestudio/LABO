@@ -4,9 +4,13 @@
 // Si la pantalla se redibuja a mitad (girar el móvil), `cancelarArrastre()` lo deshace sin más:
 // no se llama a `alSoltar`, así que nada se penaliza ni se guarda.
 
+import { tocar } from '../audio/sonidos.js';
 import { centro, div, rebotar } from './dom.js';
 
 const UMBRAL = 8; // px que hay que moverse para que sea un arrastre y no un toque
+
+// Lo que devuelve `alSoltar` cuando la pieza se ha quitado en vez de encajar: no hace clac.
+export const QUITADA = 'quitada';
 
 let activo = null; // limpiar() del arrastre en curso; solo hay uno a la vez
 
@@ -26,7 +30,8 @@ export function cancelarArrastre() {
 //       `elemento` es la ficha que se ve (ancho × alto de su cara), centrada en el puntero, y
 //       origenX/origenY el centro al que vuelve si se suelta mal.
 //   alToque(e)  se llama si se suelta sin haber arrastrado.
-//   alSoltar({ x, y, centroX, centroY }) → false si el sitio no vale: el fantasma vuelve deslizándose.
+//   alSoltar({ x, y, centroX, centroY }) → false si el sitio no vale: el fantasma vuelve deslizándose (suena la vuelta);
+//       QUITADA si la pieza se quita (sin sonido); cualquier otra cosa es colocar, también mover una pieza ya puesta (suena el clac).
 export function arrastrable(origen, { crearFantasma, alToque, alSoltar }) {
   origen.addEventListener('pointerdown', (e) => {
     if (activo || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -74,12 +79,15 @@ export function arrastrable(origen, { crearFantasma, alToque, alSoltar }) {
         return;
       }
       const centro = centroArrastrado({ x: m.clientX, y: m.clientY }, e.pointerType, elevacion);
-      if (alSoltar({ x: m.clientX, y: m.clientY, centroX: centro.x, centroY: centro.y }) !== false) {
+      const resultado = alSoltar({ x: m.clientX, y: m.clientY, centroX: centro.x, centroY: centro.y });
+      if (resultado !== false) {
+        if (resultado !== QUITADA) tocar('clac');
         limpiar();
         return;
       }
       // Suelto en un sitio que no vale: vuelve deslizándose, sin penalizar.
       const { capa, pieza, f } = fantasma;
+      tocar('vuelta');
       capa.classList.add('volviendo');
       pieza.style.transform = '';
       colocar(fantasma, { x: f.origenX, y: f.origenY });
@@ -88,6 +96,7 @@ export function arrastrable(origen, { crearFantasma, alToque, alSoltar }) {
     }
 
     activo = limpiar;
+    tocar('toque');
     origen.setPointerCapture(e.pointerId);
     origen.addEventListener('pointermove', alMover);
     origen.addEventListener('pointerup', alLevantar);

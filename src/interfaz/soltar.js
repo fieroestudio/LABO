@@ -1,5 +1,7 @@
 // LABO — dónde cae algo que se arrastra en una pantalla de escenario con zona de abajo (Mesa, monstruos).
 
+import { QUITADA } from './arrastre.js';
+
 export const MARGEN_SOLTAR = 16; // px que se agranda la zona de soltar de los juegos de bandeja, para no exigir puntería
 
 // ¿Cae (x, y) dentro del rectángulo, agrandado `margen` px por cada lado para no exigir puntería?
@@ -31,6 +33,6 @@ export function crearSoltar(escenario, inferior) {
     if (![...inferior.children].some((hijo) => dentroDe(hijo.getBoundingClientRect(), x, y))) return false;
     if (!alQuitar) return false;
     alQuitar();
-    return true;
+    return QUITADA;
   };
 }

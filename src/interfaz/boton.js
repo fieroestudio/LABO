@@ -2,6 +2,7 @@
 // Zona táctil = la caja entera (cara + canto), nunca el contorno.
 
 import { cut, ficha, cantoDe } from '../recortes/recortes.js';
+import { tocar } from '../audio/sonidos.js';
 import { icono, anchoIcono, TAMANO_ICONO } from './iconos.js';
 
 // Texto sobre cada color de ficha (sistema visual, sección 1).
@@ -22,15 +23,21 @@ function etiquetaSvg(lineas, tinta, tipo, x, yArriba, ancla) {
   return `<text font-size="${px}" fill="${fill}" text-anchor="${ancla}">${tspans}</text>`;
 }
 
-// Eventos de puntero: ratón, dedo y lápiz con el mismo código. Lo usa todo lo que se hunde al pulsar.
+// Eventos de puntero: ratón, dedo y lápiz con el mismo código. Lo usa todo lo que se hunde al pulsar, y suena el toque.
 export function hundirAlPulsar(el) {
-  const hundir = () => el.classList.add('pulsado');
+  const hundir = () => {
+    el.classList.add('pulsado');
+    tocar('toque');
+  };
   const subir = () => el.classList.remove('pulsado');
-  el.addEventListener('pointerdown', hundir);
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    hundir();
+  });
   el.addEventListener('pointerup', subir);
   el.addEventListener('pointercancel', subir);
   el.addEventListener('pointerleave', subir);
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') hundir(); });
+  el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) hundir(); });
   el.addEventListener('keyup', subir);
 }
 

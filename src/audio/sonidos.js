@@ -68,6 +68,16 @@ export function crearSonidos(crearContexto = () => (globalThis.AudioContext ?? g
     n.stop(t + ataque + caida + 0.05);
   };
 
+  // Un seno cuya frecuencia baja de f0 a f1 en `dur` segundos.
+  const barrido = (d, t, f0, f1, dur, vol) => {
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    o.connect(env(t, vol, 0.002, dur, d));
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  };
+
   const INSTRUMENTOS = {
     tambor: (d, t) => {
       const o = ctx.createOscillator();
@@ -91,6 +101,29 @@ export function crearSonidos(crearContexto = () => (globalThis.AudioContext ?? g
     campanita: (d, t, f = NOTAS.sol) => {
       for (const [m, vol, caida] of [[1, 0.4, 1.6], [2.76, 0.2, 0.8], [5.4, 0.1, 0.4], [8.93, 0.05, 0.2]]) seno(d, t, f * m, vol, 0.001, caida);
     },
+    // Sonidos de interfaz (recetas aprobadas por Adrian el 05/12): bajitos, por debajo de los instrumentos.
+    toque: (d, t) => { // al pulsar un botón o coger una pieza: cartón
+      soplo(d, t, { f: 1400, tipo: 'lowpass', vol: 0.32, caida: 0.03 });
+      seno(d, t, 210, 0.22, 0.002, 0.045);
+    },
+    clac: (d, t) => { // al encajar una pieza: clac-clac
+      soplo(d, t, { f: 1500, q: 5, vol: 0.38, caida: 0.02 });
+      soplo(d, t + 0.035, { f: 1000, q: 5, vol: 0.32, caida: 0.025 });
+      barrido(d, t + 0.035, 130, 80, 0.07, 0.35);
+    },
+    vuelta: (d, t) => { // la pieza suelta en un sitio que no vale vuelve: silbidito
+      const o = ctx.createOscillator();
+      o.frequency.setValueAtTime(520, t);
+      o.frequency.exponentialRampToValueAtTime(340, t + 0.25);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.1, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);
+      o.connect(g);
+      g.connect(d);
+      o.start(t);
+      o.stop(t + 0.3);
+    },
   };
   const hacer = (destino, instrumento, nota, retraso) => {
     const c = contexto();
@@ -101,7 +134,7 @@ export function crearSonidos(crearContexto = () => (globalThis.AudioContext ?? g
   return {
     // Crea el contexto y lo despierta. Síncrono: tiene que ocurrir dentro del gesto del niño.
     desbloquear() { contexto(); },
-    // Suena `instrumento` (tambor, cajaChina, xilofono, campanita) dentro de `retraso` segundos.
+    // Suena `instrumento` (tambor, cajaChina, xilofono, campanita; y los de interfaz toque, clac, vuelta) dentro de `retraso` segundos.
     tocar(instrumento, nota, retraso = 0) {
       if (contexto()) hacer(salida, instrumento, nota, retraso);
     },
