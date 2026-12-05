@@ -82,3 +82,23 @@ test('cancelar desconecta la salida de la secuencia', () => {
   g.cancelar();
   assert.equal(ctx.registro.desconectados, 1);
 });
+
+test('los sonidos de interfaz suenan sin lanzar y respetan el retraso', () => {
+  for (const nombre of ['toque', 'clac', 'vuelta']) {
+    const ctx = contextoFalso({ estado: 'running' });
+    const programados = [];
+    const crear = ctx.createOscillator;
+    ctx.createOscillator = () => { const o = crear(); o.start = (t) => programados.push(t); return o; };
+    ctx.createBufferSource = () => { const n = { connect() {}, start: (t) => programados.push(t), stop() {} }; return n; };
+    const s = crearSonidos(() => ctx);
+    s.desbloquear();
+    s.tocar(nombre);
+    assert.ok(programados.length > 0, nombre);
+    assert.ok(programados.every((t) => t >= 0.01), nombre);
+    const sinRetraso = [...programados];
+    programados.length = 0;
+    s.tocar(nombre, undefined, 0.5);
+    assert.equal(programados.length, sinRetraso.length, nombre);
+    sinRetraso.forEach((t, i) => assert.ok(Math.abs(programados[i] - (t + 0.5)) < 1e-9, nombre));
+  }
+});
