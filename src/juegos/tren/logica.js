@@ -3,14 +3,16 @@
 // de decena y un "uno más" por encima de 99.
 // Una tanda es { indice, terminada, propuesta, tipos, usados, reto }; `usados` son los números ya vistos (no se repite ninguno).
 // El reto en curso depende de su `tipo`:
-//   'leer'            { tipo, numero, tarjetas, colocada }: el tren llega con `numero`; se coloca la tarjeta que lo dice.
-//   'decena' | 'cien' { tipo, inicio, subido, tarjetas, colocada }: se sube un pasajero y se coloca la tarjeta de inicio + 1.
-//   'hacer'           { tipo, objetivo, vagones, sueltos, completado }: se monta `objetivo` con vagones llenos y pasajeros y se pulsa LISTO.
+//   'leer'            { tipo, numero, tarjetas, colocada, fallos }: el tren llega con `numero`; se coloca la tarjeta que lo dice.
+//   'decena' | 'cien' { tipo, inicio, subido, tarjetas, colocada, fallos }: se sube un pasajero y se coloca la tarjeta de inicio + 1.
+//   'hacer'           { tipo, objetivo, vagones, sueltos, completado, fallos }: se monta `objetivo` con vagones llenos y pasajeros y se pulsa LISTO.
+// `fallos` cuenta las tarjetas equivocadas colocadas, o los LISTO con el tren mal (a 2 se enciende la pista).
 // `tarjetas` son 3 números en el orden en que se enseñan (se guarda para que girar no lo cambie).
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
 import { barajar, elegir } from '../../datos/azar.js';
+import { hayPista } from '../../interfaz/pista.js';
 
 export const ASIENTOS = 10; // asientos de cada vagón (2 filas de 5)
 export const VAGONES = 10;  // vagones llenos que forman un tren completo (100)
@@ -75,16 +77,16 @@ export function nuevoReto(tipo, usados = [], azar = Math.random) {
   const libres = (candidatos, numeros) => candidatos.filter((c) => !numeros(c).some((n) => usados.includes(n)));
   if (tipo === 'hacer') {
     const objetivo = elegir(libres(Array.from({ length: 49 }, (_, i) => i + 11).filter((n) => n % 10 !== 0), (n) => [n]), azar);
-    return { tipo, objetivo, vagones: 0, sueltos: 0, completado: false };
+    return { tipo, objetivo, vagones: 0, sueltos: 0, completado: false, fallos: 0 };
   }
   if (tipo === 'leer') { // las unidades distintas de la decena, para que la cifra invertida sea otro número
     const posibles = DECENAS_LEER.flatMap((d) => CIFRAS.filter((u) => u !== d).map((u) => d * 10 + u));
     const numero = elegir(libres(posibles, (n) => [n]), azar);
     const [d, u] = [Math.floor(numero / 10), numero % 10];
-    return { tipo, numero, tarjetas: barajar([numero, u * 10 + d, d * 100 + u], azar), colocada: false }; // 34 → 43 (invertida) y 304 (la decena escrita como suena)
+    return { tipo, numero, tarjetas: barajar([numero, u * 10 + d, d * 100 + u], azar), colocada: false, fallos: 0 }; // 34 → 43 (invertida) y 304 (la decena escrita como suena)
   }
   const inicio = elegir(libres(tipo === 'cien' ? PASOS_100 : [19, 29, 39, 49, 59, 69, 79, 89], (n) => [n, n + 1]), azar);
-  return { tipo, inicio, subido: false, tarjetas: barajar([inicio + 1, ...equivocadas(inicio)], azar), colocada: false };
+  return { tipo, inicio, subido: false, tarjetas: barajar([inicio + 1, ...equivocadas(inicio)], azar), colocada: false, fallos: 0 };
 }
 
 export function nuevaTanda({ azar = Math.random } = {}) {
@@ -116,11 +118,12 @@ export const llenaElVagon = (tanda) => partes(tanda.reto.inicio).sueltos === ASI
 
 // ---------- tarjetas ('leer' y 'uno más') ----------
 
-// Coloca una tarjeta en el hueco: { tanda, acierto }. Una equivocada (o antes de subir) no cambia nada.
+// Coloca una tarjeta en el hueco: { tanda, acierto }. Una equivocada solo suma un fallo; antes de subir no pasa nada.
 export function colocar(tanda, valor) {
   const { reto } = tanda;
   const puede = reto.tipo === 'leer' || reto.subido;
-  if (!puede || reto.colocada || valor !== resultado(reto)) return { tanda, acierto: false };
+  if (!puede || reto.colocada) return { tanda, acierto: false };
+  if (valor !== resultado(reto)) return { tanda: conReto(tanda, { fallos: reto.fallos + 1 }), acierto: false };
   return { tanda: conReto(tanda, { colocada: true }), acierto: true };
 }
 
@@ -143,16 +146,27 @@ export function quitar(tanda, pieza) {
   return reto.sueltos > 0 ? conReto(tanda, { sueltos: reto.sueltos - 1 }) : tanda;
 }
 
-// LISTO: { tanda, acierto }. Si el tren no lleva el objetivo no cambia nada.
+// LISTO: { tanda, acierto }. Si el tren no lleva el objetivo solo suma un fallo.
 export function listo(tanda) {
   const { reto } = tanda;
-  if (reto.tipo !== 'hacer' || reto.completado || enTren(reto) !== reto.objetivo) return { tanda, acierto: false };
+  if (reto.tipo !== 'hacer' || reto.completado) return { tanda, acierto: false };
+  if (enTren(reto) !== reto.objetivo) return { tanda: conReto(tanda, { fallos: reto.fallos + 1 }), acierto: false };
   return { tanda: conReto(tanda, { completado: true }), acierto: true };
 }
 
-// ---------- ayuda ----------
+// ---------- pista y mano fantasma ----------
 
-// La jugada que se enseña ahora (ayuda y mano fantasma), o null con el reto completo:
+// La pista, tras 2 fallos: dónde mirar, nunca la respuesta ni si hay que poner o quitar. null si no toca.
+//   'vagones': los vagones llenos del tren (cuenta las decenas). 'sueltos': los pasajeros del vagón abierto.
+// En "hacer", los vagones si las decenas están mal y, si no, los pasajeros; con las tarjetas, siempre los vagones.
+export function pista(tanda) {
+  const { reto } = tanda;
+  if (retoCompleto(tanda) || !hayPista(reto)) return null;
+  if (reto.tipo === 'hacer') return reto.vagones === Math.floor(reto.objetivo / ASIENTOS) ? 'sueltos' : 'vagones';
+  return 'vagones';
+}
+
+// La jugada que enseña la mano fantasma, o null con el reto completo:
 //   { tipo: 'pasajero' } | { tipo: 'tarjeta', valor } | { tipo: 'vagon' } | { tipo: 'quitar', pieza } | { tipo: 'listo' }
 export function siguienteJugada(tanda) {
   const { reto } = tanda;

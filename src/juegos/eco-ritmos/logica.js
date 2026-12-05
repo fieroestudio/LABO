@@ -1,10 +1,12 @@
 // LABO — Eco de ritmos: la tanda y sus retos. Lógica pura (sin DOM ni guardado).
 // Una tanda es { largos, indice, reto, propuesta, terminada }. El reto en curso es
-// { secuencia, hechas, escuchado }: `secuencia` son pads (0 a 3), `hechas` cuántos lleva bien seguidos.
+// { secuencia, hechas, escuchado, fallos }: `secuencia` son pads (0 a 3), `hechas` cuántos lleva bien seguidos,
+// `fallos` los pads equivocados desde que la oyó por última vez (a 2 se enciende la pista: volver a escuchar).
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
 import { entero } from '../../datos/azar.js';
+import { hayPista } from '../../interfaz/pista.js';
 
 export const PADS = 4;
 export const CONSIGNA = 'ESCUCHA Y REPITE';
@@ -31,7 +33,7 @@ export function nuevaSecuencia(largo, anterior = [], azar = Math.random) {
   }
 }
 
-const nuevoReto = (largo, anterior, azar) => ({ secuencia: nuevaSecuencia(largo, anterior, azar), hechas: 0, escuchado: false });
+const nuevoReto = (largo, anterior, azar) => ({ secuencia: nuevaSecuencia(largo, anterior, azar), hechas: 0, escuchado: false, fallos: 0 });
 
 export function nuevaTanda({ azar = Math.random } = {}) {
   return {
@@ -41,21 +43,24 @@ export function nuevaTanda({ azar = Math.random } = {}) {
   };
 }
 
-// La secuencia ya sonó entera: desde ahora el niño puede responder, empezando por la primera nota.
-export const escuchado = (tanda) => ({ ...tanda, reto: { ...tanda.reto, escuchado: true, hechas: 0 } });
+// La secuencia ya sonó entera: desde ahora el niño puede responder, empezando por la primera nota. Se apaga la pista.
+export const escuchado = (tanda) => ({ ...tanda, reto: { ...tanda.reto, escuchado: true, hechas: 0, fallos: 0 } });
 
-// El niño toca un pad. Acierto: avanza una nota. Fallo: vuelve a la primera (sin penalizar nada más).
+// El niño toca un pad. Acierto: avanza una nota. Fallo: vuelve a la primera y suma un fallo.
 // Antes de escuchar no cuenta: ni acierta ni falla.
 export function tocarPad(tanda, pad) {
   const { reto } = tanda;
   if (!reto.escuchado || retoCompleto(tanda)) return { tanda, acierto: false };
   const acierto = reto.secuencia[reto.hechas] === pad;
-  return { tanda: { ...tanda, reto: { ...reto, hechas: acierto ? reto.hechas + 1 : 0 } }, acierto };
+  return { tanda: { ...tanda, reto: { ...reto, hechas: acierto ? reto.hechas + 1 : 0, fallos: acierto ? reto.fallos : reto.fallos + 1 } }, acierto };
 }
 
 export const retoCompleto = (tanda) => tanda.reto.hechas === tanda.reto.secuencia.length;
 
-// El pad que toca ahora (para la ayuda y la mano fantasma), o null si el reto está completo.
+// La pista: tras 2 fallos, rodear ESCUCHA (volver a oír la secuencia, nunca el pad). null si no toca.
+export const pista = (tanda) => (!retoCompleto(tanda) && hayPista(tanda.reto) ? 'escucha' : null);
+
+// El pad que toca ahora (para la mano fantasma), o null si el reto está completo.
 export const siguientePad = (tanda) => (retoCompleto(tanda) ? null : tanda.reto.secuencia[tanda.reto.hechas]);
 
 // Pasa al reto siguiente; tras el último, la tanda queda terminada. Solo cuando el niño lo pide.

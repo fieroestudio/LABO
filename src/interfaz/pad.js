@@ -6,7 +6,7 @@ import { cantoDe, cut, ficha, pegatina } from '../recortes/recortes.js';
 
 const LUZ = 0.5; // el círculo de papel, como fracción del lado
 
-export function pad({ lado, color, nombre, ayuda }) {
+export function pad({ lado, color, nombre }) {
   const canto = cantoDe(lado, lado);
   const cara = lado - canto;
   const recorte = cut('cuadrado', lado, cara, { id: `pad/${nombre}` });
@@ -18,6 +18,6 @@ export function pad({ lado, color, nombre, ayuda }) {
   el.type = 'button';
   el.className = 'boton pad';
   el.setAttribute('aria-label', nombre);
-  el.innerHTML = ficha({ recorte, color, pegatinas, ayuda, tactil: true });
+  el.innerHTML = ficha({ recorte, color, pegatinas, tactil: true });
   return el;
 }

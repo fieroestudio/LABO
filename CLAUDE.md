@@ -78,7 +78,7 @@ Decidido: copia de seguridad (exportar e importar en un archivo) desde el rincó
 - Sin trazo fino en la interfaz. Excepción: lo que dibuja el niño dentro de un lienzo de juego (mínimo ~6 px).
 
 ## Reglas de juego y anti-enganche (secciones 3 y 10)
-- Fallo: la ficha rebota y vuelve sola, sin rojo, sin cruz y sin sonido feo. Ayuda tras unos segundos atascado; nunca se resuelve sola.
+- Fallo: la ficha rebota y vuelve sola, sin rojo, sin cruz y sin sonido feo. Pista solo tras dos fallos en el mismo reto, parcial (señala dónde mirar, nunca la respuesta); nada por tiempo.
 - Todo se entiende sin sonido (excepto el área de Música, con aviso visual de volumen).
 - Tandas cortas con final. Sin puntos, rachas, monedas, premios al azar, cuentas atrás, anuncios ni notificaciones.
 - Nada arranca solo; salir siempre es fácil; nunca se corta a mitad de reto.

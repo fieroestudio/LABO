@@ -1,11 +1,13 @@
 // LABO — Robot (niveles 1 y 2): el monstruo se mueve por un tablero hasta la galleta. Lógica pura (sin DOM, sin tiempos, sin guardado).
 // Nivel 1: el niño toca una flecha y el monstruo da un paso. Nivel 2: arrastra hasta 5 flechas a la tira y pulsa PLAY.
 // Una tanda es { indice, reto, propuesta, terminada }. El reto en curso es
-// { nivel, columnas, filas, salida, galleta, posicion, programa, comida }; las casillas son { x, y }.
+// { nivel, columnas, filas, salida, galleta, posicion, programa, comida, fallos }; las casillas son { x, y }.
+// `fallos` cuenta los PLAY cuyo programa no llega (a 2 se enciende la pista, solo en el nivel 2).
 // Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
 import { entero } from '../../datos/azar.js';
+import { hayPista } from '../../interfaz/pista.js';
 
 export const DIRECCIONES = { izquierda: [-1, 0], arriba: [0, -1], abajo: [0, 1], derecha: [1, 0] };
 export const ORDEN = Object.keys(DIRECCIONES); // el de la bandeja y los botones: como las flechas de un teclado, de izquierda a derecha
@@ -40,7 +42,7 @@ export function nuevoReto(nivel, distanciaPedida, anterior, azar = Math.random) 
     .filter((galleta) => !(anterior && igual(anterior.salida, salida) && igual(anterior.galleta, galleta)))
     .map((galleta) => ({ salida, galleta })));
   const { salida, galleta } = pares[entero(pares.length, azar)];
-  return { nivel, columnas: COLUMNAS, filas: FILAS, salida, galleta, posicion: salida, programa: [], comida: false };
+  return { nivel, columnas: COLUMNAS, filas: FILAS, salida, galleta, posicion: salida, programa: [], comida: false, fallos: 0 };
 }
 
 const retoNumero = (indice, anterior, azar) => {
@@ -104,7 +106,10 @@ export function ejecutar(reto) {
 // Tras animar un programa que llega: la galleta se come y el monstruo se queda donde estaba.
 export const marcarComida = (tanda) => conReto(tanda, { posicion: tanda.reto.galleta, comida: true });
 
-// ---------- ayuda ----------
+// Un PLAY cuyo programa no llega a la galleta: suma un fallo.
+export const anotarFallo = (tanda) => conReto(tanda, { fallos: tanda.reto.fallos + 1 });
+
+// ---------- pista y mano fantasma ----------
 
 // Primera flecha (la horizontal primero) que acerca `desde` a la galleta.
 function flechaHacia(desde, galleta) {
@@ -112,7 +117,21 @@ function flechaHacia(desde, galleta) {
   return galleta.y > desde.y ? 'abajo' : 'arriba';
 }
 
-// La jugada que se enseña ahora (ayuda y mano fantasma): { tipo: 'flecha', direccion } | { tipo: 'play' } | { tipo: 'borrar' },
+// La pista (nivel 2, tras 2 fallos): el hueco de la tira donde mirar, nunca la flecha que va. Es el primer bloque que se sale
+// del tablero o no acerca a la galleta; si todos acercan pero el programa se queda corto, el primer hueco libre.
+// null: sin pista, o el programa ya llega (solo falta PLAY).
+export function pista(tanda) {
+  const { reto } = tanda;
+  if (reto.nivel !== 2 || reto.comida || !hayPista(reto)) return null;
+  const { pasos, choque, llega } = ejecutar(reto);
+  if (llega) return null;
+  const recorrido = [reto.salida, ...pasos];
+  const mal = pasos.findIndex((c, i) => distancia(c, reto.galleta) >= distancia(recorrido[i], reto.galleta));
+  if (mal >= 0) return mal;
+  return choque ?? reto.programa.length;
+}
+
+// La jugada que se enseña ahora (mano fantasma): { tipo: 'flecha', direccion } | { tipo: 'play' } | { tipo: 'borrar' },
 // o null con el reto completo. Nivel 2: si el programa ya llega, PLAY; si todos sus pasos acercan y queda hueco, la
 // siguiente flecha que acerca; si no, BORRAR.
 export function siguienteJugada(tanda) {
