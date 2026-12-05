@@ -49,6 +49,16 @@ export const recorteMano = () => cut(MANO.forma, TAMANO_ICONO, TAMANO_ICONO, { i
 const PUNTOS_SIGUIENTE = [[58, 32], [34, 8], [34, 22], [6, 22], [6, 42], [34, 42], [34, 56]];
 const SIGUIENTE = trazo(pol(PUNTOS_SIGUIENTE));
 
+// Subir el volumen (hoja aprobada, variante C): el altavoz de `escuchar` reducido a 0,66 y bajado 14, y la flecha de
+// SIGUIENTE girada hacia arriba (punta en (50, 2), escala 0,5). La flecha es siempre del verde de Música.
+const ALTAVOZ = [[3, 21], [15, 21], [30, 7], [30, 57], [15, 43], [3, 43]];
+const altavozDe = (k = 1, dy = 0) => [
+  trazo(pol(ALTAVOZ.map(([x, y]) => [x * k, dy + y * k]))),
+  trazo(sectorDe(29 * k, dy + 32 * k, 10 * k, 17 * k, -50, 50)),
+  trazo(sectorDe(29 * k, dy + 32 * k, 22 * k, 29 * k, -52, 52)),
+];
+const flechaArriba = (cx, punta, k) => trazo(pol(PUNTOS_SIGUIENTE.map(([x, y]) => [cx + (y - 32) * k, punta + (58 - x) * k])));
+
 const ICONOS = {
   // triángulo sobre cuadrado y círculo
   crear: [
@@ -189,11 +199,9 @@ const ICONOS = {
     { forma: 'cuadrado', x: 34, y: 34, w: 26, h: 26 },
   ],
   // altavoz: caja con cono y dos ondas en arco
-  escuchar: [
-    trazo(pol([[3, 21], [15, 21], [30, 7], [30, 57], [15, 43], [3, 43]])),
-    trazo(sectorDe(29, 32, 10, 17, -50, 50)),
-    trazo(sectorDe(29, 32, 22, 29, -52, 52)),
-  ],
+  escuchar: altavozDe(),
+  // subir el volumen: altavoz pequeño y flecha hacia arriba
+  subirVolumen: [...altavozDe(0.66, 14), { ...flechaArriba(50, 2, 0.5), color: 'hoja' }],
   // mano que enseña cómo se juega ("ver cómo se juega")
   mano: [{ forma: MANO.forma, x: 0, y: 0, w: 64, h: 64, detalle: DETALLE_MANO }],
   // ✓ de LISTO y triángulo de reproducir
@@ -213,6 +221,11 @@ export function icono(nombre, { color, x = 0, y = 0 }) {
     const recorte = pieza.espejoDe ? espejado(cortado) : cortado;
     return pegatina({ recorte, color: pieza.color ?? color, x: x + (pieza.x ?? 0), y: y + (pieza.y ?? 0) });
   }).join('');
+}
+
+// SVG suelto de un icono de `lado` px (`clase` opcional), para pintarlo fuera de un botón.
+export function iconoSvg(nombre, { color, lado, clase = '' }) {
+  return `<svg${clase ? ` class="${clase}"` : ''} width="${lado}" height="${lado}" viewBox="0 0 ${TAMANO_ICONO} ${TAMANO_ICONO}" aria-hidden="true">${icono(nombre, { color })}</svg>`;
 }
 
 // SVG suelto de un icono (una insignia sobre una tarjeta de papel), de `lado` px.

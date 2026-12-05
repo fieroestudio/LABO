@@ -51,3 +51,10 @@ test('la mano tiene su punta en lo más alto de la silueta', () => {
 test('un icono desconocido falla', () => {
   assert.throws(() => icono('no-existe', { color: 'carbon' }), /desconocido/);
 });
+
+test('subir el volumen: el altavoz es del color pedido y la flecha siempre hoja', () => {
+  const svg = icono('subirVolumen', { color: 'carbon' });
+  assert.equal([...svg.matchAll(/fill="(#\w+)"/g)].filter((m) => m[1] === PALETA.hoja[0]).length, 1);
+  assert.ok(svg.includes(PALETA.carbon[0]));
+  assert.ok(!icono('subirVolumen', { color: 'papel' }).includes(PALETA.carbon[0]));
+});

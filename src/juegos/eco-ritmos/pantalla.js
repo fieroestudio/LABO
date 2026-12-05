@@ -11,6 +11,7 @@ import { consigna } from '../../interfaz/consigna.js';
 import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, rebotar } from '../../interfaz/dom.js';
+import { iconoSvg } from '../../interfaz/iconos.js';
 import { pad } from '../../interfaz/pad.js';
 import { manoFantasma } from '../../interfaz/mano.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
@@ -37,10 +38,13 @@ const ANCHO_ESCUCHA = 160;
 const ALTO_ESCUCHA = 96;
 const LADO_ALTAVOZ = 72;
 const SEPARACION = 8;
+const GLOBO = 3000;          // ms que el globo del volumen se queda al tocar el altavoz
+const LADO_GLOBO = 96;
 
 export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda();
   estado.ayuda ??= false;
+  estado.altavozSalto ??= false; // el altavoz salta una vez, al entrar en el juego (no en cada reto)
   const plazos = crearPlazos(); // todos se cancelan al salir
   const secuencia = grupo(); // lo que suena de la secuencia: cancelarlo no deja sonidos colgados
   let limpiarPantalla = () => {};
@@ -176,9 +180,31 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
     inferior.append(
       botonEscucha,
       ...(completo ? [] : [escuchaInactiva]),
-      boton({ ancho: LADO_ALTAVOZ, alto: LADO_ALTAVOZ, color: 'papel', etiqueta: 'PROBAR SONIDO', icono: 'escuchar', disposicion: 'solo', alPulsar: acorde }),
+      altavoz(),
     );
 
+    // El altavoz suena y, además, enseña unos segundos cómo subir el volumen (la web no sabe si se oyó, así que sale siempre).
+    let veces = 0; // cada toque reinicia los 3 s del globo
+    function altavoz() {
+      const caja = div('eco-altavoz');
+      const globo = div('eco-globo');
+      globo.innerHTML = iconoSvg('subirVolumen', { color: 'carbon', lado: LADO_GLOBO });
+      const botonAltavoz = boton({
+        ancho: LADO_ALTAVOZ, alto: LADO_ALTAVOZ, color: 'papel', etiqueta: 'PROBAR SONIDO', icono: 'escuchar', disposicion: 'solo',
+        alPulsar: () => {
+          acorde();
+          const mio = ++veces;
+          globo.classList.add('visible');
+          esperar(GLOBO, () => { if (mio === veces) globo.classList.remove('visible'); });
+        },
+      });
+      if (!estado.altavozSalto) {
+        estado.altavozSalto = true;
+        caja.classList.add('salta-altavoz'); // el salto va en la caja: el botón usa su propio transform al pulsarse
+      }
+      caja.append(globo, botonAltavoz);
+      return caja;
+    }
     // La demostración enseña la jugada que tocaría ahora; no toca la partida.
     const demostrar = () => {
       if (completo || sonando) return;

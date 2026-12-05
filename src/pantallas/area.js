@@ -1,16 +1,17 @@
 // LABO — área: la lista de sus juegos. Cada juego es un botón grande del color del área.
 // Música, la primera vez que el perfil entra, abre con un aviso de volumen en lugar de la lista (la web no puede saber
-// si el móvil está en silencio): el niño toca la campanita, y si se oye, sigue.
+// si el móvil está en silencio): el niño toca el altavoz y dice si se oye. Si no, ve cómo subir el volumen.
 
 import { boton } from '../interfaz/boton.js';
 import { cabecera } from '../interfaz/cabecera.js';
 import { anchoBotonesFinal, div } from '../interfaz/dom.js';
-import { icono } from '../interfaz/iconos.js';
+import { iconoSvg } from '../interfaz/iconos.js';
 import { marcarVisto, yaVisto } from '../datos/vistos.js';
 import { acorde } from '../audio/acordes.js';
 
 const ALTO_JUEGO = 96;
 const ANCHO_BOTON_AVISO = 320;
+const ALTAVOZ_AVISO = 200; // el altavoz de la pregunta, que es el botón de probar
 const AVISO = 'aviso-volumen'; // clave del aviso en datos/vistos.js
 
 const AREAS = {
@@ -58,28 +59,46 @@ export function area(contenedor, { ancho, ir, estado, almacen, perfil }) {
     return pantalla;
   };
 
+  const sabidoQueSeOye = () => {
+    marcarVisto(almacen, perfil.id, AVISO).catch((error) => console.error('No se pudo anotar el aviso de volumen', error));
+    estado.avisar = false; // si el guardado falla, la lista se enseña igualmente
+    pintar();
+  };
+  const anchoAviso = Math.min(anchoBotonesFinal(ancho), ANCHO_BOTON_AVISO);
+  // `fila` es su sitio en la columna de la derecha cuando el móvil está girado (ver musica.css).
+  const botonAviso = (etiqueta, color, fila, alPulsar) => {
+    const el = boton({ ancho: anchoAviso, alto: 104, color, texto: 'grande', etiqueta, alPulsar });
+    el.classList.add(fila);
+    return el;
+  };
+
+  // Pregunta: el altavoz es el botón de probar. NO SE OYE no anota nada y lleva a la ayuda.
   const aviso = () => {
     const pantalla = div('pantalla aviso');
-    const tarjeta = div('aviso-tarjeta');
-    tarjeta.innerHTML = `<svg class="aviso-icono" width="96" height="96" viewBox="0 0 64 64" aria-hidden="true">${icono('escuchar', { color: 'carbon' })}</svg>`
-      + '<p class="aviso-texto">¿SE OYE?</p>';
+    const probar = boton({ ancho: ALTAVOZ_AVISO, alto: 152, color: 'papel', texto: 'grande', etiqueta: '¿SE OYE?', icono: 'escuchar', alPulsar: acorde });
+    probar.classList.add('aviso-probar');
     pantalla.append(
       cabecera({ titulo, alVolver }),
-      tarjeta,
-      boton({ ancho: 72, alto: 72, color: 'papel', etiqueta: 'PROBAR SONIDO', icono: 'escuchar', disposicion: 'solo', alPulsar: acorde }),
-      boton({
-        ancho: Math.min(anchoBotonesFinal(ancho), ANCHO_BOTON_AVISO), alto: 104, color, texto: 'grande', etiqueta: 'SÍ, SE OYE',
-        alPulsar: () => {
-          marcarVisto(almacen, perfil.id, AVISO).catch((error) => console.error('No se pudo anotar el aviso de volumen', error));
-          estado.avisar = false; // si el guardado falla, la lista se enseña igualmente
-          pintar();
-        },
-      }),
+      probar,
+      botonAviso('SÍ, SE OYE', color, 'aviso-arriba', sabidoQueSeOye),
+      botonAviso('NO SE OYE', 'papel', 'aviso-abajo', () => { estado.ayudaVolumen = true; pintar(); }),
     );
     return pantalla;
   };
 
-  const pintar = () => contenedor.replaceChildren(estado.avisar ? aviso() : lista());
+  // Ayuda: cómo subir el volumen, el altavoz para volver a probar y YA SE OYE (igual que SÍ).
+  const ayuda = () => {
+    const pantalla = div('pantalla aviso aviso-ayuda');
+    const tarjeta = div('aviso-tarjeta');
+    tarjeta.innerHTML = iconoSvg('subirVolumen', { color: 'carbon', lado: 96, clase: 'aviso-icono' })
+      + '<p class="aviso-texto">SUBE EL VOLUMEN</p>';
+    const probar = boton({ ancho: 72, alto: 72, color: 'papel', etiqueta: 'PROBAR SONIDO', icono: 'escuchar', disposicion: 'solo', alPulsar: acorde });
+    probar.classList.add('aviso-arriba');
+    pantalla.append(cabecera({ titulo, alVolver }), tarjeta, probar, botonAviso('YA SE OYE', color, 'aviso-abajo', sabidoQueSeOye));
+    return pantalla;
+  };
+
+  const pintar = () => contenedor.replaceChildren(!estado.avisar ? lista() : estado.ayudaVolumen ? ayuda() : aviso());
 
   if (!avisoVolumen) estado.avisar = false;
   if (estado.avisar !== undefined) pintar();
