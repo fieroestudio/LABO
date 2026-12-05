@@ -1,10 +1,11 @@
 // LABO — Taller de palabras: la tanda y sus retos. Lógica pura (sin DOM ni guardado).
 // Una tanda es { nivel, palabras, indice, reto, propuesta, terminada }. El reto en curso es
-// { huecos, bandeja }: huecos[i] es la letra encajada (o null) y la bandeja son las fichas
-// que quedan, { id, letra }. Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
+// { huecos, bandeja, fallos }: huecos[i] es la letra encajada (o null), la bandeja son las fichas
+// que quedan, { id, letra }, y `fallos` las letras soltadas en un hueco donde no valían (a 2 se enciende la pista). Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
 import { barajar, elegir } from '../../datos/azar.js';
+import { hayPista } from '../../interfaz/pista.js';
 import { PALABRAS } from './palabras.js';
 
 export const CONSIGNA = 'ESCRIBE LO QUE VES';
@@ -29,6 +30,7 @@ export function nuevoReto(texto, nivel, azar) {
     .slice(0, Math.max(0, FICHAS_POR_NIVEL[nivel] - letras.length));
   return {
     huecos: letras.map(() => null),
+    fallos: 0,
     bandeja: barajar([...letras, ...relleno], azar).map((letra, id) => ({ id, letra })),
   };
 }
@@ -51,13 +53,15 @@ export const palabraActual = (tanda) => tanda.palabras[tanda.indice];
 // ¿Va esa letra en ese hueco?
 export const comprobar = (texto, hueco, letra) => texto[hueco] === letra;
 
-// Intenta encajar la ficha `idFicha` en `hueco`. Si no va, la tanda queda igual y no hay penalización.
+// Intenta encajar la ficha `idFicha` en `hueco`. Si no va, solo suma un fallo (ficha o hueco inexistentes u ocupados no cuentan).
 export function colocar(tanda, idFicha, hueco) {
   const ficha = tanda.reto.bandeja.find((f) => f.id === idFicha);
-  if (!ficha || tanda.reto.huecos[hueco] !== null || !comprobar(palabraActual(tanda), hueco, ficha.letra)) {
-    return { tanda, acierto: false };
+  if (!ficha || tanda.reto.huecos[hueco] !== null) return { tanda, acierto: false };
+  if (!comprobar(palabraActual(tanda), hueco, ficha.letra)) {
+    return { tanda: { ...tanda, reto: { ...tanda.reto, fallos: tanda.reto.fallos + 1 } }, acierto: false };
   }
   const reto = {
+    fallos: 0,
     huecos: tanda.reto.huecos.map((l, i) => (i === hueco ? ficha.letra : l)),
     bandeja: tanda.reto.bandeja.filter((f) => f.id !== idFicha),
   };
@@ -66,7 +70,13 @@ export function colocar(tanda, idFicha, hueco) {
 
 export const retoCompleto = (tanda) => tanda.reto.huecos.every((l) => l !== null);
 
-// La jugada que enseñan la ayuda y la mano fantasma: el primer hueco vacío y una ficha que le vale.
+// La pista: tras 2 fallos, el hueco que toca (el primero vacío; nunca la letra). null si no toca.
+export const pista = (tanda) => {
+  const hueco = tanda.reto.huecos.indexOf(null);
+  return hayPista(tanda.reto) && hueco >= 0 ? hueco : null;
+};
+
+// La jugada que enseña la mano fantasma: el primer hueco vacío y una ficha que le vale.
 export function siguienteJugada(tanda) {
   const hueco = tanda.reto.huecos.indexOf(null);
   if (hueco < 0) return null;

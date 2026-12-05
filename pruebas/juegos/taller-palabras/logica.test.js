@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PALABRAS, CAJA_DIBUJO } from '../../../src/juegos/taller-palabras/palabras.js';
 import { PALETA } from '../../../src/recortes/recortes.js';
 import {
-  nuevoReto, nuevaTanda, colocar, comprobar, retoCompleto, siguienteJugada, avanzar, palabraActual, retosHechos,
+  nuevoReto, nuevaTanda, colocar, comprobar, pista, retoCompleto, siguienteJugada, avanzar, palabraActual, retosHechos,
   RETOS_POR_TANDA, FICHAS_POR_NIVEL,
 } from '../../../src/juegos/taller-palabras/logica.js';
 
@@ -75,7 +75,7 @@ test('comprobar: la letra va en su hueco y no en otro', () => {
   assert.equal(comprobar('CASA', 1, 'A'), true);
 });
 
-test('colocar: acierto encaja la ficha; fallo deja todo igual', () => {
+test('colocar: acierto encaja la ficha; fallo solo suma un fallo', () => {
   const tanda = nuevaTanda({ azar: azarCon(11) });
   const texto = palabraActual(tanda);
   const ficha = (letra) => tanda.reto.bandeja.find((f) => f.letra === letra);
@@ -83,7 +83,9 @@ test('colocar: acierto encaja la ficha; fallo deja todo igual', () => {
   const mala = tanda.reto.bandeja.find((f) => f.letra !== texto[0]);
   const fallo = colocar(tanda, mala.id, 0);
   assert.equal(fallo.acierto, false);
-  assert.equal(fallo.tanda, tanda);
+  assert.deepEqual(fallo.tanda.reto.huecos, tanda.reto.huecos);
+  assert.deepEqual(fallo.tanda.reto.bandeja, tanda.reto.bandeja);
+  assert.equal(fallo.tanda.reto.fallos, 1);
 
   const bien = colocar(tanda, ficha(texto[0]).id, 0);
   assert.equal(bien.acierto, true);
@@ -93,6 +95,8 @@ test('colocar: acierto encaja la ficha; fallo deja todo igual', () => {
 
   assert.equal(colocar(bien.tanda, ficha(texto[0]).id, 0).acierto, false, 'hueco ya ocupado');
   assert.equal(colocar(tanda, 999, 0).acierto, false, 'ficha que no existe');
+  assert.equal(colocar(tanda, 999, 0).tanda, tanda, 'ficha que no existe: no cuenta como fallo');
+  assert.equal(colocar(bien.tanda, mala.id, 0).tanda, bien.tanda, 'hueco ya ocupado: no cuenta como fallo');
 });
 
 test('completar la palabra y avanzar hasta el final de la tanda', () => {
@@ -122,4 +126,31 @@ test('una palabra más larga que el total del nivel no desborda la bandeja ni ro
   assert.equal(reto.bandeja.length, 8); // solo las letras, sin relleno negativo
   const tanda = { palabras: ['AB'], indice: 0, reto: { huecos: [null, null], bandeja: [{ id: 0, letra: 'Z' }] } };
   assert.equal(siguienteJugada(tanda), null); // ninguna ficha vale: sin jugada, no excepción
+});
+
+test('pista: 0 y 1 fallo no hay; con 2, el hueco que toca (nunca la letra); un acierto la apaga', () => {
+  const tanda = nuevaTanda({ azar: azarCon(11) });
+  const texto = palabraActual(tanda);
+  const mala = tanda.reto.bandeja.find((f) => f.letra !== texto[0]);
+  assert.equal(pista(tanda), null);
+  const uno = colocar(tanda, mala.id, 0).tanda;
+  assert.equal(pista(uno), null);
+  const dos = colocar(uno, mala.id, 0).tanda;
+  assert.equal(pista(dos), 0);
+  const buena = tanda.reto.bandeja.find((f) => f.letra === texto[0]);
+  const { tanda: acertada } = colocar(dos, buena.id, 0);
+  assert.equal(pista(acertada), null, 'el acierto pone los fallos a 0');
+  assert.equal(acertada.reto.fallos, 0);
+  assert.equal(pista(avanzar(dos)), null, 'el reto nuevo empieza sin fallos');
+});
+
+test('pista: con el reto completo no hay', () => {
+  let tanda = nuevaTanda({ azar: azarCon(11) });
+  tanda = { ...tanda, reto: { ...tanda.reto, fallos: 2 } };
+  assert.equal(pista(tanda), 0);
+  while (!retoCompleto(tanda)) {
+    const { hueco, ficha } = siguienteJugada(tanda);
+    tanda = colocar(tanda, ficha, hueco).tanda;
+  }
+  assert.equal(pista(tanda), null);
 });

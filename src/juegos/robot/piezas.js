@@ -33,12 +33,12 @@ export function bloque({ direccion, lado = LADO_BLOQUE, estado = 'reposo', fondo
 }
 
 // El bloque como botón (nivel 1): toca para dar un paso. La caja táctil es de 72 aunque el bloque sea más estrecho.
-export function botonBloque({ direccion, ayuda, alPulsar }) {
+export function botonBloque({ direccion, alPulsar }) {
   const el = document.createElement('button');
   el.type = 'button';
   el.className = 'boton robot-bloque';
   el.setAttribute('aria-label', direccion.toUpperCase());
-  el.innerHTML = bloque({ direccion, fondo: 'papel', ayuda, tactil: true });
+  el.innerHTML = bloque({ direccion, fondo: 'papel', tactil: true });
   hundirAlPulsar(el);
   el.addEventListener('click', alPulsar);
   return el;

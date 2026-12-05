@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  nuevaSecuencia, nuevaTanda, escuchado, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PADS, LARGOS, PROPUESTAS,
+  nuevaSecuencia, nuevaTanda, escuchado, pista, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PADS, LARGOS, PROPUESTAS,
 } from '../../../src/juegos/eco-ritmos/logica.js';
 
 function azarCon(semilla) {
@@ -107,4 +107,28 @@ test('escuchar de nuevo en mitad del reto empieza la secuencia desde la primera 
   let tanda = escuchado(nuevaTanda({ azar: azarCon(5) }));
   tanda = tocarPad(tanda, tanda.reto.secuencia[0]).tanda;
   assert.equal(escuchado(tanda).reto.hechas, 0);
+});
+
+test('pista: 0 y 1 fallo no hay; con 2, rodear ESCUCHA; escuchar de nuevo o completar la apaga', () => {
+  const tanda = escuchado(nuevaTanda({ azar: azarCon(3) }));
+  const malo = (tanda.reto.secuencia[0] + 1) % PADS;
+  assert.equal(pista(tanda), null);
+  const uno = tocarPad(tanda, malo).tanda;
+  assert.equal(pista(uno), null);
+  const dos = tocarPad(uno, malo).tanda;
+  assert.equal(pista(dos), 'escucha', 'señala volver a oír, nunca el pad');
+  assert.equal(pista(tocarPad(dos, tanda.reto.secuencia[0]).tanda), 'escucha', 'un acierto suelto no la apaga: el niño sigue perdido');
+  assert.equal(pista(escuchado(dos)), null);
+  let completa = dos;
+  for (const pad of tanda.reto.secuencia) completa = tocarPad(completa, pad).tanda;
+  assert.equal(retoCompleto(completa), true);
+  assert.equal(pista(completa), null);
+});
+
+test('pista: tocar antes de escuchar no es un fallo', () => {
+  let tanda = nuevaTanda({ azar: azarCon(3) });
+  const malo = (tanda.reto.secuencia[0] + 1) % PADS;
+  for (let i = 0; i < 3; i++) tanda = tocarPad(tanda, malo).tanda;
+  assert.equal(pista(tanda), null);
+  assert.equal(tanda.reto.fallos, 0);
 });

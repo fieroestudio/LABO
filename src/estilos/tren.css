@@ -34,9 +34,9 @@
 .tren svg { display: block; }
 .tren-zona.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out); } /* LISTO con el número mal: el tren se sacude (rebota: tanda.css) */
 
-/* "Hacer": tocar un vagón lleno o un pasajero sentado lo baja; la ayuda rodea el que sobra. */
+/* "Hacer": tocar un vagón lleno o un pasajero sentado lo baja; la pista rodea los vagones llenos o los pasajeros (tren-pista). */
 .tren-quitable .tren-lleno, .tren-quitable .tren-vagon { cursor: pointer; }
-.tren-sobra { outline: 6px solid var(--calendula); outline-offset: 4px; }
+.tren-pista { outline: 6px solid var(--calendula); outline-offset: 4px; }
 
 /* Abajo: el pasajero, las tres tarjetas, el vagón con el pasajero y LISTO, o SIGUIENTE. Siempre del alto de una casilla con su bandeja, para que el tren no cambie de tamaño. */
 .tren-anden { min-height: 96px; display: flex; align-items: center; justify-content: center; gap: var(--s2); }

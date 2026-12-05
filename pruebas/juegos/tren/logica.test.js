@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ASIENTOS, avanzar, colocar, consigna, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, quitar, resultado, retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada, subir,
+  ASIENTOS, avanzar, colocar, consigna, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada, subir,
 } from '../../../src/juegos/tren/logica.js';
 
 function azarCon(semilla) {
@@ -16,7 +16,7 @@ function azarCon(semilla) {
 
 // Una tanda con un reto ya hecho a mano (para probar cada tipo).
 const conReto = (reto) => ({ ...nuevaTanda({ azar: azarCon(1) }), reto });
-const hacer = (objetivo, vagones = 0, sueltos = 0) => conReto({ tipo: 'hacer', objetivo, vagones, sueltos, completado: false });
+const hacer = (objetivo, vagones = 0, sueltos = 0) => conReto({ tipo: 'hacer', objetivo, vagones, sueltos, completado: false, fallos: 0 });
 
 // Los retos de una tanda entera, con una semilla.
 function retosDe(semilla) {
@@ -114,13 +114,15 @@ test('subir dos veces sube un solo pasajero, y solo en los "uno más"', () => {
   assert.equal(subir(leer), leer);
 });
 
-test('colocar: antes de subir, o una equivocada, no cambia nada; la buena completa el reto', () => {
+test('colocar: antes de subir no cambia nada, una equivocada suma un fallo; la buena completa el reto', () => {
   const tanda = conReto(nuevoReto('decena', [], azarCon(4)));
   const buena = tanda.reto.inicio + 1;
   assert.deepEqual(colocar(tanda, buena), { tanda, acierto: false });
   const subida = subir(tanda);
   const mala = subida.reto.tarjetas.find((n) => n !== buena);
-  assert.deepEqual(colocar(subida, mala), { tanda: subida, acierto: false });
+  const fallada = colocar(subida, mala);
+  assert.equal(fallada.acierto, false);
+  assert.equal(fallada.tanda.reto.fallos, 1);
   assert.equal(retoCompleto(subida), false);
   const { tanda: hecha, acierto } = colocar(subida, buena);
   assert.equal(acierto, true);
@@ -156,9 +158,12 @@ test('hacer: poner, quitar, y 10 pasajeros son 1 vagón', () => {
   assert.equal(original.reto.vagones, 0); // la tanda recibida no se toca
 });
 
-test('hacer: LISTO solo acierta con el número justo y no cambia nada si falla', () => {
+test('hacer: LISTO solo acierta con el número justo y, si falla, solo suma un fallo', () => {
   const mal = hacer(23, 2, 2);
-  assert.deepEqual(listo(mal), { tanda: mal, acierto: false });
+  const { tanda: fallada, acierto: noAcierta } = listo(mal);
+  assert.equal(noAcierta, false);
+  assert.deepEqual({ ...fallada.reto, fallos: 0 }, mal.reto);
+  assert.equal(fallada.reto.fallos, 1);
   const vacio = hacer(23);
   assert.equal(listo(vacio).acierto, false);
   const { tanda, acierto } = listo(hacer(23, 2, 3));
@@ -220,4 +225,37 @@ test('llenaElVagon: solo el pasajero número 10 de cada vagón lo llena', () => 
   assert.equal(llenaElVagon(con(99)), true);
   assert.equal(llenaElVagon(con(100)), false);
   assert.equal(llenaElVagon(con(34)), false);
+});
+
+test('pista: 0 y 1 fallo no hay; con 2, solo dónde mirar; lo que no es fallo no cuenta', () => {
+  const tanda = conReto(nuevoReto('decena', [], azarCon(4)));
+  const buena = tanda.reto.inicio + 1;
+  const subida = subir(tanda);
+  const mala = subida.reto.tarjetas.find((n) => n !== buena);
+  assert.equal(pista(colocar(tanda, mala).tanda), null, 'antes de subir no es un fallo');
+  const uno = colocar(subida, mala).tanda;
+  assert.equal(pista(uno), null);
+  const dos = colocar(uno, mala).tanda;
+  assert.equal(pista(dos), 'vagones', 'rodea los vagones, no la tarjeta');
+  assert.equal(pista(colocar(dos, buena).tanda), null, 'completo: sin pista');
+  assert.equal(pista(avanzar(dos)), null, 'el reto nuevo empieza sin fallos');
+});
+
+test('pista en leer: tras 2 tarjetas equivocadas, los vagones', () => {
+  const tanda = conReto(nuevoReto('leer', [], azarCon(5)));
+  const mala = tanda.reto.tarjetas.find((n) => n !== tanda.reto.numero);
+  assert.equal(pista(colocar(tanda, mala).tanda), null);
+  assert.equal(pista(colocar(colocar(tanda, mala).tanda, mala).tanda), 'vagones');
+});
+
+test('pista en hacer: dos LISTO con el tren mal; vagones si las decenas fallan, pasajeros si no', () => {
+  const fallar = (t) => listo(listo(t).tanda).tanda;
+  assert.equal(pista(listo(hacer(23, 1, 3)).tanda), null, 'un solo fallo');
+  assert.equal(pista(fallar(hacer(23, 1, 3))), 'vagones');
+  assert.equal(pista(fallar(hacer(23, 3, 3))), 'vagones');
+  assert.equal(pista(fallar(hacer(23, 2, 5))), 'sueltos');
+  assert.equal(pista(fallar(hacer(23, 2, 2))), 'sueltos');
+  const bien = listo(poner(fallar(hacer(23, 2, 2)), 'pasajero')); // se corrige y acierta
+  assert.equal(bien.acierto, true);
+  assert.equal(pista(bien.tanda), null);
 });

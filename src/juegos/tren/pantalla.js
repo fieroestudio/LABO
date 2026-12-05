@@ -3,16 +3,15 @@
 //   hacer: se monta el número con vagones llenos (10) y pasajeros y se pulsa LISTO; tocar una pieza del tren la baja.
 //   uno más: se sube un pasajero y se coloca la tarjeta del número nuevo; se ve "29 + 1 = [hueco]".
 // Al llenarse el vagón abierto se encoge y se va con los llenos; al llenarse el décimo, los diez forman un tren completo (100).
-// Una pieza o tarjeta equivocada vuelve deslizándose y rebota, sin rojo ni sonido feo. Pasados unos
-// segundos atascado, la jugada que toca se rodea de caléndula (nunca se hace sola).
-// Todo lo que importa vive en `estado` (la tanda, la ayuda, el vagón llenándose): girar el móvil redibuja desde él.
+// Una pieza o tarjeta equivocada vuelve deslizándose y rebota, sin rojo ni sonido feo. Tras dos fallos en el reto,
+// se rodea de caléndula dónde mirar (los vagones llenos o los pasajeros): nunca por tiempo, nunca la respuesta.
+// Todo lo que importa vive en `estado` (la tanda, el vagón llenándose): girar el móvil redibuja desde él.
 // La mano fantasma sale sola la primera vez que el perfil entra y con el botón de la mano.
 
 import { bandeja, medidasBandeja } from '../../interfaz/bandeja.js';
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
-import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { centro, div, esApaisado, rebotar } from '../../interfaz/dom.js';
@@ -24,7 +23,7 @@ import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, LLENO, pasajero, tarjeta, trenDe, vagonLleno } from './piezas.js';
 import {
-  ASIENTOS, avanzar, colocar, consigna as consignaDe, listo, llenaElVagon, nombre, nuevaTanda, partes, poner, quitar, resultado, retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada, subir,
+  ASIENTOS, avanzar, colocar, consigna as consignaDe, listo, llenaElVagon, nombre, nuevaTanda, partes, pista, poner, quitar, resultado, retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada, subir,
 } from './logica.js';
 
 const CLAVE_VISTO = 'tren';
@@ -54,7 +53,6 @@ const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda();
-  estado.ayuda ??= false;
   estado.llenando ??= false; // el vagón recién llenado, antes de encogerse
   let limpiarPantalla = () => {};
   dibujar();
@@ -81,11 +79,9 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
     const apaisado = esApaisado();
     const llenando = estado.llenando; // el vagón recién llenado; solo es cierto antes de que se encoja
     const habiaVoz = hayVoz();
-    const jugada = estado.ayuda && !llenando ? siguienteJugada(tanda) : null;
     const plazos = crearPlazos(); // todos se cancelan al girar o salir
     const arrastres = fantasmasDeBandeja();
     let cancelarMano = () => {};
-    const temporizador = temporizadorAyuda(() => { estado.ayuda = true; dibujar(); });
     const armando = reto.tipo === 'hacer';
     const conSuma = reto.tipo === 'decena' || reto.tipo === 'cien'; // "29 + 1 = [hueco]" desde que sube el pasajero
     const sumando = conSuma && reto.subido;
@@ -125,17 +121,23 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
     const zona = div('tren-zona');
     zona.append(trenEl);
     if (encaja) (hayHueco ? casillaHueco : zona).classList.add('encaja');
-    if (jugada?.tipo === 'quitar') (jugada.pieza === 'vagon' ? llenos.lastElementChild : abierto).classList.add('tren-sobra'); // la pieza que sobra, rodeada para quitarla
+    // La pista rodea los vagones llenos (o todo el tren si aún no hay ninguno) o el vagón abierto. Un fallo la enciende sin redibujar.
+    const marcarPista = () => {
+      const queMirar = llenando ? null : pista(estado.tanda);
+      if (queMirar === 'sueltos') abierto.classList.add('tren-pista');
+      else if (queMirar === 'vagones') (llenos.childElementCount ? llenos : zona).classList.add('tren-pista');
+    };
+    marcarPista();
 
     // Soltar vale sobre el vagón abierto (el pasajero), sobre el tren (un vagón lleno) o sobre el número (la tarjeta), con un margen.
     const sobre = (el) => (x, y) => dentroDe(el.getBoundingClientRect(), x, y, MARGEN_SOLTAR);
     const enElVagon = sobre(abierto);
     const enElTren = sobre(zona);
     const enElNumero = sobre(numero);
-    // Un fallo no se anota: la pieza vuelve deslizándose y, al llegar, rebota un poco.
-    const cambiar = (nueva, extra = {}) => { // la jugada buena: se anota, se apaga la ayuda y se redibuja
+    // Un fallo vuelve la pieza deslizándose y, al llegar, rebota un poco; solo suma al conteo de la pista.
+    // Los manejadores leen `estado.tanda` para cambiar la partida: un fallo no redibuja, y `tanda` (la del dibujo) se quedaría con el conteo viejo.
+    const cambiar = (nueva, extra = {}) => { // la jugada buena: se anota y se redibuja
       estado.tanda = nueva;
-      estado.ayuda = false;
       Object.assign(estado, extra);
       dibujar();
       return true;
@@ -146,61 +148,70 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
       anden.append(boton({
         ancho: ANCHO_SIGUIENTE, alto: 96, color: 'cobalto', icono: 'siguiente', disposicion: 'solo',
         etiqueta: tanda.indice + 1 === RETOS_POR_TANDA ? 'TERMINAR' : 'SIGUIENTE',
-        alPulsar: () => cambiar(avanzar(tanda)),
+        alPulsar: () => cambiar(avanzar(estado.tanda)),
       }));
     } else if (!llenando && armando) { // (mientras el vagón se va con los llenos no hay nada que tocar)
       const medidasArmar = medidasBandeja(ancho - ANCHO_LISTO - SEPARACION_ANDEN, 2);
       anden.append(bandeja({ medidas: apaisado ? undefined : medidasArmar, piezas: [
         {
-          etiqueta: 'VAGÓN DE 10', html: elVagon({ ayuda: jugada?.tipo === 'vagon' }), ancho: LADO_TACTIL,
+          etiqueta: 'VAGÓN DE 10', html: elVagon(), ancho: LADO_TACTIL,
           crearFantasma: (casilla) => arrastres.crear(casilla, fichaVagon()),
           alSoltar: ({ centroX, centroY }) => {
-            const nueva = poner(tanda, 'vagon');
-            return enElTren(centroX, centroY) && nueva !== tanda ? cambiar(nueva) : arrastres.fallar();
+            const nueva = poner(estado.tanda, 'vagon');
+            return enElTren(centroX, centroY) && nueva !== estado.tanda ? cambiar(nueva) : arrastres.fallar();
           },
         },
         {
-          etiqueta: 'PASAJERO', html: elPasajero({ ayuda: jugada?.tipo === 'pasajero' }), ancho: LADO_TACTIL,
+          etiqueta: 'PASAJERO', html: elPasajero(), ancho: LADO_TACTIL,
           crearFantasma: (casilla) => arrastres.crear(casilla, fichaPasajero()),
           alSoltar: ({ centroX, centroY }) => {
-            const nueva = poner(tanda, 'pasajero');
-            if (!enElVagon(centroX, centroY) || nueva === tanda) return arrastres.fallar();
+            const nueva = poner(estado.tanda, 'pasajero');
+            if (!enElVagon(centroX, centroY) || nueva === estado.tanda) return arrastres.fallar();
             return cambiar(nueva, { llenando: nueva.reto.vagones > reto.vagones });
           },
         },
       ] }));
       botonListo = boton({
         ancho: ANCHO_LISTO, alto: apaisado ? 80 : 96, color: 'cobalto', icono: 'listo', disposicion: 'solo', etiqueta: 'LISTO',
-        inactivo: reto.vagones + reto.sueltos === 0, ayuda: jugada?.tipo === 'listo',
+        inactivo: reto.vagones + reto.sueltos === 0,
         alPulsar: () => {
-          const { tanda: nueva, acierto } = listo(tanda);
-          if (!acierto) return rebotar(zona); // el tren se sacude un poco y se queda como estaba
+          const { tanda: nueva, acierto } = listo(estado.tanda);
+          if (!acierto) { // el tren se sacude un poco y se queda como estaba
+            estado.tanda = nueva;
+            marcarPista();
+            return rebotar(zona);
+          }
           retoLogrado();
           cambiar(nueva, { encajado: true });
         },
       });
       anden.append(botonListo);
       // Tocar una pieza del tren la baja.
-      llenos.addEventListener('click', (e) => { if (e.target.closest('.tren-lleno')) cambiar(quitar(tanda, 'vagon')); });
-      abierto.addEventListener('click', () => { if (reto.sueltos > 0) cambiar(quitar(tanda, 'pasajero')); });
+      llenos.addEventListener('click', (e) => { if (e.target.closest('.tren-lleno')) cambiar(quitar(estado.tanda, 'vagon')); });
+      abierto.addEventListener('click', () => { if (reto.sueltos > 0) cambiar(quitar(estado.tanda, 'pasajero')); });
       trenEl.classList.add('tren-quitable');
     } else if (conSuma && !reto.subido) {
       anden.append(bandeja({ piezas: [{
         etiqueta: 'PASAJERO',
-        html: elPasajero({ ayuda: jugada?.tipo === 'pasajero' }),
+        html: elPasajero(),
         ancho: LADO_TACTIL,
         crearFantasma: (casilla) => arrastres.crear(casilla, fichaPasajero()),
-        alSoltar: ({ centroX, centroY }) => (enElVagon(centroX, centroY) ? cambiar(subir(tanda), { llenando: llenaElVagon(tanda) }) : arrastres.fallar()),
+        alSoltar: ({ centroX, centroY }) => (enElVagon(centroX, centroY) ? cambiar(subir(estado.tanda), { llenando: llenaElVagon(tanda) }) : arrastres.fallar()),
       }] }));
     } else if (!llenando) {
       anden.append(bandeja({ medidas, piezas: reto.tarjetas.map((numeroTarjeta) => ({
         etiqueta: String(numeroTarjeta),
-        html: tarjeta({ valor: numeroTarjeta, ancho: lado, ayuda: jugada?.valor === numeroTarjeta }),
+        html: tarjeta({ valor: numeroTarjeta, ancho: lado }),
         ancho: lado,
         crearFantasma: (casilla) => arrastres.crear(casilla, { html: tarjeta({ valor: numeroTarjeta, ancho: lado, estado: 'arrastrada' }), ancho: lado, alto: ALTO_TARJETA }),
         alSoltar: ({ centroX, centroY }) => {
-          const { tanda: nueva, acierto } = colocar(tanda, numeroTarjeta);
-          if (!enElNumero(centroX, centroY) || !acierto) return arrastres.fallar();
+          if (!enElNumero(centroX, centroY)) return arrastres.fallar();
+          const { tanda: nueva, acierto } = colocar(estado.tanda, numeroTarjeta);
+          if (!acierto) {
+            estado.tanda = nueva;
+            marcarPista();
+            return arrastres.fallar();
+          }
           retoLogrado();
           return cambiar(nueva, { encajado: true });
         },
@@ -260,14 +271,11 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil }) 
       abierto.animate([{ transform: `translateX(${desde.width / escala}px)` }, { transform: 'none' }], { duration: VUELO, easing: 'ease-out' });
     }
 
-    // La ayuda cuenta desde el último toque. Una vez encendida se queda hasta que el niño haga algo que cambia la partida.
-    if (!estado.ayuda && !completo && !llenando) temporizador.vigilar(pantalla);
     if (!completo && !llenando) demostrarLaPrimeraVez({ estado, almacen, perfil, juego: CLAVE_VISTO, pantalla, esperar: plazos.esperar, demostrar });
     const quitarAvisoVoces = alAparecerVoz(habiaVoz, dibujar);
 
     return () => {
       quitarAvisoVoces();
-      temporizador.parar();
       cancelarMano();
       plazos.cancelar();
     };

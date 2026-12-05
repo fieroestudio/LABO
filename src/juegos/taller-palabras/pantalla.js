@@ -1,7 +1,7 @@
 // LABO — Taller de palabras (puerta Letras): arrastrar letras-bicho a los huecos de la palabra.
 // Tanda de 5 retos con tira arriba. Acierto: la letra encaja a ras. Fallo: vuelve sola, sin nada rojo.
-// Pasados unos segundos atascado, el hueco que toca se rodea de caléndula (nunca se resuelve solo).
-// Todo lo que importa vive en `estado` (la tanda, la ayuda): girar el móvil redibuja desde él.
+// Tras dos fallos en el reto, el hueco que toca se rodea de caléndula (nunca por tiempo ni se resuelve solo).
+// Todo lo que importa vive en `estado` (la tanda): girar el móvil redibuja desde él.
 // La mano fantasma sale sola la primera vez que el perfil entra y después con el botón de la mano.
 
 import { bandeja } from '../../interfaz/bandeja.js';
@@ -9,7 +9,6 @@ import { boton } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
-import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div } from '../../interfaz/dom.js';
 import { manoFantasma } from '../../interfaz/mano.js';
@@ -20,7 +19,7 @@ import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
 import { CAJA_DIBUJO, PALABRAS } from './palabras.js';
-import { avanzar, colocar, CONSIGNA, nuevaTanda, palabraActual, retoCompleto, retosHechos, siguienteJugada, RETOS_POR_TANDA } from './logica.js';
+import { avanzar, colocar, CONSIGNA, nuevaTanda, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, RETOS_POR_TANDA } from './logica.js';
 
 const JUEGO = 'taller-palabras';
 const LADO_LETRA = 64;        // cara de la letra en la bandeja y en el aire
@@ -37,7 +36,6 @@ const letraEn = (letra, estado, lado = LADO_LETRA) => fichaLetra({ letra, lado, 
 
 export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda({ nivel: estado.nivel, excluir: estado.excluir });
-  estado.ayuda ??= false;
   let limpiarPantalla = () => {};
 
   // Cada cambio redibuja la pantalla entera desde `estado`, igual que al girar el móvil.
@@ -68,15 +66,11 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const encajado = estado.encajado; // solo anima en el dibujo que sigue al acierto
     estado.encajado = null;
     const completo = retoCompleto(tanda);
+    const pistaEn = pista(tanda);
     const jugada = siguienteJugada(tanda);
     let cancelarMano = () => {};
     const plazos = crearPlazos();
     const arrastres = fantasmasDeBandeja();
-
-    const temporizador = temporizadorAyuda(() => {
-      estado.ayuda = true;
-      dibujar();
-    });
 
     // Huecos: uno por letra, todos caben en una fila (la palabra más larga tiene 5).
     const lado = Math.min(LADO_LETRA, Math.floor((anchoIzquierda - (texto.length - 1) * HUECO_ENTRE) / texto.length));
@@ -87,7 +81,7 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
       const letra = tanda.reto.huecos[i];
       el.innerHTML = letra
         ? letraEn(letra, 'encajada', lado)
-        : huecoLetra({ lado, ayuda: estado.ayuda && jugada?.hueco === i });
+        : huecoLetra({ lado, ayuda: pistaEn === i });
       if (letra && encajado === i) el.classList.add('encaja');
       return el;
     });
@@ -104,10 +98,16 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
         const vacios = elementosHueco.flatMap((el, i) => (tanda.reto.huecos[i] === null ? [i] : []));
         const cerca = masCercano(vacios.map((i) => elementosHueco[i]), centroX, centroY, MARGEN_SOLTAR);
         const hueco = cerca < 0 ? -1 : vacios[cerca];
-        const { tanda: nueva, acierto } = hueco < 0 ? { acierto: false } : colocar(tanda, id, hueco);
-        if (!acierto) return arrastres.fallar();
+        const { tanda: nueva, acierto } = hueco < 0 ? { acierto: false } : colocar(estado.tanda, id, hueco);
+        if (!acierto) {
+          if (hueco >= 0) { // un fallo real: puede encender la pista, sin redibujar (la ficha está volviendo)
+            const ahora = pista(nueva);
+            if (ahora !== null && ahora !== pista(estado.tanda)) elementosHueco[ahora].innerHTML = huecoLetra({ lado, ayuda: true }); // solo al encenderse
+            estado.tanda = nueva;
+          }
+          return arrastres.fallar();
+        }
         estado.tanda = nueva;
-        estado.ayuda = false;
         estado.encajado = hueco;
         dibujar();
         return true;
@@ -170,13 +170,10 @@ export function taller(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const escala = Math.min(zonaCaja.width / CAJA_DIBUJO.ancho, zonaCaja.height / CAJA_DIBUJO.alto, ESCALA_MAX);
     if (escala > 0) figura.style.transform = `translate(-50%, -50%) scale(${escala})`;
 
-    // La ayuda cuenta desde el último toque. Una vez encendida se queda hasta que se acierte.
-    if (!estado.ayuda && !completo) temporizador.vigilar(pantalla);
     const quitarAvisoVoces = alAparecerVoz(habiaVoz, dibujar);
     if (!completo) demostrarLaPrimeraVez({ estado, almacen, perfil, juego: JUEGO, pantalla, esperar: plazos.esperar, demostrar });
 
     return () => {
-      temporizador.parar();
       plazos.cancelar();
       cancelarMano();
       quitarAvisoVoces();
