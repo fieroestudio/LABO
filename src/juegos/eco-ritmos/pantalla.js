@@ -1,14 +1,13 @@
 // LABO — Eco de ritmos (puerta Música): la app toca una secuencia de pads y el niño la repite, al ritmo que quiera.
 // Tanda de 5 retos con tira arriba. La secuencia solo suena cuando el niño pulsa ESCUCHA. Un fallo no suena a error:
 // el pad suena como cualquier instrumento y las marcas vuelven a vacío (hay que repetir desde la primera nota).
-// Pasados unos segundos atascado, el pad que toca se rodea de caléndula (nunca toca solo).
-// Todo lo que importa vive en `estado` (la tanda, la ayuda): girar el móvil redibuja desde él.
+// Tras dos fallos en el reto, ESCUCHA se rodea de caléndula (pista: volver a oír; nunca por tiempo ni toca solo).
+// Todo lo que importa vive en `estado` (la tanda): girar el móvil redibuja desde él.
 // La mano fantasma sale sola la primera vez que el perfil entra y después con el botón de la mano.
 
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
-import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, rebotar } from '../../interfaz/dom.js';
 import { iconoSvg } from '../../interfaz/iconos.js';
@@ -18,7 +17,7 @@ import { crearPlazos } from '../../interfaz/plazos.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { acorde, finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { grupo, NOTAS, tocar } from '../../audio/sonidos.js';
-import { avanzar, CONSIGNA, escuchado, nuevaTanda, retoCompleto, retosHechos, siguientePad, tocarPad, LARGOS } from './logica.js';
+import { avanzar, CONSIGNA, escuchado, nuevaTanda, pista, retoCompleto, retosHechos, siguientePad, tocarPad, LARGOS } from './logica.js';
 
 const JUEGO = 'eco-ritmos';
 // De grave a agudo, en orden de lectura; los colores van de oscuro a claro (una pista más para distinguirlos).
@@ -43,7 +42,6 @@ const LADO_GLOBO = 96;
 
 export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda();
-  estado.ayuda ??= false;
   estado.altavozSalto ??= false; // el altavoz salta una vez, al entrar en el juego (no en cada reto)
   const plazos = crearPlazos(); // todos se cancelan al salir
   const secuencia = grupo(); // lo que suena de la secuencia: cancelarlo no deja sonidos colgados
@@ -90,11 +88,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
 
     const completo = retoCompleto(tanda);
     const { secuencia: notas } = tanda.reto;
-    const aroEn = estado.ayuda && !completo ? siguientePad(tanda) : -1;
-    const temporizador = temporizadorAyuda(() => {
-      estado.ayuda = true;
-      dibujar();
-    });
+    const conPista = pista(tanda) === 'escucha';
     let quitarMano = () => {};
     let plazoDemo = null;
     const cancelarMano = () => { // la mano y el sonido del pad que enseña van juntos
@@ -119,11 +113,8 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
       estado.tanda = nueva;
       const fallo = !acierto && antes.reto.escuchado;
       if (retoCompleto(nueva)) {
-        temporizador.parar();
-        estado.ayuda = false;
         esperar(AVISO_COMPLETO, () => { retoLogrado(); dibujar(); });
-      } else if (estado.ayuda) {
-        estado.ayuda = false;
+      } else if (pista(antes) !== pista(nueva)) { // la pista se enciende (2.º fallo): redibujar
         dibujar();
         encender(i);
         if (fallo) rebotar(pads[i]);
@@ -139,7 +130,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
     // Los pads se crean al final, cuando ya se sabe cuánto sitio sobra (ver abajo).
     const crearPads = (lado) => {
       pads = PADS.map(({ nombre, color }, i) => {
-        const el = pad({ lado, color, nombre, ayuda: aroEn === i });
+        const el = pad({ lado, color, nombre });
         el.addEventListener('pointerdown', () => pulsar(i));
         el.addEventListener('click', (e) => { if (e.detail === 0) pulsar(i); });
         return el;
@@ -151,7 +142,6 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const escucha = () => {
       if (sonando) return;
       sonando = true;
-      temporizador.parar();
       pantalla.classList.add('escuchando');
       notas.forEach((numero, k) => {
         const { instrumento, nota } = PADS[numero];
@@ -161,7 +151,6 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
       esperar((ESPERA_INICIO + notas.length * ENTRE_NOTAS) * 1000, () => {
         sonando = false;
         estado.tanda = escuchado(estado.tanda);
-        estado.ayuda = false;
         dibujar();
       });
     };
@@ -170,9 +159,9 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
       ? boton({
         ancho: ANCHO_ESCUCHA, alto: ALTO_ESCUCHA, color: 'hoja', icono: 'siguiente', disposicion: 'solo',
         etiqueta: tanda.indice + 1 === LARGOS.length ? 'TERMINAR' : 'SIGUIENTE',
-        alPulsar: () => { estado.tanda = avanzar(estado.tanda); estado.ayuda = false; dibujar(); },
+        alPulsar: () => { estado.tanda = avanzar(estado.tanda); dibujar(); },
       })
-      : boton({ ancho: ANCHO_ESCUCHA, alto: ALTO_ESCUCHA, color: 'hoja', icono: 'play', disposicion: 'solo', etiqueta: 'ESCUCHA', alPulsar: escucha });
+      : boton({ ancho: ANCHO_ESCUCHA, alto: ALTO_ESCUCHA, color: 'hoja', icono: 'play', disposicion: 'solo', etiqueta: 'ESCUCHA', ayuda: conPista, alPulsar: escucha });
     botonEscucha.classList.add('eco-escucha');
     const escuchaInactiva = boton({ ancho: ANCHO_ESCUCHA, alto: ALTO_ESCUCHA, color: 'hoja', icono: 'play', disposicion: 'solo', etiqueta: 'ESCUCHA', inactivo: true });
     escuchaInactiva.classList.add('eco-escucha-inactiva');
@@ -237,13 +226,8 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const caja = cajaPads.getBoundingClientRect();
     crearPads(Math.max(LADO_TACTIL, Math.min(GRANDE, Math.floor((Math.min(caja.width, caja.height) - SEPARACION) / 2))));
 
-    // La ayuda cuenta desde el último toque, solo con la secuencia ya oída. Una vez encendida se queda hasta acertar.
-    if (tanda.reto.escuchado && !estado.ayuda && !completo) temporizador.vigilar(pantalla);
     demostrarLaPrimeraVez({ estado, almacen, perfil, juego: JUEGO, pantalla, esperar: plazos.esperar, demostrar });
 
-    return () => {
-      temporizador.parar();
-      cancelarMano();
-    };
+    return cancelarMano;
   }
 }

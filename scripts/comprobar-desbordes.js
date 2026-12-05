@@ -54,17 +54,18 @@ const PANTALLAS = [
   { nombre: 'robot nivel 1', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'ROBOT'] },
   { nombre: 'robot nivel 2', montar: 'robot-2', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: tira llena', montar: 'robot-2-llena', pasos: ['JUGAR'] },
-  { nombre: 'robot nivel 2: con la ayuda', montar: 'robot-2-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'robot nivel 2: con la pista', montar: 'robot-2-ayuda', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 2: reto completo', montar: 'robot-2-completo', pasos: ['JUGAR'] },
   { nombre: 'tren: leer (entrando)', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
-  { nombre: 'tren: leer con la ayuda', montar: 'tren-leer-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'tren: leer con la pista', montar: 'tren-leer-ayuda', pasos: ['JUGAR'] },
   { nombre: 'tren: leer completo', montar: 'tren-leer-completo', pasos: ['JUGAR'] },
   { nombre: 'tren: hacer con algo puesto', montar: 'tren-hacer', pasos: ['JUGAR'] },
-  { nombre: 'tren: hacer con la ayuda (LISTO)', montar: 'tren-hacer-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'tren: hacer con la pista (vagones)', montar: 'tren-hacer-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'tren: hacer con la pista (pasajeros)', montar: 'tren-hacer-ayuda-sueltos', pasos: ['JUGAR'] },
   { nombre: 'tren: hacer con un 59 completo', montar: 'tren-hacer-59', pasos: ['JUGAR'] },
   { nombre: 'tren: hacer completo', montar: 'tren-hacer-completo', pasos: ['JUGAR'] },
   { nombre: 'tren: uno más (29 + 1 = hueco)', montar: 'tren-subido', pasos: ['JUGAR'] },
-  { nombre: 'tren: uno más con la ayuda', montar: 'tren-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'tren: uno más con la pista', montar: 'tren-ayuda', pasos: ['JUGAR'] },
   { nombre: 'tren: uno más completo', montar: 'tren-completo', pasos: ['JUGAR'] },
   { nombre: 'tren: quinto reto, 119 + 1 = hueco y 129', montar: 'tren-119', pasos: ['JUGAR'] },
   { nombre: 'tren: vagón lleno (antes de encogerse)', montar: 'tren-llenando', pasos: ['JUGAR'] },
@@ -156,9 +157,9 @@ async function montar(cual) {
     const { perfilPrincipal } = await import('./src/datos/perfiles.js');
     const almacen = await abrirAlmacen();
     const perfil = await perfilPrincipal(almacen);
-    const reto = { ...logica.nuevoReto(2, 4, null, () => 0.5), programa: cual === 'robot-2-llena' ? ['derecha', 'abajo', 'derecha', 'abajo', 'izquierda'] : [] };
+    const reto = { ...logica.nuevoReto(2, 4, null, () => 0.5), programa: cual === 'robot-2-llena' ? ['derecha', 'abajo', 'derecha', 'abajo', 'izquierda'] : cual === 'robot-2-ayuda' ? ['derecha', 'izquierda'] : [], fallos: cual === 'robot-2-ayuda' ? 2 : 0 }; // la pista: dos PLAY que no llegan
     const tanda = { indice: 2, terminada: false, propuesta: logica.PROPUESTAS[0], reto: cual === 'robot-2-completo' ? { ...reto, comida: true, posicion: reto.galleta } : reto };
-    const estado = { tanda, ayuda: cual === 'robot-2-ayuda', vistos: { 'robot-2': Promise.resolve(true) }, leido: true };
+    const estado = { tanda, vistos: { 'robot-2': Promise.resolve(true) }, leido: true };
     app.replaceChildren();
     robot(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
   }
@@ -181,17 +182,16 @@ async function montar(cual) {
     const tanda = (reto, indice = 0) => ({ indice, terminada: false, propuesta: logica.PROPUESTAS[0], tipos: ['leer', 'hacer', 'decena', 'decena', 'cien'], usados: [], reto });
     const armado = (extra) => retoDe('hacer', 23, extra);
     const retos = {
-      'tren-leer-ayuda': retoDe('leer', 34), 'tren-leer-completo': retoDe('leer', 34, { colocada: true }),
-      'tren-hacer': armado({ vagones: 1, sueltos: 2 }), 'tren-hacer-ayuda': armado({ vagones: 2, sueltos: 3 }), 'tren-hacer-completo': armado({ vagones: 2, sueltos: 3, completado: true }),
+      'tren-leer-ayuda': retoDe('leer', 34, { fallos: 2 }), 'tren-leer-completo': retoDe('leer', 34, { colocada: true }),
+      'tren-hacer': armado({ vagones: 1, sueltos: 2 }), 'tren-hacer-ayuda': armado({ vagones: 1, sueltos: 3, fallos: 2 }), 'tren-hacer-ayuda-sueltos': armado({ vagones: 2, sueltos: 5, fallos: 2 }), 'tren-hacer-completo': armado({ vagones: 2, sueltos: 3, completado: true }),
       'tren-hacer-59': retoDe('hacer', 59, { vagones: 5, sueltos: 9 }), // el tren armado más lleno
-      'tren-subido': retoDe('decena', 29, { subido: true }), 'tren-ayuda': retoDe('decena', 29, { subido: true }),
+      'tren-subido': retoDe('decena', 29, { subido: true }), 'tren-ayuda': retoDe('decena', 29, { subido: true, fallos: 2 }),
       'tren-completo': retoDe('decena', 29, { subido: true, colocada: true }),
       'tren-119': retoDe('cien', 119, { subido: true }), // el tren más lleno (1 + 2 vagones + 9) y la suma más ancha
       'tren-llenando': retoDe('decena', 39, { subido: true }),
     };
     const indices = { 'tren-leer-ayuda': 0, 'tren-leer-completo': 0, 'tren-119': 4, 'tren-subido': 2, 'tren-ayuda': 2, 'tren-completo': 2, 'tren-llenando': 2 };
-    const ayudas = ['tren-leer-ayuda', 'tren-hacer-ayuda', 'tren-ayuda'];
-    const estado = { tanda: tanda(retos[cual], indices[cual] ?? 1), ayuda: ayudas.includes(cual), vistos: { tren: Promise.resolve(true) }, llenando: cual === 'tren-llenando' };
+    const estado = { tanda: tanda(retos[cual], indices[cual] ?? 1), vistos: { tren: Promise.resolve(true) }, llenando: cual === 'tren-llenando' };
     app.replaceChildren();
     trenDecenas(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
   }

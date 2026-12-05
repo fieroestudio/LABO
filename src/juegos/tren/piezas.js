@@ -30,8 +30,8 @@ function pegatinaNumero({ id, valor, ancho, alto, x, y, tamano, color }) {
 // ---------- pasajeros y vagón abierto ----------
 
 // El pasajero: un círculo chicle. `estado`: reposo (en el andén), arrastrada o encajada (sentado, sobre el vagón cobalto).
-export function pasajero({ lado, estado = 'reposo', fondo = 'kraft', ayuda = false }) {
-  return ficha({ recorte: cut('circulo', lado, lado, { id: 'tren/pasajero' }), color: 'chicle', estado, fondo, ayuda });
+export function pasajero({ lado, estado = 'reposo', fondo = 'kraft' }) {
+  return ficha({ recorte: cut('circulo', lado, lado, { id: 'tren/pasajero' }), color: 'chicle', estado, fondo });
 }
 
 const asientoHueco = () => ficha({ recorte: cut('cuadrado', ASIENTO, ASIENTO, { id: 'tren/asiento' }), color: 'cobalto', estado: 'hueco', fondo: 'cobalto' });
@@ -56,7 +56,7 @@ function vagonAbierto(ocupados) {
 // ---------- vagón lleno y tren completo ----------
 
 // El mismo vagón en pequeño: 2 × 5 puntos chicle y la pegatina "10". `estado`: reposo (en el tren o el andén) o arrastrada.
-export function vagonLleno({ estado = 'reposo', ayuda = false } = {}) {
+export function vagonLleno({ estado = 'reposo' } = {}) {
   const separacion = 3;
   const x0 = (LLENO.ancho - (POR_FILA * PUNTO + (POR_FILA - 1) * separacion)) / 2;
   const puntos = Array.from({ length: ASIENTOS }, (_, i) => pegatina({
@@ -65,7 +65,7 @@ export function vagonLleno({ estado = 'reposo', ayuda = false } = {}) {
   })).join('');
   const pegatinas = puntos + pegatinaNumero({ id: 'tren/pegatina/10', valor: 10, ancho: 40, alto: 21, x: 6, y: 23, tamano: 17, color: 'papel' });
   const el = div('tren-lleno');
-  el.innerHTML = ficha({ recorte: cut('cuadrado', LLENO.ancho, LLENO.alto, { id: 'tren/lleno' }), color: 'cobalto', estado, ayuda, pegatinas });
+  el.innerHTML = ficha({ recorte: cut('cuadrado', LLENO.ancho, LLENO.alto, { id: 'tren/lleno' }), color: 'cobalto', estado, pegatinas });
   return el;
 }
 
@@ -103,10 +103,10 @@ export function trenDe({ trenes, vagonesLlenos, sueltos }) {
 const letra = (valor, ancho, alto) => Math.floor(Math.min(alto * 0.6, (ancho - 12) / (0.62 * String(valor).length)));
 
 // Una tarjeta de papel con su número en carbón. `estado`: reposo, arrastrada o encajada (en el hueco del número).
-export function tarjeta({ valor, ancho, alto = ALTO_TARJETA, estado = 'reposo', ayuda = false }) {
+export function tarjeta({ valor, ancho, alto = ALTO_TARJETA, estado = 'reposo' }) {
   const tamano = letra(valor, ancho, alto);
   const pegatinas = texto(valor, ancho / 2, alto / 2 + tamano * 0.35, tamano);
-  return ficha({ recorte: cut('cuadrado', ancho, alto, { id: 'tren/tarjeta' }), color: 'papel', estado, ayuda, pegatinas });
+  return ficha({ recorte: cut('cuadrado', ancho, alto, { id: 'tren/tarjeta' }), color: 'papel', estado, pegatinas });
 }
 
 // El hueco donde va la tarjeta.

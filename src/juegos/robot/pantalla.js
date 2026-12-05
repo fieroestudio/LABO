@@ -1,8 +1,8 @@
 // LABO — Robot, niveles 1 y 2 (puerta Números y lógica): el monstruo de casa llega a la galleta en un tablero de 4 × 4.
 // Nivel 1: se toca una flecha y da un paso. Nivel 2: se arrastran hasta 5 flechas a la tira y se pulsa PLAY.
 // Tanda de 5 retos (dos de nivel 1 y tres de nivel 2). Salirse del tablero rebota, sin rojo ni sonido feo; el programa
-// no se borra. Pasados unos segundos atascado, la jugada que toca se rodea de caléndula (nunca se hace sola).
-// Todo lo que importa vive en `estado` (la tanda, la ayuda, el rastro): girar el móvil redibuja desde él y,
+// no se borra. Nivel 2: tras dos PLAY que no llegan, el hueco de la tira donde mirar se rodea de caléndula (nunca por tiempo).
+// Todo lo que importa vive en `estado` (la tanda, el rastro): girar el móvil redibuja desde él y,
 // si estaba ejecutando un programa, lo corta: el monstruo vuelve a la salida y el programa queda como estaba.
 // La mano fantasma sale sola la primera vez que el perfil entra (nivel 1) y al llegar al nivel 2, y con el botón de la mano.
 
@@ -11,7 +11,6 @@ import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { ANCHO_ACCION, cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
-import { temporizadorAyuda } from '../../interfaz/ayuda.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, esApaisado, rebotar } from '../../interfaz/dom.js';
 import { manoFantasma } from '../../interfaz/mano.js';
@@ -24,7 +23,7 @@ import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { monstruoDeCasa } from '../../datos/monstruos.js';
 import { bloque, botonBloque, galleta, LADO_BLOQUE } from './piezas.js';
 import {
-  anadirBloque, avanzar, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, quitarUltimo,
+  anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, pista, quitarUltimo,
   retoCompleto, RETOS_POR_TANDA, retosHechos, siguienteJugada,
 } from './logica.js';
 
@@ -34,7 +33,7 @@ const PASO_PLAY = 400;     // ms por bloque al ejecutar un programa (sin prisa)
 const VUELTA = 300;        // ms que tarda en volver a la salida
 const SALTO = 500;         // ms del salto al comer
 const LADO_CASILLA_MAX = 80;
-const HUECO_PROGRAMA = 10; // entre bloques de la tira: cabe el aro de la ayuda
+const HUECO_PROGRAMA = 10; // entre bloques de la tira: cabe el aro de la pista
 const ANCHO_SIGUIENTE = 160;
 const GROSOR_LINEA = 4;
 const ANCHO_PLAY = 176;
@@ -44,7 +43,6 @@ const mismaCasilla = (a, b) => a.x === b.x && a.y === b.y;
 
 export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.tanda ??= nuevaTanda();
-  estado.ayuda ??= false;
   // El monstruo de casa se lee una vez por visita, como en la casa.
   estado.lectura ??= monstruoDeCasa(almacen, perfil)
     .catch((error) => { console.error('No se pudo leer el monstruo de casa', error); })
@@ -94,12 +92,6 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
     let programaEl = null;
 
     const { esperar } = plazos;
-    const temporizador = temporizadorAyuda(() => {
-      // Nunca a mitad de un paso ni de una ejecución: se espera otros 8 s.
-      if (ocupado || ejecutando) { temporizador.reiniciar(); return; }
-      estado.ayuda = true;
-      dibujar();
-    });
 
     // El rastro: en el nivel 1 vive en `estado` (girar no lo pierde); en el nivel 2 se rehace desde el programa si ya llegó.
     if (nivel === 1) {
@@ -145,8 +137,6 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
         return;
       }
       estado.tanda = nueva;
-      temporizador.parar();
-      if (estado.ayuda) { estado.ayuda = false; pintarMando(); }
       irA(paso.hasta);
       await esperar(PASO);
       rastro.push(paso.hasta);
@@ -157,7 +147,6 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
         return;
       }
       ocupado = false;
-      temporizador.reiniciar();
     };
 
     // ---------- nivel 2 ----------
@@ -166,8 +155,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
       const { programa } = estado.tanda.reto; // `reto` es el de cuando se dibujó: aquí ya hay bloques
       const { pasos, choque, llega } = ejecutar(estado.tanda.reto);
       ejecutando = true;
-      estado.ayuda = false;
-      temporizador.parar();
+      if (!llega) estado.tanda = anotarFallo(estado.tanda); // se cuenta ya: girar a mitad no lo pierde
       pantalla.classList.add('ejecutando');
       pintarPrograma();
       pintarMando(); // bandeja, BORRAR y PLAY quedan inactivos
@@ -205,11 +193,8 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
       pantalla.classList.remove('ejecutando');
       pintarPrograma();
       pintarMando();
-      temporizador.reiniciar();
     };
-    const tocado = () => { // algo que cambia la partida: la ayuda se apaga y la cuenta empieza de nuevo
-      estado.ayuda = false;
-      temporizador.reiniciar();
+    const tocado = () => { // el programa cambia: se repinta (la pista sigue al programa)
       pintarPrograma();
       pintarMando();
     };
@@ -219,12 +204,13 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
     function pintarPrograma() {
       if (!programaEl) return;
       const { programa } = estado.tanda.reto;
+      const pistaEn = ejecutando ? null : pista(estado.tanda);
       programaEl.replaceChildren();
       refs.huecos = Array.from({ length: CAPACIDAD }, (_, i) => {
         const el = div('robot-hueco');
         el.innerHTML = programa[i]
-          ? bloque({ direccion: programa[i], lado: ladoPrograma, estado: 'encajada', ayuda: activo === i })
-          : bloque({ direccion: 'derecha', lado: ladoPrograma, estado: 'hueco' });
+          ? bloque({ direccion: programa[i], lado: ladoPrograma, estado: 'encajada', ayuda: activo === i || pistaEn === i })
+          : bloque({ direccion: 'derecha', lado: ladoPrograma, estado: 'hueco', ayuda: pistaEn === i });
         if (activo === i) el.classList.add('robot-activo');
         return el;
       });
@@ -240,18 +226,17 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
         mando.append(boton({
           ancho: ANCHO_SIGUIENTE, alto: 96, color: 'cobalto', icono: 'siguiente', disposicion: 'solo',
           etiqueta: tanda.indice + 1 === RETOS_POR_TANDA ? 'TERMINAR' : 'SIGUIENTE',
-          alPulsar: () => { estado.tanda = avanzar(tanda); estado.rastro = null; estado.ayuda = false; dibujar(); },
+          alPulsar: () => { estado.tanda = avanzar(tanda); estado.rastro = null; dibujar(); },
         }));
         return;
       }
-      const jugada = estado.ayuda && !ejecutando ? siguienteJugada(estado.tanda) : null;
       const medidas = apaisado ? undefined : medidasBandeja(ancho, ORDEN.length);
 
       if (nivel === 1) {
         const fila = div('bandeja robot-bloques');
         if (medidas) { fila.style.paddingInline = `${medidas.relleno}px`; fila.style.columnGap = `${medidas.hueco}px`; }
         for (const direccion of ORDEN) {
-          refs.botones[direccion] = botonBloque({ direccion, ayuda: jugada?.direccion === direccion, alPulsar: () => dar(direccion) });
+          refs.botones[direccion] = botonBloque({ direccion, alPulsar: () => dar(direccion) });
         }
         fila.append(...Object.values(refs.botones));
         mando.append(fila);
@@ -260,7 +245,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
 
       const piezas = ORDEN.map((direccion) => ({
         etiqueta: direccion.toUpperCase(),
-        html: bloque({ direccion, estado: ejecutando ? 'inactiva' : 'reposo', fondo: 'papel', ayuda: jugada?.direccion === direccion }),
+        html: bloque({ direccion, estado: ejecutando ? 'inactiva' : 'reposo', fondo: 'papel' }),
         ancho: LADO_TACTIL,
         crearFantasma: (casilla) => arrastres.crear(casilla, { html: bloque({ direccion, estado: 'arrastrada' }), ancho: LADO_BLOQUE, alto: LADO_BLOQUE }),
         // Soltar sobre la tira lo pone al final (no se inserta en medio). Fuera, o con la tira llena: vuelve deslizándose y rebota.
@@ -280,12 +265,12 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
       const parado = ejecutando || vacia;
       refs.borrar = boton({
         ancho: LADO_TACTIL, alto: LADO_TACTIL, color: 'papel', etiqueta: 'BORRAR', icono: 'borrar', disposicion: 'solo',
-        inactivo: parado, ayuda: jugada?.tipo === 'borrar',
+        inactivo: parado,
         alPulsar: () => { estado.tanda = quitarUltimo(estado.tanda); tocado(); },
       });
       refs.play = boton({
         ancho: apaisado ? ANCHO_PLAY_APAISADO : ANCHO_PLAY, alto: LADO_TACTIL, color: 'cobalto', etiqueta: 'PLAY', icono: 'play', disposicion: 'solo',
-        inactivo: parado, ayuda: jugada?.tipo === 'play', alPulsar: jugar,
+        inactivo: parado, alPulsar: jugar,
       });
       const botones = div('robot-botones');
       botones.append(refs.borrar, refs.play);
@@ -387,14 +372,10 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil }) {
       estado.lectura.then(() => { if (vivo) dibujar(); });
     }
 
-    // La ayuda cuenta desde el último toque. Una vez encendida se queda hasta que el niño haga algo que cambia la partida.
-    if (!estado.ayuda && !completo) temporizador.vigilar(pantalla, () => !ejecutando && !ocupado);
-
     // La primera vez que el perfil entra (nivel 1), y al llegar al nivel 2, la mano hace el gesto una vez.
     if (!completo) demostrarLaPrimeraVez({ estado, almacen, perfil, juego: JUEGOS[nivel], pantalla, esperar, demostrar });
 
     return () => {
-      temporizador.parar();
       cancelarMano();
       plazos.cancelar();
     };

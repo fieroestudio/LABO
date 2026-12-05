@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anadirBloque, avanzar, CAPACIDAD, COLUMNAS, consigna, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, NIVELES, PROPUESTAS,
-  quitarUltimo, retoCompleto, retosHechos, siguienteJugada,
+  anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, NIVELES, PROPUESTAS,
+  pista, quitarUltimo, retoCompleto, retosHechos, siguienteJugada,
 } from '../../../src/juegos/robot/logica.js';
 
 function azarCon(semilla) {
@@ -18,7 +18,7 @@ function azarCon(semilla) {
 const distancia = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 // Un reto de nivel 2 a mano: salida, galleta y programa.
 const reto2 = (salida, galleta, programa = []) => ({
-  tanda: { indice: 2, terminada: false, propuesta: 'X', reto: { nivel: 2, columnas: COLUMNAS, filas: FILAS, salida, galleta, posicion: salida, programa, comida: false } },
+  tanda: { indice: 2, terminada: false, propuesta: 'X', reto: { nivel: 2, columnas: COLUMNAS, filas: FILAS, salida, galleta, posicion: salida, programa, comida: false, fallos: 0 } },
 });
 const reto1 = (salida, galleta) => {
   const { tanda } = reto2(salida, galleta);
@@ -195,4 +195,29 @@ test('avanzar y retosHechos', () => {
 test('consigna: una para el nivel 1 (mover) y otra para el 2 (flechas y play)', () => {
   assert.equal(consigna(1), 'LLEVA AL MONSTRUO A LA GALLETA');
   assert.equal(consigna(2), 'PON LAS FLECHAS Y DALE A PLAY');
+});
+
+test('pista (nivel 2): sin 2 fallos no hay; con 2, el primer bloque que se equivoca o el primer hueco libre', () => {
+  const galleta = { x: 2, y: 2 };
+  const salida = { x: 0, y: 0 };
+  const con = (programa, fallos = 2) => { const { tanda } = reto2(salida, galleta, programa); return { ...tanda, reto: { ...tanda.reto, fallos } }; };
+  assert.equal(pista(con(['derecha', 'izquierda'], 0)), null);
+  assert.equal(pista(con(['derecha', 'izquierda'], 1)), null);
+  assert.equal(pista(con(['derecha', 'izquierda'])), 1, 'el paso que aleja');
+  assert.equal(pista(con(['arriba'])), 0, 'el que se sale del tablero');
+  assert.equal(pista(con(['derecha', 'derecha', 'arriba'])), 2, 'el primero que se sale tras unos buenos');
+  assert.equal(pista(con(['izquierda', 'derecha', 'derecha'])), 0, 'se sale antes que nada');
+  assert.equal(pista(con(['derecha', 'abajo'])), 2, 'todo acerca pero se queda corto: el primer hueco libre');
+  assert.equal(pista(con(['derecha', 'derecha', 'abajo', 'abajo'])), null, 'ya llega: solo falta PLAY');
+  assert.equal(pista(con([])), 0);
+});
+
+test('anotarFallo suma uno; el reto nuevo y el nivel 1 no tienen pista', () => {
+  const { tanda } = reto2({ x: 0, y: 0 }, { x: 2, y: 2 }, ['arriba']);
+  const dos = anotarFallo(anotarFallo(tanda));
+  assert.equal(dos.reto.fallos, 2);
+  assert.equal(tanda.reto.fallos, 0, 'la tanda de entrada no cambia');
+  assert.equal(avanzar(dos).reto.fallos, 0);
+  assert.equal(pista(anotarFallo(anotarFallo(reto1({ x: 0, y: 0 }, { x: 2, y: 2 })))), null);
+  assert.equal(pista(anotarFallo(anotarFallo(marcarComida(tanda)))), null, 'reto completo');
 });
