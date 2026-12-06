@@ -350,7 +350,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     }
     pintarMando();
 
-    // El tablero llena lo que sobra: casillas cuadradas, sin pasar de 80, centrado.
+    // El tablero llena lo que sobra: casillas cuadradas, sin pasar de 96, centrado.
     const caja = tablero.getBoundingClientRect();
     lado = Math.max(1, Math.min(Math.floor(caja.width / COLUMNAS), Math.floor(caja.height / FILAS), LADO_CASILLA_MAX));
     const px = (n) => `${Math.round(n)}px`;
