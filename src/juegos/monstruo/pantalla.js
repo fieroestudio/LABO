@@ -7,7 +7,8 @@
 // llega desde la pantalla de bienvenida: entonces se vuelve a la casa en vez de a la lista de Crear.
 
 import { arrastrable, cancelarArrastre, fantasmaFicha } from '../../interfaz/arrastre.js';
-import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
+import { bandeja, medidasBandeja, repartoBandeja, paginaDe, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
+import { LADO_TACTIL } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { consigna } from '../../interfaz/consigna.js';
@@ -31,7 +32,7 @@ const LADO_CUERPO_BANDEJA = 64; // lado del cuerpo (o del trozo de cuerpo) en la
 const LADO_PIEZA_BANDEJA = 48; // lado de ojos y bocas, que se muestran sobre un trozo de cuerpo
 const NOMBRES_CAJON = { cuerpos: 'CUERPOS', ojos: 'OJOS', bocas: 'BOCAS' };
 
-export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
+export function monstruo(contenedor, { ancho, alto, ir, estado, almacen, perfil }) {
   estado.escena ??= estado.registro?.contenido ?? escenaVacia(); // `registro`: la creación que se abre desde la nevera
   estado.creacion ??= estado.registro?.id;
   estado.base ??= JSON.stringify(estado.escena);
@@ -46,6 +47,7 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
   estado.seleccion ??= null;
   estado.paleta ??= false;
   estado.cajon ??= CAJONES[0];
+  estado.pagina ??= 0; // de la bandeja, solo cuando no caben todas las piezas (girado y bajo)
 
   const pantalla = div('pantalla mesa monstruo');
   const escenario = div('escenario');
@@ -84,10 +86,15 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
       { etiqueta: 'LISTO', color: 'calendula', inactivo: estado.escena.piezas.length === 0, alPulsar: terminar },
     ],
   });
-  pantalla.append(hacerCabecera(), consigna(CONSIGNA), escenario, inferior);
+  const apaisado = matchMedia(APAISADO).matches;
+  // En vertical, GIRAR y los dos tamaños van en una columna a la izquierda del papel (la mano que monta no los pulsa sin querer).
+  // Girado, van con las demás herramientas, a la derecha.
+  const columna = apaisado ? null : div('columna-herramientas');
+  const zona = columna ? div('zona-escenario') : escenario;
+  if (columna) zona.append(columna, escenario);
+  pantalla.append(hacerCabecera(), consigna(CONSIGNA), zona, inferior);
   contenedor.append(pantalla);
 
-  const apaisado = matchMedia(APAISADO).matches;
   const piezaElegida = () => estado.escena.piezas.find((p) => p.id === estado.seleccion);
 
   function cambiarEscena(escena, seleccion = estado.seleccion) {
@@ -144,30 +151,28 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
     return el;
   }
 
-  function dibujarHerramientas() {
+  const accionesDePieza = () => {
     const elegida = piezaElegida();
     const sobre = (accion) => () => cambiarEscena(accion(estado.escena, elegida.id));
-    return herramientas({
-      ancho: apaisado ? ANCHO_HERRAMIENTAS_APAISADO : ancho,
-      porFila: apaisado ? 2 : 4,
-      herramientas: [
-        { etiqueta: 'GIRAR', icono: 'girar', inactiva: !elegida, alPulsar: sobre(girar) },
-        { etiqueta: 'MÁS GRANDE', icono: 'grande', inactiva: !elegida || !puedeCambiarTam(elegida, 1), alPulsar: sobre((e, id) => cambiarTam(e, id, 1)) },
-        { etiqueta: 'MÁS PEQUEÑO', icono: 'pequeno', inactiva: !elegida || !puedeCambiarTam(elegida, -1), alPulsar: sobre((e, id) => cambiarTam(e, id, -1)) },
-        { etiqueta: 'COLOR', icono: 'paleta', color: estado.color, seleccionada: estado.paleta, alPulsar: () => { estado.paleta = !estado.paleta; dibujar(); } },
-      ],
-    });
-  }
+    return [
+      { etiqueta: 'GIRAR', icono: 'girar', inactiva: !elegida, alPulsar: sobre(girar) },
+      { etiqueta: 'MÁS GRANDE', icono: 'grande', inactiva: !elegida || !puedeCambiarTam(elegida, 1), alPulsar: sobre((e, id) => cambiarTam(e, id, 1)) },
+      { etiqueta: 'MÁS PEQUEÑO', icono: 'pequeno', inactiva: !elegida || !puedeCambiarTam(elegida, -1), alPulsar: sobre((e, id) => cambiarTam(e, id, -1)) },
+    ];
+  };
+  const botonColor = () => ({ etiqueta: 'COLOR', icono: 'paleta', color: estado.color, seleccionada: estado.paleta, alPulsar: () => { estado.paleta = !estado.paleta; dibujar(); } });
+  const botonesCajon = () => CAJONES.map((cajon) => ({
+    etiqueta: NOMBRES_CAJON[cajon], icono: cajon, seleccionada: cajon === estado.cajon,
+    alPulsar: () => { estado.cajon = cajon; estado.pagina = 0; estado.paleta = false; dibujar(); },
+  }));
 
-  function dibujarPestanas() {
-    return herramientas({
-      ancho: apaisado ? ANCHO_HERRAMIENTAS_APAISADO : ancho,
-      porFila: apaisado ? 2 : CAJONES.length,
-      herramientas: CAJONES.map((cajon) => ({
-        etiqueta: NOMBRES_CAJON[cajon], icono: cajon, seleccionada: cajon === estado.cajon,
-        alPulsar: () => { estado.cajon = cajon; estado.paleta = false; dibujar(); },
-      })),
-    });
+  // Vertical: los tres cajones y COLOR en una fila. Girado: herramientas y cajones en dos columnas de dos.
+  function dibujarControles() {
+    if (!apaisado) return [herramientas({ ancho, porFila: 4, herramientas: [...botonesCajon(), botonColor()] })];
+    return [
+      herramientas({ ancho: ANCHO_HERRAMIENTAS_APAISADO, porFila: 2, herramientas: [...accionesDePieza(), botonColor()] }),
+      herramientas({ ancho: ANCHO_HERRAMIENTAS_APAISADO, porFila: 2, herramientas: botonesCajon() }),
+    ];
   }
 
   // Los cuerpos, del color elegido; ojos y bocas, sobre un trozo de cuerpo de ese color, para que se vea el blanco y los dientes.
@@ -176,12 +181,17 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
     : `<div class="sobre-cuerpo">${fichaPieza({ pieza: 'cuerpo-cuadrado', lado: LADO_CUERPO_BANDEJA, color: estado.color })}${fichaPieza({ pieza: def.id, lado: LADO_PIEZA_BANDEJA })}</div>`);
 
   function dibujarBandeja() {
-    const piezas = piezasDe(estado.cajon);
-    const porFila = apaisado ? 2 : piezas.length;
-    const medidas = medidasBandeja(apaisado ? ANCHO_BANDEJA_APAISADO : ancho, porFila);
+    const todas = piezasDe(estado.cajon);
+    // Vertical: filas de 4 (casillas de 72 de alto si la pantalla es baja: mesa.css). Girado: columnas de 2; si no caben todas, páginas.
+    const columnas = apaisado ? 2 : 4;
+    const reparto = apaisado ? repartoBandeja({ total: todas.length, columnas, alto: alto - 8 }) : { porPagina: todas.length, paginas: 1 };
+    const piezas = paginaDe(todas, reparto, estado.pagina);
+    const medidas = medidasBandeja(apaisado ? ANCHO_BANDEJA_APAISADO : ancho, columnas);
     const { lado } = medidas;
     return bandeja({
       medidas,
+      casilla: reparto.casilla,
+      alSiguiente: reparto.paginas > 1 ? () => { estado.pagina = ((estado.pagina % reparto.paginas) + 1) % reparto.paginas; dibujar(); } : undefined,
       piezas: piezas.map((def) => {
         const nueva = nuevaDe(def);
         const alColocar = (x, y) => {
@@ -220,7 +230,8 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
     escenario.replaceChildren(...capas(estado.escena).map(pintarPieza));
     // Abierta, la paleta ocupa el sitio de herramientas y bandeja: nunca tapa el escenario.
     const controles = div('controles');
-    controles.append(dibujarHerramientas(), dibujarPestanas());
+    controles.append(...dibujarControles());
+    columna?.replaceChildren(herramientas({ ancho: LADO_TACTIL, porFila: 1, herramientas: accionesDePieza() }));
     inferior.replaceChildren(...(estado.paleta ? [dibujarPaleta()] : [controles, dibujarBandeja()]));
   }
 

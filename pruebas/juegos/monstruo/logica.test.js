@@ -6,10 +6,20 @@ import {
 
 const pon = (escena, pieza, color = 'tomate', x = 0.5, y = 0.5) => anadir(escena, { pieza, color, x, y });
 
-test('tres cajones con tres piezas cada uno, con ids distintos', () => {
+test('tres cajones (7 cuerpos, 6 ojos, 7 bocas), con ids distintos y sin la boca en O', () => {
   assert.deepEqual(CAJONES, ['cuerpos', 'ojos', 'bocas']);
-  for (const c of CAJONES) assert.equal(PIEZAS.filter((p) => p.cajon === c).length, 3, c);
-  assert.equal(new Set(PIEZAS.map((p) => p.id)).size, 9);
+  const cuantas = (c) => PIEZAS.filter((p) => p.cajon === c).length;
+  assert.deepEqual(CAJONES.map(cuantas), [7, 6, 7]);
+  assert.equal(new Set(PIEZAS.map((p) => p.id)).size, PIEZAS.length);
+  assert.ok(!PIEZAS.some((p) => p.id === 'boca-o'));
+});
+
+test('ojos y bocas solo usan papel y carbón; el único otro color es la lengua, en chicle', () => {
+  const colores = (def) => [def.color, ...def.marcas.map((m) => m.color)].filter(Boolean);
+  for (const def of PIEZAS.filter((p) => p.cajon !== 'cuerpos')) {
+    const permitidos = def.id === 'boca-lengua' ? ['carbon', 'chicle'] : ['papel', 'carbon'];
+    for (const c of colores(def)) assert.ok(permitidos.includes(c), `${def.id}: ${c}`);
+  }
 });
 
 test('un cuerpo guarda su color; ojos y bocas no, porque lo fija la pieza', () => {
@@ -23,7 +33,7 @@ test('un cuerpo guarda su color; ojos y bocas no, porque lo fija la pieza', () =
 test('pieza o color desconocidos son un error', () => {
   assert.throws(() => pon(escenaVacia(), 'cuerno'), /Pieza/);
   assert.throws(() => pon(escenaVacia(), 'cuerpo-circulo', 'papel'), /Color/);
-  assert.equal(pon(escenaVacia(), 'boca-o', 'papel').escena.piezas.length, 1); // en una boca el color no cuenta
+  assert.equal(pon(escenaVacia(), 'boca-zigzag', 'papel').escena.piezas.length, 1); // en una boca el color no cuenta
 });
 
 test('solo se pintan los cuerpos', () => {
@@ -53,8 +63,8 @@ test('el cuerpo queda siempre detrás, aunque se ponga o se mueva después', () 
 });
 
 test('una pieza que esta versión no conoce no se dibuja pero se conserva', () => {
-  const e = { piezas: [{ id: 1, pieza: 'cuerpo-futuro', color: 'tomate', giro: 0, tam: 4, x: 0.5, y: 0.5 }, ...pon(escenaVacia(), 'boca-o').escena.piezas.map((p) => ({ ...p, id: 2 }))], siguiente: 3 };
-  assert.deepEqual(capas(e).map((p) => p.pieza), ['boca-o']);
+  const e = { piezas: [{ id: 1, pieza: 'cuerpo-futuro', color: 'tomate', giro: 0, tam: 4, x: 0.5, y: 0.5 }, ...pon(escenaVacia(), 'boca-zigzag').escena.piezas.map((p) => ({ ...p, id: 2 }))], siguiente: 3 };
+  assert.deepEqual(capas(e).map((p) => p.pieza), ['boca-zigzag']);
   assert.equal(e.piezas.length, 2);
 });
 

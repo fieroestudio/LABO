@@ -70,3 +70,10 @@
   .pantalla.mesa { gap: var(--s1); }
   .inferior { gap: var(--s1); }
 }
+
+/* Editor de monstruos en vertical: columna de GIRAR y tamaños a la izquierda del papel. */
+.zona-escenario { display: flex; gap: var(--s1); flex: 1; min-height: 0; }
+.zona-escenario > .escenario { min-width: 0; min-height: 0; }
+.columna-herramientas > .herramientas { flex-direction: column; flex-wrap: nowrap; width: 72px; }
+/* Con 7 piezas por cajón (dos filas de 4), en móvil bajo las casillas bajan de 80 a 72 de alto para que todo quepa (320 × 568). */
+@media (orientation: portrait) and (max-height: 640px) { .pantalla.monstruo .bandeja { --alto-casilla: 72px; } }
