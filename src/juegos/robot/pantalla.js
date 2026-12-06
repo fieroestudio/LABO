@@ -34,7 +34,7 @@ const PASO = 250;          // ms que tarda el monstruo en cruzar una casilla
 const PASO_PLAY = 400;     // ms por bloque al ejecutar un programa (sin prisa)
 const VUELTA = 300;        // ms que tarda en volver a la salida
 const SALTO = 500;         // ms del salto al comer
-const LADO_CASILLA_MAX = 80;
+const LADO_CASILLA_MAX = 96;
 const OBSTACULO = 0.78; // de la casilla (56 de 72, como en la hoja aprobada)
 const HUECO_PROGRAMA = 10; // entre bloques de la tira: cabe el aro de la pista
 const ANCHO_SIGUIENTE = 160;
@@ -350,7 +350,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     }
     pintarMando();
 
-    // El tablero llena lo que sobra: casillas cuadradas, sin pasar de 80, centrado.
+    // El tablero llena lo que sobra: casillas cuadradas, sin pasar de 96, centrado.
     const caja = tablero.getBoundingClientRect();
     lado = Math.max(1, Math.min(Math.floor(caja.width / COLUMNAS), Math.floor(caja.height / FILAS), LADO_CASILLA_MAX));
     const px = (n) => `${Math.round(n)}px`;
