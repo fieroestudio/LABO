@@ -1,6 +1,8 @@
 /* LABO — Robot (puerta Números y lógica): tablero, monstruo, tira del programa y mando de abajo. */
 
-.pantalla.robot { justify-content: flex-start; gap: var(--s2); }
+.pantalla.robot { justify-content: flex-start; gap: var(--s1); }
+.robot-mando > .bandeja { --alto-casilla: 72px; }
+.pantalla.robot > .consigna { font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); padding: var(--s-half) var(--s2); }
 .robot .tira { align-self: center; }
 
 /* Tablero: una hoja de papel sin canto con las casillas separadas por líneas discontinuas; llena el sitio que sobra. */
@@ -42,10 +44,6 @@
 .robot-mano-inactiva { display: none; }
 .robot.ejecutando .robot-mano { display: none; }
 .robot.ejecutando .robot-mano-inactiva { display: block; }
-
-@media (max-height: 700px) {
-  .pantalla.robot { gap: var(--s1); }
-}
 
 /* Móvil girado (mismo criterio que mesa.css): a la izquierda el tablero (con la cabecera de la derecha a su lado), la tira y la
    tanda; a la derecha la cabecera y el mando. El tablero ocupa las dos primeras filas para que no pierda el alto de la cabecera. */
