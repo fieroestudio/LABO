@@ -4,7 +4,7 @@ import { boton, LADO_TACTIL } from './boton.js';
 
 const LADO_MIN = LADO_TACTIL;
 const LADO_MAX = 96;
-const HUECO = 8;
+export const HUECO = 8;
 // En apaisado las herramientas van en columnas de 2 (mesa.css): 2 × 72 + hueco.
 export const ANCHO_HERRAMIENTAS_APAISADO = 152;
 
