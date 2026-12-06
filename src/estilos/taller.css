@@ -31,7 +31,8 @@
 }
 
 /* Bandeja en 3 columnas (3 casillas de 72 + 2 huecos + el relleno de .bandeja); mismo valor que ANCHO_BANDEJA_APAISADO. */
-.taller .bandeja { width: calc(3 * 72px + 2 * var(--s1) + 2 * var(--s1)); align-self: center; align-content: flex-start; }
+/* 72 = LADO_TACTIL: la altura de casilla que usa pantalla.js para la zona de abajo. */
+.taller .bandeja { --alto-casilla: 72px; width: calc(3 * 72px + 2 * var(--s1) + 2 * var(--s1)); align-self: center; align-content: flex-start; }
 .taller .bandeja-casilla.arrastrando { visibility: hidden; }
 /* Fallo: al volver, la letra rebota un poco. El retraso es lo que tarda en llegar. */
 .taller .bandeja-casilla.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out) var(--t-volver); }

@@ -1,5 +1,6 @@
 // Comprueba que ninguna pantalla obliga a desplazarse ni se sale de la pantalla, en varios tamaños de móvil.
 // Uso: npm run desbordes   (necesita Playwright instalado aparte; no es una dependencia del proyecto)
+// Con CAPTURAS=carpeta guarda además una captura de cada pantalla y tamaño.
 //
 // Recorre cada pantalla con el servidor local, en un navegador sin cabeza, y mide:
 //   - que la página no tenga scroll (la nevera sí puede desplazar su lista: es a propósito),
@@ -7,6 +8,7 @@
 //   - que cada botón mida al menos 72 × 72 (zona táctil mínima).
 // Sale con código 1 si algo falla. No forma parte de `npm test`: necesita un navegador.
 
+import { mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +18,8 @@ const PUERTO = Number(process.env.PUERTO) || 8099;
 const URL_APP = `http://localhost:${PUERTO}/`;
 const TACTIL_MIN = 72;
 const TAMANO = process.env.TAMANO; // p. ej. TAMANO=320x568 para mirar solo un tamaño
+const CAPTURAS = process.env.CAPTURAS; // carpeta donde guardar una captura de cada pantalla y tamaño (para compararlas a ojo con la hoja aprobada)
+if (CAPTURAS) mkdirSync(CAPTURAS, { recursive: true });
 const SOLO = process.env.SOLO && new RegExp(process.env.SOLO, 'i'); // p. ej. SOLO=casa
 
 const TAMANOS = [
@@ -342,6 +346,7 @@ async function main() {
           for (const paso of pantalla.pasos) await ejecutarPaso(pagina, paso);
           if (pantalla.montar) await pagina.evaluate(montar, pantalla.montar);
           await pagina.waitForTimeout(250);
+          if (CAPTURAS) await pagina.screenshot({ path: `${CAPTURAS}/${w}x${h} ${pantalla.nombre.replace(/[^\w ]+/g, '')}.png` });
           problemas = await pagina.evaluate(medir, { tactilMin: TACTIL_MIN, permiteScroll: pantalla.permiteScroll });
         } catch (error) {
           problemas = [`no se pudo llegar a la pantalla: ${error.message.split('\n')[0]}`];

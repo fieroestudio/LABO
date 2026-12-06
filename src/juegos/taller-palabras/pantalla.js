@@ -5,8 +5,8 @@
 // Con `modo: 'completa'` es COMPLETA LA PALABRA: sin dibujo ni ESCUCHAR, la palabra con huecos y las letras que faltan en la bandeja.
 // La mano fantasma sale sola la primera vez que el perfil entra y después con el botón de la mano.
 
-import { ALTO_CASILLA, bandeja } from '../../interfaz/bandeja.js';
-import { boton } from '../../interfaz/boton.js';
+import { bandeja } from '../../interfaz/bandeja.js';
+import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
@@ -170,7 +170,7 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
     // no se encoge, así que el dibujo no crece y los huecos y las letras no se mueven.
     const letrasAlEmpezar = !conDibujo ? FICHAS_COMPLETA : tanda.reto.bandeja.length + tanda.reto.huecos.filter((l) => l !== null).length;
     const filas = Math.ceil(letrasAlEmpezar / COLUMNAS);
-    inferior.style.minHeight = `${Math.max(filas * ALTO_CASILLA + (filas - 1) * HUECO_ENTRE + 2 * HUECO_ENTRE, ALTO_SIGUIENTE)}px`;
+    inferior.style.minHeight = `${Math.max(filas * LADO_TACTIL + (filas - 1) * HUECO_ENTRE + 2 * HUECO_ENTRE, ALTO_SIGUIENTE)}px`;
 
     // La demostración enseña la jugada que tocaría ahora; no toca la partida.
     const demostrar = () => {

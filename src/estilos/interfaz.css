@@ -12,13 +12,22 @@
   font-weight: 800;
 }
 
+/* Cartel: carbón plano sin canto, letra en papel. El fondo es un SVG a la medida del texto (consigna.js), centrado detrás. */
 .consigna {
-  align-self: stretch;
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  max-width: 100%;
+  padding: var(--s1) var(--s2);
   text-align: center;
-  font-size: var(--fs-etiqueta);
-  line-height: var(--lh-etiqueta);
+  color: var(--papel);
+  font-size: var(--fs-boton);
+  line-height: var(--lh-boton);
   font-weight: 800;
+  pointer-events: none;
 }
+.consigna-fondo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.consigna > span { position: relative; }
 
 .herramientas {
   display: flex;
