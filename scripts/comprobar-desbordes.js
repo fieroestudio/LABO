@@ -98,6 +98,7 @@ const PANTALLAS = [
   { nombre: 'rincón: olvidado', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, 'HE OLVIDADO EL PIN'] },
   { nombre: 'rincón: pregunta (primera vez)', sin: true, hayMonstruo: true, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
   { nombre: 'rincón: dentro', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }] },
+  { nombre: 'rincón: dentro con aviso', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'ENSEÑAR LA MANO'] },
   { nombre: 'rincón: ajustes', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS'] },
   { nombre: 'rincón: ajuste de retos por tanda', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 0 }] },
   { nombre: 'rincón: ajuste de taller', ajustes: { taller: 'relleno' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 1 }] },

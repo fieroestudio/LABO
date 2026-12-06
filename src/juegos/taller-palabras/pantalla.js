@@ -12,7 +12,7 @@ import { consigna } from '../../interfaz/consigna.js';
 import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div } from '../../interfaz/dom.js';
-import { manoFantasma } from '../../interfaz/mano.js';
+import { manoUnica } from '../../interfaz/mano.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
 import { MARGEN_SOLTAR, masCercano } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
@@ -87,7 +87,8 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
     const completo = retoCompleto(tanda);
     const pistaEn = pista(tanda);
     const jugada = siguienteJugada(tanda);
-    let cancelarMano = () => {};
+    const mano = manoUnica();
+    const fichaLetra = (letra) => ({ html: letraEn(letra, 'arrastrada'), ancho: LADO_LETRA, alto: LADO_LETRA });
     const plazos = crearPlazos();
     const arrastres = fantasmasDeBandeja();
 
@@ -111,7 +112,13 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
       etiqueta: letra,
       html: letraEn(letra, 'reposo'),
       ancho: ANCHO_CASILLA,
-      crearFantasma: (casilla) => arrastres.crear(casilla, { html: letraEn(letra, 'arrastrada'), ancho: LADO_LETRA, alto: LADO_LETRA }),
+      crearFantasma: (casilla) => arrastres.crear(casilla, fichaLetra(letra)),
+      // Tocar la ficha enseña a arrastrarla: la mano la lleva al primer hueco libre, sin colocarla ni contar como fallo.
+      alToque: (casilla) => {
+        const libre = tanda.reto.huecos.indexOf(null);
+        if (libre < 0) return;
+        mano.mostrar({ desde: centro(casilla), hasta: centro(elementosHueco[libre]), pieza: fichaLetra(letra) });
+      },
       alSoltar: ({ centroX, centroY }) => {
         // Solo cuentan los huecos vacíos: uno ya lleno, a 8 px, no debe quitarle el acierto al que toca.
         const vacios = elementosHueco.flatMap((el, i) => (tanda.reto.huecos[i] === null ? [i] : []));
@@ -168,15 +175,11 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
     // La demostración enseña la jugada que tocaría ahora; no toca la partida.
     const demostrar = () => {
       if (!jugada) return;
-      cancelarMano();
+      mano.quitar();
       const indice = tanda.reto.bandeja.findIndex((f) => f.id === jugada.ficha);
       const casilla = inferior.querySelectorAll('.bandeja-casilla')[indice];
       if (!casilla) return;
-      cancelarMano = manoFantasma({
-        desde: centro(casilla),
-        hasta: centro(elementosHueco[jugada.hueco]),
-        pieza: { html: letraEn(tanda.reto.bandeja[indice].letra, 'arrastrada'), ancho: LADO_LETRA, alto: LADO_LETRA },
-      });
+      mano.mostrar({ desde: centro(casilla), hasta: centro(elementosHueco[jugada.hueco]), pieza: fichaLetra(tanda.reto.bandeja[indice].letra) });
     };
 
     pantalla.append(
@@ -205,7 +208,7 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
 
     return () => {
       plazos.cancelar();
-      cancelarMano();
+      mano.quitar();
       quitarAvisoVoces();
     };
   }

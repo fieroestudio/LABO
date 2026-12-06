@@ -41,3 +41,12 @@ export function manoFantasma({ hasta, desde = { x: hasta.x, y: hasta.y + PULSAR_
   document.addEventListener('pointerdown', quitar, true);
   return quitar;
 }
+
+// Una pantalla enseña una sola mano a la vez: `mostrar` quita la anterior antes de lanzar la nueva; `quitar` la quita sin más.
+export function manoUnica() {
+  let quitarActual = () => {};
+  return {
+    mostrar(opciones) { quitarActual(); quitarActual = manoFantasma(opciones); },
+    quitar: () => quitarActual(),
+  };
+}

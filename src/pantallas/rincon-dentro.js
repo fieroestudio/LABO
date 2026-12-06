@@ -1,4 +1,4 @@
-// LABO — dentro del rincón de mayores: CAMBIAR PIN, copia de seguridad (hacer y cargar), ajustes de los juegos, papelera y empezar de cero.
+// LABO — dentro del rincón de mayores: CAMBIAR PIN, copia de seguridad (hacer y cargar), ajustes de los juegos, papelera, enseñar la mano otra vez y empezar de cero.
 // Dos pantallas: `dentro` (las acciones) y `borrar` (la confirmación de EMPEZAR DE CERO, con pulsación de 3 s).
 // Todo se lee y se escribe a través de `datos/copia.js` y `datos/de-cero.js`; aquí solo hay pantalla.
 
@@ -11,6 +11,7 @@ import { anotarCopia, crearCopia, ErrorCopia, juntarCopia, leerCopia, MAX_BYTES,
 import { recargarAjustes } from '../datos/ajustes.js';
 import { empezarDeCero } from '../datos/de-cero.js';
 import { recargarPerfil, restablecerPerfil } from '../datos/perfiles.js';
+import { olvidarDemos } from '../datos/vistos.js';
 
 export const ALTO = { vertical: 80, apaisado: 72 };
 export const HUECO = 8; // el de .rincon-botones en rincon.css
@@ -24,12 +25,11 @@ export function pintarDentro(ctx) {
   estado.cancelarMantener = undefined;
   const apaisado = esApaisado();
   const bajo = esBajo();
-  // Seis botones en una columna no caben en un móvil bajo: ahí los dos primeros van juntos en una fila (con la etiqueta en dos líneas).
-  const pareja = bajo && !apaisado;
+  // Siete botones en una columna no caben ni en un portátil: van en rejilla (dos columnas, o tres girado), con la etiqueta en dos líneas y sin icono.
   const alto = bajo ? ALTO.apaisado : ALTO.vertical;
   const mitad = Math.floor((ancho - HUECO) / 2);
-  const ficha = (etiqueta, alPulsar, extra = {}, enPareja = false) => boton({ ancho: apaisado || (pareja && enPareja) ? mitad : ancho, alto, color: 'papel', etiqueta, alPulsar, ...extra });
-  const copia = (una, otra) => (pareja ? `${una}\n${otra}` : `${una} ${otra}`);
+  const celda = apaisado ? Math.floor((ancho - 2 * HUECO) / 3) : mitad;
+  const ficha = (etiqueta, alPulsar, extra = {}, enRejilla = false) => boton({ ancho: enRejilla ? celda : apaisado ? mitad : ancho, alto, color: 'papel', etiqueta, alPulsar, ...extra });
 
   const aviso = (texto) => { estado.aviso = texto; repintar(); };
   // Una sola operación a la vez; si falla, se explica y no se cambia nada más.
@@ -68,6 +68,11 @@ export function pintarDentro(ctx) {
     return cambios ? `Copia cargada: ${cambios === 1 ? '1 cosa añadida' : `${cambios} cosas añadidas`} o actualizada${cambios === 1 ? '' : 's'}.` : 'Esa copia ya estaba cargada: no hay nada nuevo.';
   }, 'No se pudo cargar la copia.');
 
+  const ensenarLaMano = tarea(async () => {
+    await olvidarDemos(almacen, perfil.id);
+    return 'Listo. La mano volverá a salir la primera vez que se entre en cada juego.';
+  }, 'No se pudo hacer. Prueba otra vez.');
+
   const cuerpo = (lineas) => {
     const texto = div('rincon-texto');
     texto.innerHTML = lineas.map((l) => `<p>${l}</p>`).join('');
@@ -83,7 +88,11 @@ export function pintarDentro(ctx) {
     return caja;
   };
 
-  const conPareja = (caja) => { caja.classList.toggle('pareja', pareja); return caja; };
+  const rejilla = (...hijos) => {
+    const caja = botones(...hijos);
+    caja.classList.add('rejilla');
+    return caja;
+  };
 
   if (estado.paso === 'borrar') {
     const borrar = conBarra(ficha('BORRAR TODO', () => {}, { color: 'carbon' }), {
@@ -113,14 +122,15 @@ export function pintarDentro(ctx) {
   pantalla.replaceChildren(
     cabecera({ titulo: 'Rincón de mayores', alVolver: volver }),
     cuerpo(estado.aviso ? [estado.aviso] : []),
-    conPareja(botones(
-      ficha(copia('HACER', 'COPIA'), hacerCopia, {}, true),
-      ficha(copia('CARGAR', 'COPIA'), selector.abrir, {}, true),
-      ficha('CAMBIAR PIN', ctx.cambiarPin, { icono: 'candado', disposicion: 'fila' }),
-      ficha('AJUSTES DE\nLOS JUEGOS', ctx.abrirAjustes),
-      ficha('PAPELERA', ctx.abrirPapelera, { icono: 'papelera', disposicion: 'fila' }),
-      ficha('EMPEZAR DE CERO', ctx.abrirBorrar),
-    )),
+    rejilla(
+      ficha('HACER\nCOPIA', hacerCopia, {}, true),
+      ficha('CARGAR\nCOPIA', selector.abrir, {}, true),
+      ficha('CAMBIAR\nPIN', ctx.cambiarPin, {}, true),
+      ficha('PAPELERA', ctx.abrirPapelera, {}, true),
+      ficha('AJUSTES DE\nLOS JUEGOS', ctx.abrirAjustes, { ancho: apaisado ? celda : ancho }), // a todo el ancho en vertical (rincon.css)
+      ficha('ENSEÑAR\nLA MANO', ensenarLaMano, {}, true),
+      ficha('EMPEZAR\nDE CERO', ctx.abrirBorrar, {}, true),
+    ),
     selector.el,
   );
 }

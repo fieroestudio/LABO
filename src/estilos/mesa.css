@@ -54,9 +54,10 @@
   .inferior > .controles { grid-column: 2; grid-row: 1 / -1; align-content: start; width: 152px; }
 }
 
-/* Móvil estrecho (320 px): 'MONSTRUO' no cabe junto a VOLVER y LISTO. */
-@media (max-width: 345px) {
-  .pantalla.monstruo .cabecera-titulo { display: none; }
+/* Móvil vertical: el título no cabe junto a VOLVER, la mano y LISTO (el niño no lo lee y la consigna ya dice qué es). */
+@media (max-width: 479px) {
+  .pantalla.mesa .cabecera-titulo { display: none; }
+  .pantalla.mesa .cabecera-titulo + .boton { margin-left: auto; } /* la mano junto a LISTO, a la derecha */
 }
 
 /* Mesa y Monstruos son libres: su consigna es una invitación, y cede ante el escenario cuando no hay sitio (girado o vertical bajo). */

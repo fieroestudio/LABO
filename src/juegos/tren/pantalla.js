@@ -18,7 +18,7 @@ import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { centro, div, esApaisado, rebotar } from '../../interfaz/dom.js';
-import { manoFantasma } from '../../interfaz/mano.js';
+import { manoUnica } from '../../interfaz/mano.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
 import { dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
@@ -92,7 +92,10 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     const habiaVoz = hayVoz();
     const plazos = crearPlazos(); // todos se cancelan al girar o salir
     const arrastres = fantasmasDeBandeja();
-    let cancelarMano = () => {};
+    const mano = manoUnica();
+    const fichaTarjeta = (valor) => ({ html: tarjeta({ valor, ancho: lado, estado: 'arrastrada' }), ancho: lado, alto: ALTO_TARJETA });
+    // La mano lleva una pieza de una casilla a su sitio. También al tocar la pieza en la bandeja: enseña el gesto sin colocarla.
+    const llevar = (desde, hasta, pieza) => mano.mostrar({ desde: centro(desde), hasta: centro(hasta), pieza });
     const armando = reto.tipo === 'hacer';
     const camino = reto.tipo === 'camino'; // sin tren: una fila de números con un hueco
     const conSuma = esUnoMas(reto); // "29 + 1 = [hueco]" desde que sube lo que sube
@@ -183,6 +186,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
         {
           etiqueta: 'VAGÓN DE 10', html: elVagon(), ancho: LADO_TACTIL,
           crearFantasma: (casilla) => arrastres.crear(casilla, fichaVagon()),
+          alToque: (casilla) => llevar(casilla, zona, fichaVagon()),
           alSoltar: ({ centroX, centroY }) => {
             const nueva = poner(estado.tanda, 'vagon');
             return enElTren(centroX, centroY) && nueva !== estado.tanda ? cambiar(nueva) : arrastres.fallar();
@@ -191,6 +195,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
         {
           etiqueta: 'PASAJERO', html: elPasajero(), ancho: LADO_TACTIL,
           crearFantasma: (casilla) => arrastres.crear(casilla, fichaPasajero()),
+          alToque: (casilla) => llevar(casilla, abierto, fichaPasajero()),
           alSoltar: ({ centroX, centroY }) => {
             const nueva = poner(estado.tanda, 'pasajero');
             if (!enElVagon(centroX, centroY) || nueva === estado.tanda) return arrastres.fallar();
@@ -223,6 +228,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
         html: elVagon(),
         ancho: LADO_TACTIL,
         crearFantasma: (casilla) => arrastres.crear(casilla, fichaVagon()),
+        alToque: (casilla) => llevar(casilla, zona, fichaVagon()),
         alSoltar: ({ centroX, centroY }) => (enElTren(centroX, centroY) ? cambiar(subir(estado.tanda)) : arrastres.fallar()),
       }] }));
     } else if (conSuma && !reto.subido) {
@@ -231,6 +237,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
         html: elPasajero(),
         ancho: LADO_TACTIL,
         crearFantasma: (casilla) => arrastres.crear(casilla, fichaPasajero()),
+        alToque: (casilla) => llevar(casilla, abierto, fichaPasajero()),
         alSoltar: ({ centroX, centroY }) => (enElVagon(centroX, centroY) ? cambiar(subir(estado.tanda), { llenando: llenaElVagon(tanda) }) : arrastres.fallar()),
       }] }));
     } else if (!llenando) {
@@ -238,7 +245,8 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
         etiqueta: String(numeroTarjeta),
         html: tarjeta({ valor: numeroTarjeta, ancho: lado }),
         ancho: lado,
-        crearFantasma: (casilla) => arrastres.crear(casilla, { html: tarjeta({ valor: numeroTarjeta, ancho: lado, estado: 'arrastrada' }), ancho: lado, alto: ALTO_TARJETA }),
+        crearFantasma: (casilla) => arrastres.crear(casilla, fichaTarjeta(numeroTarjeta)),
+        alToque: (casilla) => llevar(casilla, casillaHueco, fichaTarjeta(numeroTarjeta)),
         alSoltar: ({ centroX, centroY }) => {
           if (!enElNumero(centroX, centroY)) return arrastres.fallar();
           const { tanda: nueva, acierto } = colocar(estado.tanda, numeroTarjeta);
@@ -257,15 +265,13 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     const demostrar = () => {
       const toca = siguienteJugada(tanda);
       if (!toca || llenando) return;
-      cancelarMano();
       const casillas = anden.querySelectorAll('.bandeja-casilla');
       const [casillaVagon, casillaPasajero] = armando ? casillas : reto.tipo === 'diez' ? [casillas[0]] : [undefined, casillas[0]];
-      const llevar = (desde, hasta, ficha) => { cancelarMano = manoFantasma({ desde: centro(desde), hasta: centro(hasta), pieza: ficha }); };
       if (toca.tipo === 'pasajero') llevar(casillaPasajero, abierto, fichaPasajero());
       else if (toca.tipo === 'vagon') llevar(casillaVagon, zona, fichaVagon());
       else if (toca.tipo === 'quitar') toca.pieza === 'vagon' ? llevar(llenos.lastElementChild, casillaVagon, fichaVagon()) : llevar(abierto, casillaPasajero, fichaPasajero());
-      else if (toca.tipo === 'listo') cancelarMano = manoFantasma({ hasta: centro(botonListo) });
-      else llevar(casillas[reto.tarjetas.indexOf(toca.valor)], casillaHueco, { html: tarjeta({ valor: toca.valor, ancho: lado, estado: 'arrastrada' }), ancho: lado, alto: ALTO_TARJETA });
+      else if (toca.tipo === 'listo') mano.mostrar({ hasta: centro(botonListo) });
+      else llevar(casillas[reto.tarjetas.indexOf(toca.valor)], casillaHueco, fichaTarjeta(toca.valor));
     };
 
     // ---------- la pantalla ----------
@@ -311,7 +317,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
 
     return () => {
       quitarAvisoVoces();
-      cancelarMano();
+      mano.quitar();
       plazos.cancelar();
     };
   }
