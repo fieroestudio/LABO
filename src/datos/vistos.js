@@ -5,3 +5,12 @@ const clave = (perfil, juego) => `visto/${perfil}/${juego}`;
 
 export const yaVisto = async (almacen, perfil, juego) => (await almacen.get(clave(perfil, juego))) === true;
 export const marcarVisto = (almacen, perfil, juego) => almacen.put(clave(perfil, juego), true);
+
+// El aviso de volumen es del dispositivo, no de lo que el niño haya aprendido: no es una demostración.
+export const AVISO_VOLUMEN = 'aviso-volumen';
+
+// Borra las demostraciones vistas del perfil (de todos los juegos); no toca el aviso de volumen ni nada más.
+export async function olvidarDemos(almacen, perfil) {
+  const aviso = clave(perfil, AVISO_VOLUMEN);
+  for (const { clave: c } of await almacen.list(`visto/${perfil}/`)) if (c !== aviso) await almacen.delete(c);
+}

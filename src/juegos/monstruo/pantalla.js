@@ -9,10 +9,13 @@
 import { arrastrable, cancelarArrastre, fantasmaFicha } from '../../interfaz/arrastre.js';
 import { bandeja, medidasBandeja, ANCHO_BANDEJA_APAISADO } from '../../interfaz/bandeja.js';
 import { cabecera } from '../../interfaz/cabecera.js';
+import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { destinoAlVolver } from '../../interfaz/volver.js';
-import { div, APAISADO } from '../../interfaz/dom.js';
+import { centro, div, APAISADO } from '../../interfaz/dom.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
+import { manoUnica } from '../../interfaz/mano.js';
+import { crearPlazos } from '../../interfaz/plazos.js';
 import { fichaPieza } from '../../interfaz/monstruo.js';
 import { paleta, NOMBRES_COLOR } from '../../interfaz/paleta.js';
 import { preguntaSalirSinGuardar } from '../../interfaz/pregunta.js';
@@ -48,6 +51,8 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const escenario = div('escenario');
   const inferior = div('inferior');
   const soltarEn = crearSoltar(escenario, inferior);
+  const mano = manoUnica();
+  const plazos = crearPlazos();
   const papelera = papeleraArrastre(escenario, inferior); // el panel QUITAR sale al arrastrar una pieza puesta
   async function terminar() {
     if (estado.guardando || estado.escena.piezas.length === 0) return;
@@ -74,7 +79,10 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const hacerCabecera = () => cabecera({
     titulo: 'MI\nMONSTRUO',
     alVolver: volver,
-    accion: { etiqueta: 'LISTO', color: 'calendula', inactivo: estado.escena.piezas.length === 0, alPulsar: terminar },
+    accion: [
+      accionDemo(estado.paleta, demostrar), // con la paleta abierta no hay bandeja que enseñar
+      { etiqueta: 'LISTO', color: 'calendula', inactivo: estado.escena.piezas.length === 0, alPulsar: terminar },
+    ],
   });
   pantalla.append(hacerCabecera(), consigna(CONSIGNA), escenario, inferior);
   contenedor.append(pantalla);
@@ -94,6 +102,21 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const { ancho: w, alto: h } = dimensiones(pieza);
     return fantasmaFicha({ html: fichaPieza({ pieza: pieza.pieza, lado: w, giro: pieza.giro, color: pieza.color, estado: 'arrastrada' }), ancho: w, alto: h, desde: { x: origenX, y: origenY } });
   };
+
+  const nuevaDe = (def) => ({ pieza: def.id, color: estado.color, giro: 0, tam: def.tam });
+
+  // La mano lleva la ficha de esa casilla al centro del escenario, sin añadirla: enseña el gesto, no la respuesta.
+  function llevarAlEscenario(casilla, nueva) {
+    const { ancho: w, alto: h } = dimensiones(nueva);
+    mano.mostrar({
+      desde: centro(casilla), hasta: centro(escenario),
+      pieza: { html: fichaPieza({ pieza: nueva.pieza, lado: w, color: nueva.color, estado: 'arrastrada' }), ancho: w, alto: h },
+    });
+  }
+  function demostrar() {
+    const casilla = inferior.querySelector('.bandeja-casilla');
+    if (casilla) llevarAlEscenario(casilla, nuevaDe(piezasDe(estado.cajon)[0]));
+  }
 
   function pintarPieza(pieza) {
     const { ancho: w, alto: h } = dimensiones(pieza);
@@ -160,7 +183,7 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
     return bandeja({
       medidas,
       piezas: piezas.map((def) => {
-        const nueva = { pieza: def.id, color: estado.color, giro: 0, tam: def.tam };
+        const nueva = nuevaDe(def);
         const alColocar = (x, y) => {
           const creada = anadir(estado.escena, { pieza: def.id, color: estado.color, x, y });
           cambiarEscena(creada.escena, creada.id);
@@ -174,6 +197,7 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
             return fantasma(nueva, r.left + r.width / 2, r.top + r.height / 2);
           },
           alSoltar: soltarEn({ alColocar }),
+          alToque: (casilla) => llevarAlEscenario(casilla, nueva),
         };
       }),
     });
@@ -208,5 +232,8 @@ export function monstruo(contenedor, { ancho, ir, estado, almacen, perfil }) {
   });
 
   dibujar();
-  return cancelarArrastre;
+  // La primera vez, con el escenario vacío, la mano enseña a arrastrar. Un monstruo abierto desde la nevera ya sabe jugar.
+  const sinEmpezar = () => estado.escena.piezas.length === 0 && !estado.paleta;
+  if (sinEmpezar()) demostrarLaPrimeraVez({ estado, almacen, perfil, juego: 'monstruo', pantalla, esperar: plazos.esperar, demostrar, aunPuede: sinEmpezar });
+  return () => { cancelarArrastre(); mano.quitar(); plazos.cancelar(); };
 }

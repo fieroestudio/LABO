@@ -4,7 +4,7 @@ import { boton, LADO_TACTIL } from './boton.js';
 
 export const ANCHO_ACCION = 88;
 
-// accion: las opciones de un botón (etiqueta, color, inactivo, alPulsar)
+// accion: las opciones de un botón (etiqueta, color, inactivo, alPulsar), o varias en una lista: van a la derecha, en ese orden
 export function cabecera({ titulo, alVolver, accion }) {
   const el = document.createElement('header');
   el.className = 'cabecera';
@@ -14,7 +14,7 @@ export function cabecera({ titulo, alVolver, accion }) {
   el.append(boton({ ancho: LADO_TACTIL, alto: LADO_TACTIL, color: 'papel', etiqueta: 'VOLVER', icono: 'volver', disposicion: 'solo', alPulsar: alVolver }), texto);
   if (accion) {
     el.classList.add('con-accion');
-    el.append(boton({ ancho: ANCHO_ACCION, alto: LADO_TACTIL, ...accion }));
+    for (const opciones of [accion].flat()) el.append(boton({ ancho: ANCHO_ACCION, alto: LADO_TACTIL, ...opciones }));
   }
   return el;
 }

@@ -69,15 +69,17 @@
 @media (max-height: 700px) {
   .pantalla.rincon-dentro { gap: var(--s1); }
 }
-/* Móvil bajo en vertical: seis botones en una columna no caben; los dos primeros van juntos en una fila y los demás a todo el ancho. */
-.rincon-botones.pareja { display: grid; grid-template-columns: 1fr 1fr; }
-.rincon-botones.pareja > :nth-child(n + 3) { grid-column: 1 / -1; }
+/* Las acciones del rincón van en rejilla: dos columnas (AJUSTES, el botón más largo, a todo el ancho) o, girado, tres. */
+.rincon-botones.rejilla { display: grid; grid-template-columns: 1fr 1fr; }
+.rincon-botones.rejilla > :nth-child(5) { grid-column: 1 / -1; }
 /* Ajustes en un móvil vertical bajo: seis botones de 72 con 8 de aire no caben en 568; el canto de cada botón ya los separa. */
 @media (orientation: portrait) and (max-height: 700px) {
   .rincon-botones.ajustes { gap: var(--s-half); }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .rincon-botones { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .rincon-botones.rejilla { grid-template-columns: repeat(3, 1fr); }
+  .rincon-botones.rejilla > :nth-child(5) { grid-column: auto; }
   /* Con cinco acciones en dos columnas no cabe también el texto debajo de la cabecera: va a su lado. */
   .pantalla.rincon-dentro {
     display: grid;

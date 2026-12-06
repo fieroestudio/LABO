@@ -6,13 +6,12 @@ import { boton } from '../interfaz/boton.js';
 import { cabecera } from '../interfaz/cabecera.js';
 import { anchoBotonesFinal, div } from '../interfaz/dom.js';
 import { iconoSvg } from '../interfaz/iconos.js';
-import { marcarVisto, yaVisto } from '../datos/vistos.js';
+import { AVISO_VOLUMEN as AVISO, marcarVisto, yaVisto } from '../datos/vistos.js';
 import { acorde } from '../audio/acordes.js';
 
 const ALTO_JUEGO = 96;
 const ANCHO_BOTON_AVISO = 320;
 const ALTAVOZ_AVISO = 200; // el altavoz de la pregunta, que es el botón de probar
-const AVISO = 'aviso-volumen'; // clave del aviso en datos/vistos.js
 
 const AREAS = {
   crear: {

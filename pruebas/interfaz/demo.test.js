@@ -7,10 +7,10 @@ import { yaVisto } from '../../src/datos/vistos.js';
 
 const suelta = () => new Promise((resolver) => setImmediate(resolver));
 
-async function lanzar(ctx, juego, estado, conectada = true) {
+async function lanzar(ctx, juego, estado, conectada = true, aunPuede) {
   let veces = 0;
   const plazos = crearPlazos();
-  demostrarLaPrimeraVez({ estado, almacen: ctx.almacen, perfil: { id: 'p1' }, juego, pantalla: { isConnected: conectada }, esperar: plazos.esperar, demostrar: () => veces++ });
+  demostrarLaPrimeraVez({ estado, almacen: ctx.almacen, perfil: { id: 'p1' }, juego, pantalla: { isConnected: conectada }, esperar: plazos.esperar, demostrar: () => veces++, aunPuede });
   await suelta();
   mock.timers.tick(500);
   await suelta();
@@ -39,6 +39,18 @@ test('si la pantalla ya no está al llegar la lectura, no sale ni se anota', asy
     const ctx = { almacen: crearMemoria() };
     assert.equal((await lanzar(ctx, 'tren', {}, false))(), 0);
     assert.equal(await yaVisto(ctx.almacen, 'p1', 'tren'), false);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('si el niño ya ha empezado cuando iba a salir, la mano no sale ni se anota (volverá otra vez)', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const ctx = { almacen: crearMemoria() };
+    assert.equal((await lanzar(ctx, 'mesa', {}, true, () => false))(), 0);
+    assert.equal(await yaVisto(ctx.almacen, 'p1', 'mesa'), false);
+    assert.equal((await lanzar(ctx, 'mesa', {}, true, () => true))(), 1);
   } finally {
     mock.timers.reset();
   }

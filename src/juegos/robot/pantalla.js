@@ -13,7 +13,7 @@ import { consigna } from '../../interfaz/consigna.js';
 import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, esApaisado, rebotar } from '../../interfaz/dom.js';
-import { manoFantasma } from '../../interfaz/mano.js';
+import { manoUnica } from '../../interfaz/mano.js';
 import { miniatura } from '../../interfaz/monstruo.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
 import { dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
@@ -91,7 +91,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     let activo = -1;        // bloque de la tira que se ejecuta ahora
     let lado = 0;           // de cada casilla del tablero
     let ladoPrograma = 0;   // de cada bloque de la tira
-    let cancelarMano = () => {};
+    const mano = manoUnica();
     let galletaEl = null;
     let cuerpo = null;
     let monstruo = null;
@@ -267,6 +267,8 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
         html: bloque({ direccion, estado: ejecutando ? 'inactiva' : 'reposo', fondo: 'papel' }),
         ancho: LADO_TACTIL,
         crearFantasma: (casilla) => arrastres.crear(casilla, { html: bloque({ direccion, estado: 'arrastrada' }), ancho: LADO_BLOQUE, alto: LADO_BLOQUE }),
+        // Tocar el bloque enseña a arrastrarlo: la mano lo lleva al siguiente hueco de la tira, sin ponerlo.
+        alToque: (casilla) => { if (!ejecutando && !ocupado) llevarBloque(casilla, direccion); },
         // Soltar sobre la tira lo pone al final (no se inserta en medio). Fuera, o con la tira llena: vuelve deslizándose y rebota.
         alSoltar: ({ centroX, centroY }) => {
           const nueva = enLaTira(centroX, centroY) ? anadirBloque(estado.tanda, direccion) : estado.tanda;
@@ -297,20 +299,24 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     }
 
     // ---------- la mano fantasma: enseña la jugada que toca ahora, sin tocar la partida ----------
+    function llevarBloque(casilla, direccion) {
+      const hasta = refs.huecos[estado.tanda.reto.programa.length];
+      if (!hasta) return; // la tira está llena
+      mano.mostrar({
+        desde: centro(casilla), hasta: centro(hasta),
+        pieza: { html: bloque({ direccion, estado: 'arrastrada' }), ancho: LADO_BLOQUE, alto: LADO_BLOQUE },
+      });
+    }
     const demostrar = () => {
       const jugada = siguienteJugada(estado.tanda);
       if (!jugada || ejecutando || ocupado) return;
-      cancelarMano();
+      mano.quitar();
       if (jugada.tipo === 'flecha' && nivel === 2) {
-        const hasta = refs.huecos[estado.tanda.reto.programa.length];
-        cancelarMano = manoFantasma({
-          desde: centro(refs.casillas[jugada.direccion]), hasta: centro(hasta),
-          pieza: { html: bloque({ direccion: jugada.direccion, estado: 'arrastrada' }), ancho: LADO_BLOQUE, alto: LADO_BLOQUE },
-        });
+        llevarBloque(refs.casillas[jugada.direccion], jugada.direccion);
         return;
       }
       const objetivo = jugada.tipo === 'flecha' ? refs.botones[jugada.direccion] : refs[jugada.tipo];
-      cancelarMano = manoFantasma({ hasta: centro(objetivo) });
+      mano.mostrar({ hasta: centro(objetivo) });
     };
 
     // ---------- la pantalla ----------
@@ -402,7 +408,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     if (!completo) demostrarLaPrimeraVez({ estado, almacen, perfil, juego: JUEGOS[nivel], pantalla, esperar, demostrar });
 
     return () => {
-      cancelarMano();
+      mano.quitar();
       plazos.cancelar();
     };
   }

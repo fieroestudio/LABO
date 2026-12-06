@@ -17,7 +17,7 @@ export function medidasBandeja(ancho, n) {
   return { relleno, ...medidasFila(ancho - 2 * relleno, n) };
 }
 
-// piezas: [{ etiqueta, html (la ficha en reposo), ancho (de casilla), crearFantasma, alSoltar }]
+// piezas: [{ etiqueta, html (la ficha en reposo), ancho (de casilla), crearFantasma, alSoltar, alToque(casilla) (opcional: se toca sin arrastrar) }]
 // medidas: lo que devuelve `medidasBandeja` (sin ella, valen las de interfaz.css).
 export function bandeja({ piezas, medidas }) {
   const el = document.createElement('div');
@@ -26,7 +26,7 @@ export function bandeja({ piezas, medidas }) {
     el.style.paddingInline = `${medidas.relleno}px`;
     el.style.columnGap = `${medidas.hueco}px`;
   }
-  for (const { etiqueta, html, ancho, crearFantasma, alSoltar } of piezas) {
+  for (const { etiqueta, html, ancho, crearFantasma, alSoltar, alToque } of piezas) {
     const casilla = document.createElement('div');
     casilla.className = 'bandeja-casilla';
     casilla.setAttribute('role', 'img');
@@ -34,7 +34,7 @@ export function bandeja({ piezas, medidas }) {
     casilla.style.width = `${ancho}px`;
     casilla.style.height = `${ALTO_CASILLA}px`;
     casilla.innerHTML = html;
-    arrastrable(casilla, { crearFantasma: () => crearFantasma(casilla), alSoltar });
+    arrastrable(casilla, { crearFantasma: () => crearFantasma(casilla), alSoltar, alToque: alToque && (() => alToque(casilla)) });
     el.append(casilla);
   }
   return el;
