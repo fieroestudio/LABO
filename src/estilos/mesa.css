@@ -61,7 +61,7 @@
 }
 
 /* Mesa y Monstruos son libres: su consigna es una invitación, y cede ante el escenario cuando no hay sitio (girado o vertical bajo). */
-@media (orientation: landscape) and (max-height: 560px), (orientation: portrait) and (max-height: 600px) {
+@media (orientation: landscape) and (max-height: 560px), (orientation: portrait) and (max-height: 680px) {
   .pantalla.mesa > .consigna { display: none; }
 }
 

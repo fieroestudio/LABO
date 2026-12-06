@@ -70,8 +70,9 @@
     row-gap: var(--s1);
     align-content: start;
   }
-  .pantalla.eco > .eco-pads { grid-column: 1; grid-row: 1 / span 5; }
+  .pantalla.eco > .eco-pads { grid-column: 1; grid-row: 2 / span 5; }
   .pantalla.eco > :not(.eco-pads) { grid-column: 2; }
+  .pantalla.eco > .consigna { grid-column: 1; grid-row: 1; } /* sobre los pads, que ceden alto */
   .pantalla.eco .cabecera-titulo { display: none; } /* con VOLVER y la mano basta */
   /* Izquierda: VOLVER y el altavoz o la tarjeta; derecha: los botones de respuesta. */
   .pantalla.aviso > .cabecera { grid-column: 1; grid-row: 1; }
