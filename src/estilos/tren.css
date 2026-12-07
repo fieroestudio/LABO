@@ -32,14 +32,22 @@
 /* El tren se dibuja a su tamaño natural y la pantalla lo escala (transform) para que llene la zona. */
 .tren-zona { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; }
 .tren { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
-.tren-llenos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-half) 3px; }
-.tren-vagon { position: relative; align-self: center; }
+.tren-llenos { display: flex; flex-direction: column; gap: var(--s1); }
+.tren-fila-llenos { display: flex; align-items: flex-end; gap: var(--hueco); }
+.tren-fila-llenos:not(:first-child) { padding-left: var(--caja-loco); } /* bajo la locomotora de la primera fila */
+.tren-fila-llenos > .tren-completo { width: var(--ancho-completo); flex: none; } /* el 100 ocupa dos sitios */
+.tren-fila-abierto { position: relative; width: 100%; display: flex; justify-content: center; align-items: flex-end; }
+.tren-loco { flex: none; margin-right: calc(-1 * var(--hueco)); border-bottom: var(--via) solid var(--carbon-canto); } /* con su vía */
+.tren-fila-abierto > .tren-loco { position: absolute; left: 0; bottom: 0; margin: 0; }
+.tren-caja { position: relative; flex: none; }
+.tren-ruedas { position: absolute; left: 0; top: 0; }
+.tren-vagon { position: relative; } /* el cuerpo del vagón: los asientos van dentro */
 .tren-asiento { position: absolute; }
 .tren svg { display: block; }
 .tren-zona.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out); } /* LISTO con el número mal: el tren se sacude (rebota: tanda.css) */
 
 /* "Hacer": tocar un vagón lleno o un pasajero sentado lo baja; la pista rodea los vagones llenos o los pasajeros (tren-pista). */
-.tren-quitable .tren-lleno, .tren-quitable .tren-vagon { cursor: pointer; }
+.tren-quitable .tren-lleno, .tren-quitable .tren-abierto { cursor: pointer; }
 .tren-pista { outline: 6px solid var(--calendula); outline-offset: 4px; }
 
 /* Abajo: el pasajero, las tres tarjetas, el vagón con el pasajero y LISTO, o SIGUIENTE. Siempre del alto de una casilla con su bandeja, para que el tren no cambie de tamaño. */

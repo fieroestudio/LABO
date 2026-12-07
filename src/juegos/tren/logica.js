@@ -22,15 +22,15 @@ export const ASIENTOS = 10; // asientos de cada vagón (2 filas de 5)
 export const VAGONES = 10;  // vagones llenos que forman un tren completo (100)
 // Los tipos de reto de la tanda según los retos que lleva, de fácil a difícil. Con tope 99 cada 'cien' pasa a ser 'decena'.
 export const REPARTO = {
-  3: ['leer', 'decena', 'cien'],
-  5: ['leer', 'hacer', 'decena', 'decena', 'cien'],
-  8: ['leer', 'leer', 'hacer', 'hacer', 'decena', 'decena', 'cien', 'cien'],
+  3: ['hacer', 'decena', 'cien'],
+  5: ['hacer', 'leer', 'decena', 'decena', 'cien'],
+  8: ['hacer', 'leer', 'hacer', 'leer', 'decena', 'decena', 'cien', 'cien'],
 };
 // El nivel 'decenas' (después de hasta 99 y hasta 120): sin 'decena' ni 'cien' en las tandas cortas; añade 'diez' y 'camino'.
 const REPARTO_DECENAS = {
   3: ['diez', 'camino', 'cien'],
   5: ['leer', 'diez', 'camino', 'diez', 'cien'],
-  8: ['leer', 'hacer', 'diez', 'diez', 'camino', 'camino', 'decena', 'cien'],
+  8: ['hacer', 'leer', 'diez', 'diez', 'camino', 'camino', 'decena', 'cien'],
 };
 const MAX_VAGONES = VAGONES - 1; // nueve: el décimo sería un tren completo
 export const PROPUESTAS = [
@@ -137,12 +137,23 @@ export const retoCompleto = ({ reto }) => Boolean(reto.colocada || reto.completa
 
 // La frase fija de debajo de la tira: lo que hay que hacer ahora.
 export function consigna({ reto }) {
-  if (reto.tipo === 'leer') return '¿CUÁNTOS HAY?';
-  if (reto.tipo === 'hacer') return `HAZ EL ${reto.objetivo}`;
+  if (reto.tipo === 'leer') return '¿CUÁNTOS PASAJEROS HAY?';
+  if (reto.tipo === 'hacer') return `SUBE ${reto.objetivo} PASAJEROS`;
   if (reto.tipo === 'camino') return '¿QUÉ NÚMERO FALTA?';
-  if (reto.tipo === 'diez') return reto.subido ? '¿CUÁNTOS HAY AHORA?' : 'SUBE UN VAGÓN LLENO';
-  return reto.subido ? '¿CUÁNTOS HAY AHORA?' : 'SUBE UN PASAJERO';
+  if (reto.subido) return '¿Y AHORA CUÁNTOS HAY?';
+  return reto.tipo === 'diez' ? 'SUBE UN VAGÓN LLENO' : 'SUBE UN PASAJERO';
 }
+
+// ---------- lo que se ve del tren ----------
+
+// El número que lleva el tren en pantalla en los retos con tren que no son "hacer": el que se lee, o el de antes / el de después de subir.
+export const numeroEnTren = (reto) => (reto.tipo === 'leer' ? reto.numero : reto.subido ? resultado(reto) : reto.inicio);
+
+// ¿Se ve el vagón abierto? Fuera de "hacer" se oculta (conserva su sitio) si está vacío y no se está llenando: tras 29 + 1 ya es un lleno más.
+export const seVeElAbierto = (reto, llenando = false) => reto.tipo === 'hacer' || llenando || partes(numeroEnTren(reto)).sueltos > 0;
+
+// En "hacer", lo que cuenta la pegatina de cada vagón lleno: 10, 20, 30… (la cuenta acumulada).
+export const cuentas = (vagones) => Array.from({ length: vagones }, (_, i) => (i + 1) * ASIENTOS);
 
 // ---------- uno más ('decena' y 'cien') ----------
 
