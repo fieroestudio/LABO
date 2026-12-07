@@ -19,8 +19,8 @@ const ALTO_VAGON = 2 * RELLENO_VAGON + 2 * ASIENTO + HUECO_ASIENTO;
 const ANCHO_LLENO = 84;    // el vagón lleno del tren: el mismo dibujo del abierto, más pequeño
 const ANCHO_ABIERTO = 170; // el vagón abierto del tren
 export const LLENO = { ancho: 52, alto: 48 }; // la pieza del andén que pone un vagón lleno
-const LOCOMOTORA = 56;
-const HUECO_VAGONES = 6;
+const LOCOMOTORA = 48;
+const HUECO_VAGONES = 5;
 const VIA = 6;             // grosor de la vía
 const TREN = { ancho: 138, alto: 71 };
 export const ALTO_TARJETA = 72; // cara de la tarjeta; con su canto de 8 es la casilla de la bandeja (80)
@@ -121,12 +121,14 @@ function trenCompleto() {
 }
 
 // El tren entero a su tamaño natural: la locomotora delante de los trenes completos y los vagones llenos (de 3 en 3, cada fila
-// con su vía) y debajo el vagón abierto, más grande. Devuelve { elemento, abierto, llenos }.
+// con su vía) y debajo el vagón abierto, más grande. Devuelve { elemento, abierto, llenos, ancho } (el ancho natural: depende de cuántos van por fila).
 //   `cuentas`: las pegatinas llevan 10, 20, 30… (en "hacer"). `sueltos` puede ser 10: el vagón recién llenado, justo antes de cerrarse.
-//   `cerrando`: el abierto lleva ya su pegatina encima (la del vagón que va a ser). `abiertoVisible`: false lo oculta sin quitarle el sitio.
-const POR_FILA_TREN = 3;
+//   `porFila`: los vagones de cada fila (de `vagonesPorFila`). `cerrando`: el abierto lleva ya su pegatina encima (la del vagón que va a ser). `abiertoVisible`: false lo oculta sin quitarle el sitio.
+const LLENO_MINIMO = 54; // lo menos que mide un vagón lleno en pantalla para que se vean sus pasajeros y su "10"
 const CAJA_LOCO = LOCOMOTORA + HUECO_VAGONES; // la locomotora y su vía hasta el primer vagón
-export const ANCHO_TREN = CAJA_LOCO + POR_FILA_TREN * ANCHO_LLENO + (POR_FILA_TREN - 1) * HUECO_VAGONES;
+const anchoDeTren = (porFila) => CAJA_LOCO + porFila * ANCHO_LLENO + (porFila - 1) * HUECO_VAGONES;
+// Cuántos vagones caben en una fila sin bajar de LLENO_MINIMO en una pantalla con `anchoUtil` px de ancho (mínimo 3).
+export const vagonesPorFila = (anchoUtil) => Math.max(3, Math.floor((anchoUtil / (LLENO_MINIMO / ANCHO_LLENO) - CAJA_LOCO + HUECO_VAGONES) / (ANCHO_LLENO + HUECO_VAGONES)));
 const locomotora = () => {
   const el = div('tren-loco');
   el.style.cssText = `width:${CAJA_LOCO}px;--cara:${PALETA.kraft[0]}`;
@@ -134,9 +136,10 @@ const locomotora = () => {
   return el;
 };
 
-export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, cerrando = false, abiertoVisible = true } = {}) {
+export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, cerrando = false, abiertoVisible = true, porFila = 4 } = {}) {
   const elemento = div('tren');
-  elemento.style.cssText = `width:${ANCHO_TREN}px;--hueco:${HUECO_VAGONES}px;--via:${VIA}px;--caja-loco:${CAJA_LOCO}px;--ancho-completo:${2 * ANCHO_LLENO + HUECO_VAGONES}px`; // el CSS usa estas medidas
+  const ancho = anchoDeTren(porFila);
+  elemento.style.cssText = `width:${ancho}px;--hueco:${HUECO_VAGONES}px;--via:${VIA}px;--caja-loco:${CAJA_LOCO}px;--ancho-completo:${2 * ANCHO_LLENO + HUECO_VAGONES}px`; // el CSS usa estas medidas
   const llenos = div('tren-llenos');
   const numeros = cuentasDe(vagonesLlenos + 1); // el último es el del vagón que se está cerrando
   const completo = trenes && trenCompleto(); // se dibuja uno y se copia
@@ -151,7 +154,7 @@ export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, ce
       fila = div('tren-fila-llenos');
       if (!llenos.childElementCount) fila.append(locomotora());
       llenos.append(fila);
-      libres = POR_FILA_TREN;
+      libres = porFila;
     }
     fila.append(el);
     libres -= huecos;
@@ -165,7 +168,7 @@ export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, ce
   if (!piezas.length) filaAbierto.append(locomotora()); // sin vagones llenos, la locomotora tira del abierto
   filaAbierto.append(abierto);
   elemento.append(llenos, filaAbierto);
-  return { elemento, abierto, llenos };
+  return { elemento, abierto, llenos, ancho };
 }
 
 // ---------- tarjetas de número ----------

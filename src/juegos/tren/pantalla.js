@@ -26,7 +26,7 @@ import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
-import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, LLENO, pasajero, piezaVagon, tarjeta, trenDe } from './piezas.js';
+import { ALTO_TARJETA, huecoNumero, LADO_PASAJERO, LLENO, pasajero, piezaVagon, tarjeta, trenDe, vagonesPorFila } from './piezas.js';
 import {
   ASIENTOS, avanzar, colocar, consigna as consignaDe, esUnoMas, listo, llenaElVagon, nombre, nuevaTanda, numeroEnTren, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, seVeElAbierto, siguienteJugada, subir, totalRetos,
 } from './logica.js';
@@ -148,7 +148,8 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     }
 
     const cerrando = estado.fase === 'cerrado';
-    const { elemento: trenEl, abierto, llenos } = camino ? {} : trenDe(trenVisto(reto, llenando), { cuentas: armando, cerrando, abiertoVisible: seVeElAbierto(reto, llenando) });
+    const porFila = vagonesPorFila(apaisado ? ancho - ANCHO_COLUMNA_APAISADO : ancho); // los vagones que caben en una fila a lo ancho de la zona
+    const { elemento: trenEl, abierto, llenos, ancho: anchoTren } = camino ? {} : trenDe(trenVisto(reto, llenando), { cuentas: armando, cerrando, abiertoVisible: seVeElAbierto(reto, llenando), porFila });
     const zona = div('tren-zona');
     zona.append(camino ? fila : trenEl);
     if (encaja) (hayHueco ? casillaHueco : zona).classList.add('encaja');
@@ -292,7 +293,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
 
     // El tren se escala entero (canto incluido) para llenar la zona sin salirse.
     const caja = zona.getBoundingClientRect();
-    const escala = camino ? 1 : Math.max(0.1, Math.min(caja.width / ANCHO_TREN, caja.height / trenEl.offsetHeight, ESCALA_MAX));
+    const escala = camino ? 1 : Math.max(0.1, Math.min(caja.width / anchoTren, caja.height / trenEl.offsetHeight, ESCALA_MAX));
     if (!camino) trenEl.style.transform = `scale(${escala})`;
 
     if (llenando) { // el vagón lleno se ve un momento, se cierra con su pegatina y luego se encoge hacia los llenos
