@@ -26,14 +26,15 @@ import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
-import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, LLENO, pasajero, tarjeta, trenDe, vagonLleno } from './piezas.js';
+import { ALTO_TARJETA, ANCHO_TREN, huecoNumero, LADO_PASAJERO, LLENO, pasajero, piezaVagon, tarjeta, trenDe } from './piezas.js';
 import {
-  ASIENTOS, avanzar, colocar, consigna as consignaDe, esUnoMas, listo, llenaElVagon, nombre, nuevaTanda, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos,
+  ASIENTOS, avanzar, colocar, consigna as consignaDe, esUnoMas, listo, llenaElVagon, nombre, nuevaTanda, numeroEnTren, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, seVeElAbierto, siguienteJugada, subir, totalRetos,
 } from './logica.js';
 
 const CLAVE_VISTO = 'tren';
-const ESPERA_LLENO = 700; // ms que se ve el vagón lleno antes de encogerse
-const VUELO = 500;        // ms que tarda el vagón en irse con los llenos
+const ESPERA_LLENO = 1000; // ms que se ve el vagón lleno antes de cerrarse
+const ESPERA_CIERRE = 800; // ms que se ve con su pegatina "10" puesta, antes de encogerse
+const VUELO = 1000;        // ms que tarda el vagón en irse con los llenos
 const ANCHO_SIGUIENTE = 160;
 const ESCALA_MAX = 1.5;   // el tren crece como mucho esto en pantallas grandes
 const HUECO_NUMERO = { ancho: 96, alto: 64, altoApaisado: 56 }; // la respuesta tiene como mucho 3 cifras
@@ -44,7 +45,7 @@ const SEPARACION_ANDEN = 16;
 
 // Las dos piezas del andén, dibujadas a su tamaño de andén (la ficha sin su caja).
 const elPasajero = (opciones) => pasajero({ lado: LADO_PASAJERO, ...opciones });
-const elVagon = (opciones) => vagonLleno(opciones).innerHTML;
+const elVagon = (opciones) => piezaVagon(opciones).outerHTML;
 // Lo que se arrastra (y lleva la mano fantasma): la pieza «arrastrada» con su tamaño.
 const fichaPasajero = () => ({ html: elPasajero({ estado: 'arrastrada' }), ancho: LADO_PASAJERO, alto: LADO_PASAJERO });
 const fichaVagon = () => ({ html: elVagon({ estado: 'arrastrada' }), ancho: LLENO.ancho, alto: LLENO.alto });
@@ -53,14 +54,14 @@ const fichaVagon = () => ({ html: elVagon({ estado: 'arrastrada' }), ancho: LLEN
 function trenVisto(reto, llenando) {
   if (reto.tipo === 'hacer') return llenando ? { trenes: 0, vagonesLlenos: reto.vagones - 1, sueltos: ASIENTOS } : { trenes: 0, vagonesLlenos: reto.vagones, sueltos: reto.sueltos };
   if (llenando) return { ...partes(reto.inicio), sueltos: ASIENTOS };
-  return partes(reto.tipo === 'leer' ? reto.numero : reto.subido ? resultado(reto) : reto.inicio);
+  return partes(numeroEnTren(reto));
 }
 
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
   estado.tanda ??= nuevaTanda({ retos: ajustes.retos, hasta: ajustes.progreso.tren.nivel });
-  estado.llenando ??= false; // el vagón recién llenado, antes de encogerse
+  estado.fase ??= null; // el vagón recién llenado: 'lleno' (se ve lleno), 'cerrado' (con su pegatina encima) y luego se encoge hacia los llenos
   let limpiarPantalla = () => {};
   dibujar();
   return () => { cancelarArrastre(); limpiarPantalla(); };
@@ -88,7 +89,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     const { reto } = tanda;
     const completo = retoCompleto(tanda);
     const apaisado = esApaisado();
-    const llenando = estado.llenando; // el vagón recién llenado; solo es cierto antes de que se encoja
+    const llenando = estado.fase !== null; // el vagón recién llenado; solo es cierto antes de que se encoja
     const habiaVoz = hayVoz();
     const plazos = crearPlazos(); // todos se cancelan al girar o salir
     const arrastres = fantasmasDeBandeja();
@@ -135,7 +136,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
       casillaHueco = div('tren-hueco');
       casillaHueco.innerHTML = completo ? tarjeta({ valor: resultado(reto), ancho: hueco.ancho, alto: hueco.alto, estado: 'encajada' }) : huecoNumero(hueco.ancho, hueco.alto);
       cifra.append(casillaHueco);
-    } else cifra.textContent = visible;
+    } else if (!armando) cifra.textContent = visible; // en "hacer" el número va en el cartel y en la palabra, no en cifra grande
     if (visible !== null) palabra.textContent = nombre(visible);
     numero.append(cifra, palabra);
     const encaja = estado.encajado; // el reto se acaba de completar: la tarjeta (o el tren) encaja
@@ -146,11 +147,13 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
       numero.append(altavoz);
     }
 
-    const { elemento: trenEl, abierto, llenos } = camino ? {} : trenDe(trenVisto(reto, llenando));
+    const cerrando = estado.fase === 'cerrado';
+    const { elemento: trenEl, abierto, llenos } = camino ? {} : trenDe(trenVisto(reto, llenando), { cuentas: armando, cerrando, abiertoVisible: seVeElAbierto(reto, llenando) });
     const zona = div('tren-zona');
     zona.append(camino ? fila : trenEl);
     if (encaja) (hayHueco ? casillaHueco : zona).classList.add('encaja');
     // La pista rodea los vagones llenos (o todo el tren si aún no hay ninguno) o el vagón abierto. Un fallo la enciende sin redibujar.
+    const ultimoLleno = () => [...llenos.querySelectorAll('.tren-lleno')].at(-1); // el último vagón lleno (los llenos van en filas)
     const marcarPista = () => {
       const queMirar = llenando ? null : pista(estado.tanda);
       if (queMirar === 'fila') fila.classList.add('tren-pista');
@@ -199,7 +202,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
           alSoltar: ({ centroX, centroY }) => {
             const nueva = poner(estado.tanda, 'pasajero');
             if (!enElVagon(centroX, centroY) || nueva === estado.tanda) return arrastres.fallar();
-            return cambiar(nueva, { llenando: nueva.reto.vagones > reto.vagones });
+            return cambiar(nueva, { fase: nueva.reto.vagones > reto.vagones ? 'lleno' : null });
           },
         },
       ] }));
@@ -238,7 +241,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
         ancho: LADO_TACTIL,
         crearFantasma: (casilla) => arrastres.crear(casilla, fichaPasajero()),
         alToque: (casilla) => llevar(casilla, abierto, fichaPasajero()),
-        alSoltar: ({ centroX, centroY }) => (enElVagon(centroX, centroY) ? cambiar(subir(estado.tanda), { llenando: llenaElVagon(tanda) }) : arrastres.fallar()),
+        alSoltar: ({ centroX, centroY }) => (enElVagon(centroX, centroY) ? cambiar(subir(estado.tanda), { fase: llenaElVagon(tanda) ? 'lleno' : null }) : arrastres.fallar()),
       }] }));
     } else if (!llenando) {
       anden.append(bandeja({ medidas, piezas: reto.tarjetas.map((numeroTarjeta) => ({
@@ -269,7 +272,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
       const [casillaVagon, casillaPasajero] = armando ? casillas : reto.tipo === 'diez' ? [casillas[0]] : [undefined, casillas[0]];
       if (toca.tipo === 'pasajero') llevar(casillaPasajero, abierto, fichaPasajero());
       else if (toca.tipo === 'vagon') llevar(casillaVagon, zona, fichaVagon());
-      else if (toca.tipo === 'quitar') toca.pieza === 'vagon' ? llevar(llenos.lastElementChild, casillaVagon, fichaVagon()) : llevar(abierto, casillaPasajero, fichaPasajero());
+      else if (toca.tipo === 'quitar') toca.pieza === 'vagon' ? llevar(ultimoLleno(), casillaVagon, fichaVagon()) : llevar(abierto, casillaPasajero, fichaPasajero());
       else if (toca.tipo === 'listo') mano.mostrar({ hasta: centro(botonListo) });
       else llevar(casillas[reto.tarjetas.indexOf(toca.valor)], casillaHueco, fichaTarjeta(toca.valor));
     };
@@ -292,11 +295,14 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     const escala = camino ? 1 : Math.max(0.1, Math.min(caja.width / ANCHO_TREN, caja.height / trenEl.offsetHeight, ESCALA_MAX));
     if (!camino) trenEl.style.transform = `scale(${escala})`;
 
-    if (llenando) { // el vagón lleno se ve un momento y luego se encoge hacia los llenos
-      plazos.esperar(ESPERA_LLENO).then(() => {
-        const { left, top, width, height } = abierto.getBoundingClientRect();
-        estado.vuelo = { left, top, width, height };
-        estado.llenando = false;
+    if (llenando) { // el vagón lleno se ve un momento, se cierra con su pegatina y luego se encoge hacia los llenos
+      plazos.esperar(cerrando ? ESPERA_CIERRE : ESPERA_LLENO).then(() => {
+        if (!cerrando) estado.fase = 'cerrado';
+        else {
+          const { left, top, width, height } = abierto.getBoundingClientRect();
+          estado.vuelo = { left, top, width, height };
+          estado.fase = null;
+        }
         dibujar();
       });
     }
@@ -304,11 +310,11 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
 
     function animarVuelo(desde) { // el vagón lleno viaja de donde estaba a su sitio entre los llenos; el vacío nuevo entra por un lado
       if (sinMovimiento.matches) return;
-      const llegada = trenEl.querySelector('.tren-llenos').lastElementChild;
+      const llegada = ultimoLleno();
       if (!llegada) return;
       const r = llegada.getBoundingClientRect();
       const [dx, dy] = [desde.left + desde.width / 2 - (r.left + r.width / 2), desde.top + desde.height / 2 - (r.top + r.height / 2)];
-      llegada.animate([{ transform: `translate(${dx / escala}px, ${dy / escala}px) scale(${desde.width / r.width}, ${desde.height / r.height})` }, { transform: 'none' }], { duration: VUELO, easing: 'ease-in-out' });
+      llegada.animate([{ transform: `translate(${dx / escala}px, ${dy / escala}px) scale(${desde.width / r.width})` }, { transform: 'none' }], { duration: VUELO, easing: 'ease-in-out' });
       abierto.animate([{ transform: `translateX(${desde.width / escala}px)` }, { transform: 'none' }], { duration: VUELO, easing: 'ease-out' });
     }
 

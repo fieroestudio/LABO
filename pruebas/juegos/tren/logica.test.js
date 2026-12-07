@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ASIENTOS, avanzar, colocar, consigna, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos, REPARTO,
+  ASIENTOS, avanzar, colocar, consigna, cuentas, seVeElAbierto, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos, REPARTO,
 } from '../../../src/juegos/tren/logica.js';
 
 function azarCon(semilla) {
@@ -53,10 +53,10 @@ test('partes reparte el número en trenes, vagones llenos y pasajeros sueltos', 
 test('la tanda tiene los cinco tipos en orden y ningún número repetido', () => {
   for (let semilla = 0; semilla < 300; semilla++) {
     const retos = retosDe(semilla);
-    assert.deepEqual(retos.map((r) => r.tipo), ['leer', 'hacer', 'decena', 'decena', 'cien'], `semilla ${semilla}`);
+    assert.deepEqual(retos.map((r) => r.tipo), ['hacer', 'leer', 'decena', 'decena', 'cien'], `semilla ${semilla}`);
     const numeros = retos.flatMap((r) => (r.inicio === undefined ? [resultado(r)] : [r.inicio, r.inicio + 1]));
     assert.equal(new Set(numeros).size, numeros.length, `semilla ${semilla}: número repetido`);
-    const [leer, armar, d1, d2, cien] = retos;
+    const [armar, leer, d1, d2, cien] = retos;
     assert.ok(leer.numero >= 21 && leer.numero <= 89 && leer.numero % 10 !== 0 && leer.numero % 10 !== Math.floor(leer.numero / 10));
     assert.ok(armar.objetivo >= 11 && armar.objetivo <= 59 && armar.objetivo % 10 !== 0);
     assert.ok([d1, d2].every((r) => r.inicio % 10 === 9 && r.inicio >= 19 && r.inicio <= 89));
@@ -191,12 +191,12 @@ test('siguienteJugada en cada caso', () => {
 });
 
 test('consigna de cada tipo', () => {
-  assert.equal(consigna(conReto(nuevoReto('leer', [], azarCon(1)))), '¿CUÁNTOS HAY?');
-  assert.equal(consigna(hacer(23)), 'HAZ EL 23');
+  assert.equal(consigna(conReto(nuevoReto('leer', [], azarCon(1)))), '¿CUÁNTOS PASAJEROS HAY?');
+  assert.equal(consigna(hacer(23)), 'SUBE 23 PASAJEROS');
   const uno = conReto(nuevoReto('decena', [], azarCon(1)));
   assert.equal(consigna(uno), 'SUBE UN PASAJERO');
-  assert.equal(consigna(subir(uno)), '¿CUÁNTOS HAY AHORA?');
-  assert.equal(consigna(colocar(subir(uno), uno.reto.inicio + 1).tanda), '¿CUÁNTOS HAY AHORA?'); // no cambia al acertar
+  assert.equal(consigna(subir(uno)), '¿Y AHORA CUÁNTOS HAY?');
+  assert.equal(consigna(colocar(subir(uno), uno.reto.inicio + 1).tanda), '¿Y AHORA CUÁNTOS HAY?'); // no cambia al acertar
 });
 
 test('avanzar pasa de reto, cuenta los hechos y termina con propuesta', () => {
@@ -314,7 +314,7 @@ const tandaDecenas = (retos, semilla) => {
 const REPARTO_ESPERADO = {
   3: ['diez', 'camino', 'cien'],
   5: ['leer', 'diez', 'camino', 'diez', 'cien'],
-  8: ['leer', 'hacer', 'diez', 'diez', 'camino', 'camino', 'decena', 'cien'],
+  8: ['hacer', 'leer', 'diez', 'diez', 'camino', 'camino', 'decena', 'cien'],
 };
 
 test('decenas: el reparto de 3, 5 y 8 retos, sin ningún número repetido en la tanda', () => {
@@ -356,7 +356,7 @@ test('diez: antes de subir el vagón no se coloca nada; después, la buena acaba
   assert.deepEqual(colocar(tanda, buena), { tanda, acierto: false });
   assert.deepEqual(siguienteJugada(tanda), { tipo: 'vagon' });
   const subida = subir(tanda);
-  assert.equal(consigna(subida), '¿CUÁNTOS HAY AHORA?');
+  assert.equal(consigna(subida), '¿Y AHORA CUÁNTOS HAY?');
   assert.deepEqual(siguienteJugada(subida), { tipo: 'tarjeta', valor: buena });
   const fallada = colocar(subida, tanda.reto.inicio + 1);
   assert.equal(fallada.acierto, false);
@@ -427,4 +427,26 @@ test('el nivel de la tanda debe existir en la lista de niveles del Tren', () => 
   assert.throws(() => nuevaTanda({ hasta: 'raro' }));
   assert.equal(nuevaTanda({ hasta: 99 }).tipos.includes('cien'), false);
   assert.equal(nuevaTanda({ hasta: 120 }).tipos.includes('cien'), true);
+});
+
+test('el vagón abierto se oculta fuera de "hacer" cuando está vacío y no se llena', () => {
+  const uno = (inicio, extra) => ({ tipo: 'decena', inicio, subido: false, ...extra });
+  assert.equal(seVeElAbierto(uno(29)), true);                          // 29: el abierto lleva 9
+  assert.equal(seVeElAbierto(uno(29, { subido: true })), false);       // 30: un lleno más y el abierto vacío
+  assert.equal(seVeElAbierto(uno(29, { subido: true }), true), true);  // pero mientras se llena se ve
+  assert.equal(seVeElAbierto(uno(34, { subido: true })), true);        // 35
+  assert.equal(seVeElAbierto(uno(119, { subido: true })), false);      // 120
+  assert.equal(seVeElAbierto({ tipo: 'diez', inicio: 34, subido: true }), true); // 44
+  assert.equal(seVeElAbierto({ tipo: 'diez', inicio: 30, subido: false }), false); // exactas no se piden, pero vale la regla
+  assert.equal(seVeElAbierto({ tipo: 'leer', numero: 40 }), false);
+  assert.equal(seVeElAbierto({ tipo: 'leer', numero: 43 }), true);
+  assert.equal(seVeElAbierto(hacer(23).reto), true);                   // en "hacer" siempre
+  assert.equal(seVeElAbierto(hacer(23, 0, 0).reto), true);
+});
+
+test('cuentas: 10, 20, 30… un número por vagón lleno', () => {
+  assert.deepEqual(cuentas(0), []);
+  assert.deepEqual(cuentas(1), [10]);
+  assert.deepEqual(cuentas(5), [10, 20, 30, 40, 50]);
+  assert.equal(cuentas(9).at(-1), 90);
 });
