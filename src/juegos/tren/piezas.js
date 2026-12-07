@@ -17,7 +17,7 @@ const RELLENO_VAGON = 10;
 const ANCHO_VAGON = 2 * RELLENO_VAGON + POR_FILA * ASIENTO + (POR_FILA - 1) * HUECO_ASIENTO;
 const ALTO_VAGON = 2 * RELLENO_VAGON + 2 * ASIENTO + HUECO_ASIENTO;
 const ANCHO_LLENO = 84;    // el vagón lleno del tren: el mismo dibujo del abierto, más pequeño
-const ANCHO_ABIERTO = 200; // el vagón abierto del tren
+const ANCHO_ABIERTO = 170; // el vagón abierto del tren
 export const LLENO = { ancho: 52, alto: 48 }; // la pieza del andén que pone un vagón lleno
 const LOCOMOTORA = 56;
 const HUECO_VAGONES = 6;
@@ -157,7 +157,7 @@ export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, ce
     libres -= huecos;
   }
   const abierto = vagonEnVia({
-    ocupados: sueltos, ancho: ANCHO_ABIERTO, clase: 'tren-abierto', via: 20,
+    ocupados: sueltos, ancho: ANCHO_ABIERTO, clase: 'tren-abierto', via: 17,
     etiqueta: cerrando ? pegatinaDe(cuentas ? numeros.at(-1) : 10, cuentas, { ancho: 84, alto: 44, sobre: true }) : null,
   });
   if (!abiertoVisible) abierto.style.visibility = 'hidden';

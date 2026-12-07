@@ -14,6 +14,7 @@
 }
 .tren-cifra { grid-area: cifra; display: flex; align-items: center; justify-content: center; gap: var(--s1); font-size: var(--fs-palabra); line-height: var(--lh-palabra); font-weight: 800; }
 .tren-palabra { grid-area: palabra; min-height: var(--tactil-min); display: flex; align-items: center; font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); font-weight: 800; text-align: center; }
+.tren-palabra:empty { min-height: 0; } /* esperando la respuesta no hay palabra: su sitio es del tren */
 .tren-altavoz { grid-area: altavoz; }
 .tren-cifra svg { display: block; }
 .tren-hueco.encaja, .tren-zona.encaja { animation: tren-encaja var(--t-encajar) var(--ease-out); }
@@ -32,7 +33,7 @@
 /* El tren se dibuja a su tamaño natural y la pantalla lo escala (transform) para que llene la zona. */
 .tren-zona { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; }
 .tren { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
-.tren-llenos { display: flex; flex-direction: column; gap: var(--s1); }
+.tren-llenos { display: flex; flex-direction: column; gap: var(--s-half); }
 .tren-fila-llenos { display: flex; align-items: flex-end; gap: var(--hueco); }
 .tren-fila-llenos:not(:first-child) { padding-left: var(--caja-loco); } /* bajo la locomotora de la primera fila */
 .tren-fila-llenos > .tren-completo { width: var(--ancho-completo); flex: none; } /* el 100 ocupa dos sitios */
