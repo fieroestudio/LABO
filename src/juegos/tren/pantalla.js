@@ -39,6 +39,7 @@ const ANCHO_SIGUIENTE = 160;
 const ESCALA_MAX = 1.5;   // el tren crece como mucho esto en pantallas grandes
 const HUECO_NUMERO = { ancho: 96, alto: 64, altoApaisado: 56 }; // la respuesta tiene como mucho 3 cifras
 const ANCHO_LISTO = 96;
+const POCOS_VAGONES = 4; // hasta aquí todos van en una sola fila, a todo el ancho
 const CANTO_FICHA = 8; // lo que sobresale la ficha de su cara (canto de 8 px)
 const ANCHO_COLUMNA_APAISADO = 188; // la bandeja de 2 columnas y su hueco (tren.css): el camino ocupa el resto
 const SEPARACION_ANDEN = 16;
@@ -148,8 +149,10 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     }
 
     const cerrando = estado.fase === 'cerrado';
-    const porFila = vagonesPorFila(apaisado ? ancho - ANCHO_COLUMNA_APAISADO : ancho); // los vagones que caben en una fila a lo ancho de la zona
-    const { elemento: trenEl, abierto, llenos, ancho: anchoTren } = camino ? {} : trenDe(trenVisto(reto, llenando), { cuentas: armando, cerrando, abiertoVisible: seVeElAbierto(reto, llenando), porFila });
+    const visto = camino ? null : trenVisto(reto, llenando);
+    const sitios = visto ? visto.trenes * 2 + visto.vagonesLlenos : 0; // el 100 ocupa dos
+    const porFila = sitios <= POCOS_VAGONES ? Math.max(3, sitios) : vagonesPorFila(apaisado ? ancho - ANCHO_COLUMNA_APAISADO : ancho); // pocos: toda la fila, más grandes; muchos: los que caben
+    const { elemento: trenEl, abierto, llenos, ancho: anchoTren } = camino ? {} : trenDe(visto, { cuentas: armando, cerrando, abiertoVisible: seVeElAbierto(reto, llenando), porFila });
     const zona = div('tren-zona');
     zona.append(camino ? fila : trenEl);
     if (encaja) (hayHueco ? casillaHueco : zona).classList.add('encaja');
