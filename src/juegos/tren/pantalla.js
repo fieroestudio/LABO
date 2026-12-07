@@ -151,7 +151,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     const cerrando = estado.fase === 'cerrado';
     const visto = camino ? null : trenVisto(reto, llenando);
     const sitios = visto ? visto.trenes * 2 + visto.vagonesLlenos : 0; // el 100 ocupa dos
-    const porFila = sitios <= POCOS_VAGONES ? Math.max(3, sitios) : vagonesPorFila(apaisado ? ancho - ANCHO_COLUMNA_APAISADO : ancho); // pocos: toda la fila, más grandes; muchos: los que caben
+    const porFila = sitios <= POCOS_VAGONES ? Math.max(2, sitios) : vagonesPorFila(apaisado ? ancho - ANCHO_COLUMNA_APAISADO : ancho); // pocos: toda la fila, más grandes (mínimo 2 columnas: el vagón abierto no cabe en menos); muchos: los que caben
     const { elemento: trenEl, abierto, llenos, ancho: anchoTren } = camino ? {} : trenDe(visto, { cuentas: armando, cerrando, abiertoVisible: seVeElAbierto(reto, llenando), porFila });
     const zona = div('tren-zona');
     zona.append(camino ? fila : trenEl);

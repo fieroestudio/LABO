@@ -30,9 +30,9 @@
 .tren-fila { display: flex; justify-content: center; align-items: center; }
 .tren-fila svg { display: block; }
 
-/* El tren se dibuja a su tamaño natural y la pantalla lo escala (transform) para que llene la zona. */
-.tren-zona { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; }
-.tren { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
+/* El tren se dibuja a su tamaño natural y la pantalla lo escala (transform, desde arriba) para que llene la zona; la zona lo pega al número y lo que sobra de alto queda junto a la bandeja. */
+.tren-zona { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: flex-start; justify-content: center; }
+.tren { transform-origin: top center; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
 .tren-llenos { display: flex; flex-direction: column; gap: var(--s-half); }
 .tren-fila-llenos { display: flex; align-items: flex-end; gap: var(--hueco); }
 .tren-fila-llenos:not(:first-child) { padding-left: var(--caja-loco); } /* bajo la locomotora de la primera fila */
