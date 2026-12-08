@@ -239,6 +239,11 @@ const ICONOS = {
   // el icono de Sube y baja (hoja aprobada, variante B): un más y un menos. Mismos ids de tijera que la hoja (`icono/subeB/…`), para que se vea idéntico.
   sumas: [{ x: 0, y: 26, w: 32, h: 12 }, { x: 10, y: 16, w: 12, h: 32 }, { x: 36, y: 26, w: 28, h: 12 }]
     .map((p, i) => ({ ...p, forma: 'cuadrado', exacto: cut('cuadrado', p.w, p.h, { id: `icono/subeB/${i}`, detalle: DETALLE }) })),
+  // el icono de El intruso (hoja aprobada, variante A): tres círculos y un triángulo, el distinto. Mismos ids de tijera que la hoja (`icono/intrusoA/…`).
+  intruso: [
+    { forma: 'circulo', x: 2, y: 2, w: 26, h: 26 }, { forma: 'circulo', x: 36, y: 2, w: 26, h: 26 },
+    { forma: 'circulo', x: 2, y: 36, w: 26, h: 26 }, { forma: 'triangulo', x: 35, y: 35, w: 28, h: 27 },
+  ].map((p, i) => ({ ...p, exacto: cut(p.forma, p.w, p.h, { id: `icono/intrusoA/${i}`, detalle: DETALLE }) })),
   // altavoz: caja con cono y dos ondas en arco
   escuchar: altavozDe(),
   // subir el volumen: altavoz pequeño y flecha hacia arriba
