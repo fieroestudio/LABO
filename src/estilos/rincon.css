@@ -7,6 +7,8 @@
 /* Mantener pulsado: la barra queda justo debajo del botón y se llena con transform (nunca ancho). */
 .mantener { width: max-content; }
 .mantener .boton { touch-action: none; }
+/* El rótulo del botón del rincón: bajo la barra, en posición absoluta (no gasta alto; la caja ya es absoluta). */
+.mantener-rotulo { pointer-events: none; position: absolute; left: 0; right: 0; top: 100%; text-align: center; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--carbon); }
 .mantener-barra { height: var(--s1); margin-top: var(--s-half); background: var(--papel); overflow: hidden; }
 .mantener-relleno {
   height: 100%;
