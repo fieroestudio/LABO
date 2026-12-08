@@ -429,6 +429,26 @@ test('el nivel de la tanda debe existir en la lista de niveles del Tren', () => 
   assert.equal(nuevaTanda({ hasta: 120 }).tipos.includes('cien'), true);
 });
 
+test('antes de subir el pasajero el vagón abierto se ve siempre, también con 100 + 1 (vacío)', () => {
+  assert.equal(seVeElAbierto({ tipo: 'cien', inicio: 100, subido: false }), true);
+  assert.equal(seVeElAbierto({ tipo: 'cien', inicio: 100, subido: true }), true); // 101: lleva uno
+  for (const tipo of ['decena', 'cien']) { // cualquier reto que pueda salir: hay dónde subirlo
+    for (let i = 0; i < 200; i++) {
+      const reto = nuevoReto(tipo, [], () => i / 200);
+      assert.equal(seVeElAbierto(reto), true, `${tipo} ${reto.inicio}`);
+    }
+  }
+  assert.equal(seVeElAbierto({ tipo: 'diez', inicio: 34, subido: false }), true);
+});
+
+test('solo "99 + 1" da 100 en el tren (la pantalla le quita la pegatina «100» mientras no se responde)', () => {
+  const reto = (tipo, inicio) => ({ tipo, inicio, subido: true });
+  assert.equal(resultado(reto('cien', 99)), 100);
+  assert.deepEqual(partes(100), { trenes: 1, vagonesLlenos: 0, sueltos: 0 });
+  for (const inicio of [100, 109, 119]) assert.notEqual(resultado(reto('cien', inicio)), 100);
+  for (let inicio = 11; inicio < 90; inicio++) if (inicio % 10) assert.notEqual(resultado(reto('diez', inicio)), 100);
+});
+
 test('el vagón abierto se oculta fuera de "hacer" cuando está vacío y no se llena', () => {
   const uno = (inicio, extra) => ({ tipo: 'decena', inicio, subido: false, ...extra });
   assert.equal(seVeElAbierto(uno(29)), true);                          // 29: el abierto lleva 9

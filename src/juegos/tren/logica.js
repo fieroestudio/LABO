@@ -150,7 +150,8 @@ export function consigna({ reto }) {
 export const numeroEnTren = (reto) => (reto.tipo === 'leer' ? reto.numero : reto.subido ? resultado(reto) : reto.inicio);
 
 // ¿Se ve el vagón abierto? Fuera de "hacer" se oculta (conserva su sitio) si está vacío y no se está llenando: tras 29 + 1 ya es un lleno más.
-export const seVeElAbierto = (reto, llenando = false) => reto.tipo === 'hacer' || llenando || partes(numeroEnTren(reto)).sueltos > 0;
+// Pero mientras falta subir el pasajero ('decena' y 'cien') tiene que verse siempre: es donde se sube (100 + 1 lo tiene vacío).
+export const seVeElAbierto = (reto, llenando = false) => reto.tipo === 'hacer' || llenando || (esUnoMas(reto) && reto.tipo !== 'diez' && !reto.subido) || partes(numeroEnTren(reto)).sueltos > 0;
 
 // ---------- uno más ('decena' y 'cien') ----------
 
