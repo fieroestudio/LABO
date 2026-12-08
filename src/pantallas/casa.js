@@ -23,6 +23,7 @@ const ALTO_MONSTRUO = { min: 96, ideal: 128, max: 136 };
 const LADO_RINCON = 72;
 const SEPARACION_RINCON = 8; // el mismo margen que .casa-cabeza > .monstruo-casa en pantallas.css
 const MANTENER_RINCON = 3000; // ms
+const AVISO_RINCON = 2000; // ms que dice MANTÉN tras un toque corto
 
 export function casa(contenedor, { ancho, alto, ir, estado, almacen, perfil }) {
   const calle = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--calle'));
@@ -65,13 +66,29 @@ export function casa(contenedor, { ancho, alto, ir, estado, almacen, perfil }) {
   const nevera = boton({ etiqueta: 'LA NEVERA', color: 'papel', icono: 'nevera', disposicion: 'fila', ancho: anchoIzquierda, alto: ALTO_NEVERA, alPulsar: () => ir('nevera') });
 
   // Entrada al rincón de mayores: pequeña, arriba a la derecha, y solo cede si se mantiene pulsada.
+  const rotulo = div('mantener-rotulo'); // bajo la barra, sin gastar alto (rincon.css)
+  rotulo.textContent = 'MAYORES';
+  rotulo.setAttribute('aria-hidden', 'true'); // el botón ya se llama RINCÓN DE MAYORES
+  let aviso = null;
   const rincon = conBarra(
     boton({ ancho: LADO_RINCON, alto: LADO_RINCON, color: 'papel', etiqueta: 'RINCÓN DE MAYORES', icono: 'candado', disposicion: 'solo' }),
-    { duracion: MANTENER_RINCON, alCompletar: () => ir('rincon') },
+    {
+      duracion: MANTENER_RINCON,
+      alCompletar: () => ir('rincon'),
+      alCancelar: () => { // un toque corto: el rótulo avisa de que hay que mantener
+        rotulo.textContent = 'MANTÉN';
+        clearTimeout(aviso);
+        aviso = setTimeout(() => { rotulo.textContent = 'MAYORES'; }, AVISO_RINCON);
+      },
+    },
   );
+  rincon.caja.append(rotulo);
   const cabeza = div('casa-cabeza'); // el botón va en posición absoluta (rincon.css): no gasta alto en pantallas pequeñas
   cabeza.append(sitio, rincon.caja);
 
   pantalla.append(cabeza, puertas, nevera);
-  return rincon.cancelar; // girar o salir a mitad de pulsación no abre nada
+  return () => { // girar o salir a mitad de pulsación no abre nada ni deja el aviso pendiente
+    rincon.cancelar();
+    clearTimeout(aviso);
+  };
 }
