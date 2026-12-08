@@ -5,7 +5,7 @@
 import { cut, ficha, PALETA, pegatina } from '../../recortes/recortes.js';
 import { div } from '../../interfaz/dom.js';
 import { iconoSvg } from '../../interfaz/iconos.js';
-import { ASIENTOS, cuentas as cuentasDe } from './logica.js';
+import { ASIENTOS } from './logica.js';
 
 const POR_FILA = ASIENTOS / 2; // asientos (y vagones del tren completo) por fila
 const TINTA = PALETA.carbon[0];
@@ -17,7 +17,7 @@ const RELLENO_VAGON = 10;
 const ANCHO_VAGON = 2 * RELLENO_VAGON + POR_FILA * ASIENTO + (POR_FILA - 1) * HUECO_ASIENTO;
 const ALTO_VAGON = 2 * RELLENO_VAGON + 2 * ASIENTO + HUECO_ASIENTO;
 const ANCHO_LLENO = 84;    // el vagón lleno del tren: el mismo dibujo del abierto, más pequeño
-const ANCHO_ABIERTO = 170; // el vagón abierto del tren
+const ANCHO_ABIERTO = 210; // el vagón abierto del tren
 export const LLENO = { ancho: 52, alto: 48 }; // la pieza del andén que pone un vagón lleno
 const LOCOMOTORA = 48;
 const HUECO_VAGONES = 5;
@@ -91,12 +91,12 @@ function vagonEnVia({ ocupados, ancho, clase, etiqueta, via }) {
   return caja;
 }
 
-// La pegatina del techo de un vagón lleno: papel con "10", o caléndula con su cuenta (10, 20, 30…) en "hacer".
-const pegatinaDe = (valor, cuenta, tamano) => ({ valor, color: cuenta ? 'calendula' : 'papel', ...tamano });
+// La pegatina del techo de un vagón lleno: siempre "10"; papel, o caléndula en "hacer" (el niño cuenta cuántas decenas lleva).
+const pegatinaDe = (resaltada, tamano) => ({ valor: 10, color: resaltada ? 'calendula' : 'papel', ...tamano });
 
 // Un vagón lleno del tren, con su pegatina encima.
-const vagonLleno = (valor, cuenta) => vagonEnVia({
-  ocupados: ASIENTOS, ancho: ANCHO_LLENO, clase: 'tren-lleno', via: HUECO_VAGONES / 2, etiqueta: pegatinaDe(valor, cuenta, { ancho: 35, alto: 20 }),
+const vagonLleno = (resaltada) => vagonEnVia({
+  ocupados: ASIENTOS, ancho: ANCHO_LLENO, clase: 'tren-lleno', via: HUECO_VAGONES / 2, etiqueta: pegatinaDe(resaltada, { ancho: 35, alto: 20 }),
 });
 
 // La pieza del andén que pone un vagón lleno: el mismo vagón en pequeño, sin ruedas ni pegatina. `estado`: reposo o arrastrada.
@@ -144,8 +144,9 @@ function trenCompleto() {
 
 // El tren entero a su tamaño natural: la locomotora delante de los trenes completos y los vagones llenos (de 3 en 3, cada fila
 // con su vía) y debajo el vagón abierto, más grande. Devuelve { elemento, abierto, llenos, ancho } (el ancho natural: depende de cuántos van por fila).
-//   `cuentas`: las pegatinas llevan 10, 20, 30… (en "hacer"). `sueltos` puede ser 10: el vagón recién llenado, justo antes de cerrarse.
+//   `cuentas`: las pegatinas van resaltadas en caléndula (en "hacer"). `sueltos` puede ser 10: el vagón recién llenado, justo antes de cerrarse.
 //   `porFila`: los vagones de cada fila (de `vagonesPorFila`). `cerrando`: el abierto lleva ya su pegatina encima (la del vagón que va a ser). `abiertoVisible`: false lo oculta sin quitarle el sitio.
+const ABIERTO_DEL_TREN = 0.55; // con filas largas el abierto crece hasta esta parte del ancho del tren: sus pasajeros son lo que mira el niño
 const LLENO_MINIMO = 54; // lo menos que mide un vagón lleno en pantalla para que se vean sus pasajeros y su "10"
 const CAJA_LOCO = LOCOMOTORA + HUECO_VAGONES; // la locomotora y su vía hasta el primer vagón
 const anchoDeTren = (porFila) => CAJA_LOCO + porFila * ANCHO_LLENO + (porFila - 1) * HUECO_VAGONES;
@@ -164,11 +165,10 @@ export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, ce
   const ancho = sinLlenos ? Math.max(anchoDeTren(porFila), 2 * CAJA_LOCO + ANCHO_ABIERTO) : anchoDeTren(porFila); // sin llenos, el abierto centrado no pisa a la locomotora (que va pegada a la izquierda)
   elemento.style.cssText = `width:${ancho}px;--hueco:${HUECO_VAGONES}px;--via:${VIA}px;--caja-loco:${CAJA_LOCO}px;--ancho-completo:${ANCHO_COMPLETO}px`; // el CSS usa estas medidas
   const llenos = div('tren-llenos');
-  const numeros = cuentasDe(vagonesLlenos + 1); // el último es el del vagón que se está cerrando
   const completo = trenes && trenCompleto(); // se dibuja uno y se copia
   const piezas = [
     ...Array.from({ length: trenes }, () => ({ el: completo.cloneNode(true), huecos: 2 })), // el 100 ocupa dos sitios
-    ...Array.from({ length: vagonesLlenos }, (_, i) => ({ el: vagonLleno(cuentas ? numeros[i] : 10, cuentas), huecos: 1 })),
+    ...Array.from({ length: vagonesLlenos }, () => ({ el: vagonLleno(cuentas), huecos: 1 })),
   ];
   let fila = null;
   let libres = 0;
@@ -183,8 +183,8 @@ export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, ce
     libres -= huecos;
   }
   const abierto = vagonEnVia({
-    ocupados: sueltos, ancho: ANCHO_ABIERTO, clase: 'tren-abierto', via: 17,
-    etiqueta: cerrando ? pegatinaDe(cuentas ? numeros.at(-1) : 10, cuentas, { ancho: 84, alto: 44, sobre: true }) : null,
+    ocupados: sueltos, ancho: Math.max(ANCHO_ABIERTO, Math.round(ancho * ABIERTO_DEL_TREN)), clase: 'tren-abierto', via: 17,
+    etiqueta: cerrando ? pegatinaDe(cuentas, { ancho: 84, alto: 44, sobre: true }) : null,
   });
   if (!abiertoVisible) abierto.style.visibility = 'hidden';
   const filaAbierto = div('tren-fila-abierto');

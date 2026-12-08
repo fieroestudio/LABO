@@ -152,9 +152,6 @@ export const numeroEnTren = (reto) => (reto.tipo === 'leer' ? reto.numero : reto
 // ¿Se ve el vagón abierto? Fuera de "hacer" se oculta (conserva su sitio) si está vacío y no se está llenando: tras 29 + 1 ya es un lleno más.
 export const seVeElAbierto = (reto, llenando = false) => reto.tipo === 'hacer' || llenando || partes(numeroEnTren(reto)).sueltos > 0;
 
-// En "hacer", lo que cuenta la pegatina de cada vagón lleno: 10, 20, 30… (la cuenta acumulada).
-export const cuentas = (vagones) => Array.from({ length: vagones }, (_, i) => (i + 1) * ASIENTOS);
-
 // ---------- uno más ('decena' y 'cien') ----------
 
 
