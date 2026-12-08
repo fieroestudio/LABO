@@ -17,7 +17,7 @@ import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { NIVELES } from '../../datos/progreso.js';
 import { barajar, elegir } from '../../datos/azar.js';
 import { hayPista, pistasTrasReto } from '../../interfaz/pista.js';
-import { ASIENTOS } from '../../interfaz/vagon.js'; // asientos de cada vagón (2 filas de 5)
+import { ASIENTOS } from '../../interfaz/medidas-vagon.js'; // asientos de cada vagón (2 filas de 5)
 
 export { ASIENTOS };
 export const VAGONES = 10;  // vagones llenos que forman un tren completo (100)

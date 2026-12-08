@@ -8,8 +8,7 @@
 .sube-tren { transform-origin: top center; flex: none; width: max-content; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-half); }
 .sube-tren.en-fila { flex-direction: row; align-items: flex-end; gap: var(--s2); }
 .sube-fila { display: flex; align-items: flex-end; gap: var(--hueco); }
-.sube-fila:not(:first-child) { padding-left: var(--caja-loco); } /* bajo la locomotora del primero */
-.sube-tren.en-fila .sube-fila:not(:first-child) { padding-left: 0; }
+.sube-tren:not(.en-fila) .sube-fila:not(:first-child) { padding-left: var(--caja-loco); } /* bajo la locomotora del primero */
 .sube-tren svg { display: block; }
 .sube-pista { outline: 4px solid var(--calendula); outline-offset: 2px; }
 

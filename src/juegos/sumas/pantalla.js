@@ -43,10 +43,10 @@ const fichaPasajero = () => ({ html: elPasajero({ estado: 'arrastrada' }), ancho
 // `asientos` son los de todos los vagones en orden (el primero del primer vagón, ..., el décimo del primero, el primero del segundo...).
 function trenDe(reto, apaisado) {
   const [vagones, total] = [vagonesDe(reto), sentados(reto)];
-  const llena = vagones === 2; // el primer vagón puede llenarse: su "10" ocupa sitio siempre y se dibuja cuando hay 10
   const cajas = Array.from({ length: vagones }, (_, i) => vagonEnVia({
     ocupados: Math.max(0, Math.min(total - i * ASIENTOS, ASIENTOS)), ancho: ANCHO_VAGON_SUBE, clase: 'sube-vagon', via: 17,
-    etiqueta: llena && i === 0 ? { ...ETIQUETA, oculta: total < ASIENTOS } : null,
+    etiqueta: vagones === 2 && i === 0 ? // con dos vagones, el "10" del primero ocupa sitio siempre y se dibuja cuando se llena
+      { ...ETIQUETA, oculta: total < ASIENTOS } : null,
   }));
   const elemento = div(apaisado ? 'sube-tren en-fila' : 'sube-tren');
   elemento.style.cssText = `--hueco:${HUECO_VAGONES}px;--via:${VIA}px;--caja-loco:${CAJA_LOCO}px`;
@@ -169,7 +169,7 @@ export function subeYBaja(contenedor, { ancho, ir, estado, almacen, perfil, ajus
       const bajados = div('sube-bajados');
       bajados.innerHTML = Array.from({ length: Math.min(reto.hechos, porFila) }, () => elPasajero()).join('');
       anden.append(bajados);
-      const papelera = papeleraArrastre(zona, anden);
+      const papelera = papeleraArrastre(zona, anden, false); // el pasajero no se recoloca en el tren: manda el puntero
       const ultimo = () => asientos[sentados(reto) - 1]; // siempre baja el último sentado
       trenEl.classList.add('quitable');
       arrastrable(trenEl, {

@@ -5,9 +5,10 @@
 import { cut, ficha, PALETA, pegatina } from '../recortes/recortes.js';
 import { div } from './dom.js';
 import { iconoSvg } from './iconos.js';
+import { ASIENTOS, POR_FILA } from './medidas-vagon.js';
 
-export const ASIENTOS = 10; // asientos de cada vagón (2 filas de 5)
-export const POR_FILA = ASIENTOS / 2; // asientos (y vagones del tren completo) por fila
+export { ASIENTOS, POR_FILA };
+
 const TINTA = PALETA.carbon[0];
 
 export const LADO_PASAJERO = 56; // el pasajero del andén y de la mano; sentado mide ASIENTO
@@ -33,7 +34,14 @@ export function pegatinaNumero({ id, valor, ancho, alto, x, y, tamano, color }) 
 // ---------- pasajeros y vagón abierto ----------
 
 // El pasajero: un círculo chicle con dos ojos carbón (pegatinas: se hunden con la cara). `estado`: reposo (en el andén), arrastrada o encajada (sentado, sobre el vagón cobalto).
+const pasajeros = new Map(); // el dibujo depende solo de (lado, estado, fondo): se hace una vez
 export function pasajero({ lado, estado = 'reposo', fondo = 'kraft' }) {
+  const clave = `${lado}|${estado}|${fondo}`;
+  if (!pasajeros.has(clave)) pasajeros.set(clave, dibujarPasajero({ lado, estado, fondo }));
+  return pasajeros.get(clave);
+}
+
+function dibujarPasajero({ lado, estado, fondo }) {
   const d = Math.max(2, 0.16 * lado);
   const ojo = cut('circulo', d, d, { id: 'tren/ojo' });
   const ojos = [0.21, 0.59].map((x) => pegatina({ recorte: ojo, color: 'carbon', x: x * lado - d / 2, y: 0.42 * lado - d / 2 })).join(''); // un poco hacia la locomotora (a la izquierda)

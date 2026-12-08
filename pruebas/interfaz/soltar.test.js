@@ -56,3 +56,12 @@ test('rectQuitar envuelve a todos los hijos de la zona de abajo y es null si no 
   assert.deepEqual(rectQuitar(inferior), { left: 0, top: 120, right: 328, bottom: 420, width: 328, height: 300 });
   assert.equal(rectQuitar({ children: [] }), null);
 });
+
+test('lo que no se recoloca (Robot, Tren, Sube y baja) se quita según el puntero, aunque el fantasma, 40 px más arriba, caiga en el escenario', () => {
+  const escenario = caja(0, 0, 100, 100);
+  const zona = { children: [caja(0, 120, 100, 96)] };
+  const pos = { x: 50, y: 140, centroX: 50, centroY: 100 }; // el dedo en lo alto del panel; su fantasma, en el borde del escenario
+  assert.equal(destinoSoltar(pos, escenario.getBoundingClientRect(), rectQuitar(zona), false), 'quitar');
+  assert.equal(crearSoltar(escenario, zona)({ alQuitar() {} })(pos), QUITADA);
+  assert.equal(crearSoltar(escenario, zona)({ alQuitar() {} })({ x: 50, y: 60, centroX: 50, centroY: 20 }), false, 'soltar en el escenario lo devuelve');
+});

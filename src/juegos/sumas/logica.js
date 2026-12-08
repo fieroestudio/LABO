@@ -12,7 +12,7 @@ import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir } from '../../datos/azar.js';
 import { NIVELES } from '../../datos/progreso.js';
 import { hayPista, pistasTrasReto } from '../../interfaz/pista.js';
-import { ASIENTOS } from '../../interfaz/vagon.js';
+import { ASIENTOS } from '../../interfaz/medidas-vagon.js';
 
 // Los tipos de reto de la tanda según los retos que lleva. La resta, alguna vez: nunca la primera ni seguidas.
 export const REPARTO = {
