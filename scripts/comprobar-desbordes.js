@@ -70,6 +70,12 @@ const PANTALLAS = [
   { nombre: 'collar: cadena oída', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'ESCUCHA', { esperar: 1600 }] },
   { nombre: 'collar con 8 retos (tira de 8)', ajustes: { retos: 8, collar: 'larga' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS'] },
   { nombre: 'collar: cadena de 12 (muy larga, tira de 8)', montar: 'collar-12', pasos: ['JUGAR'] },
+  { nombre: 'collar HASTA FALLAR: sin tira, 1 cuenta', ajustes: { collarCadena: 'hasta-fallar' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS'] },
+  { nombre: 'collar HASTA FALLAR: cadena de 30 (cordón deslizante)', montar: 'collar-hf-30', pasos: ['JUGAR'] },
+  { nombre: 'collar HASTA FALLAR: cordón cerrándose tras el fallo', montar: 'collar-hf-cierre', pasos: ['JUGAR', { esperar: 900 }] },
+  { nombre: 'collar HASTA FALLAR: final con récord', montar: 'collar-hf-fin-record', pasos: ['JUGAR'] },
+  { nombre: 'collar HASTA FALLAR: final con el más largo', montar: 'collar-hf-fin-mas-largo', pasos: ['JUGAR'] },
+  { nombre: 'collar HASTA FALLAR: collar completo', montar: 'collar-hf-fin-completo', pasos: ['JUGAR'] },
   { nombre: 'collar: opción entera', ajustes: { collar: 'larga', collarCadena: 'entera' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'ESCUCHA', { esperar: 800 }] },
   { nombre: 'eco con 8 retos (tira de 8)', ajustes: { retos: 8, eco: 'largas' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS'] },
   { nombre: 'taller fácil: palabra de 6 letras (8 fichas, 3 filas)', montar: 'taller-6', pasos: ['JUGAR'] },
@@ -147,6 +153,7 @@ const PANTALLAS = [
   { nombre: 'rincón: ajuste de completa la palabra', ajustes: { completa: 'dos-huecos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 2 }] },
   { nombre: 'rincón: ajuste de eco (la más larga)', ajustes: { eco: 'xilofono' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 3 }] },
   { nombre: 'rincón: ajuste del collar (la más larga)', ajustes: { collar: 'muy-larga' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
+  { nombre: 'rincón: ajuste del collar con HASTA FALLAR', ajustes: { collarCadena: 'hasta-fallar' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
   { nombre: 'rincón: ajuste del collar con la cadena entera', ajustes: { collar: 'muy-larga', collarCadena: 'entera' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
   { nombre: 'rincón: ajuste de robot (la más larga)', ajustes: { robot: 'obstaculos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
   { nombre: 'rincón: ajuste de robot con ver el camino activado', ajustes: { robot: 'obstaculos', robotCamino: 'si' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
@@ -279,6 +286,35 @@ async function montar(cual) {
     for (let i = 0; i < 7; i++) tanda = logica.avanzar(tanda);
     app.replaceChildren();
     collar(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda: logica.escuchado(tanda), vistos: { collar: Promise.resolve(true) } }, almacen, perfil, ajustes: {} });
+  }
+  if (cual.startsWith('collar-hf')) { // HASTA FALLAR: cadena larga ya escuchada, cordón cerrándose o pantalla final
+    const { collar } = await import('./src/juegos/collar/pantalla.js');
+    const logica = await import('./src/juegos/collar/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    let tanda = logica.nuevaTanda({ cadena: 'hasta-fallar' });
+    for (let i = 0; i < (cual === 'collar-hf-30' ? 29 : 11); i++) tanda = logica.avanzar(tanda);
+    tanda = logica.escuchado(tanda);
+    const vistos = { collar: Promise.resolve(true) };
+    const estado = { tanda, vistos };
+    if (cual === 'collar-hf-cierre') { // el primer pad que no toca: se cierra el cordón y sale el final
+      const mal = [0, 1, 2, 3].find((p) => p !== tanda.reto.secuencia[0]);
+      estado.masLargo = 5;
+      app.replaceChildren();
+      collar(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil, ajustes: {} });
+      app.querySelectorAll('.pad')[mal].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      return;
+    }
+    if (cual.startsWith('collar-hf-fin')) {
+      const final = logica.terminarHastaFallar(cual === 'collar-hf-fin-completo' ? { ...tanda, reto: { ...tanda.reto, hechas: 30, secuencia: Array.from({ length: 30 }, (_, i) => i % 2) } } : { ...tanda, fallado: true });
+      estado.tanda = final;
+      estado.finSonado = true;
+      estado.logro = cual === 'collar-hf-fin-record' ? logica.logroHastaFallar(final.cuentas, 5) : logica.logroHastaFallar(final.cuentas, cual === 'collar-hf-fin-completo' ? 5 : 29);
+    }
+    app.replaceChildren();
+    collar(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil, ajustes: {} });
   }
   if (cual === 'robot-obst') { // nivel obstáculos con 8 retos: el último, con 3 obstáculos y la tira llena (los primeros bloques de la ayuda)
     const { robot } = await import('./src/juegos/robot/pantalla.js');

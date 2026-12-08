@@ -33,6 +33,8 @@ export const RETOS = [
   `AUTO en cada juego: el nivel cambia al acabar una tanda. Sube tras ${SUBE_TRAS} tandas sin atascarse y baja si se atasca en la mitad de los retos. Atascarse es fallar 2 veces el mismo reto.`,
 ];
 
+const ETIQUETA_CADENA = { pasos: 'UNA POR RETO', entera: 'ENTERA', 'hasta-fallar': 'HASTA FALLAR' };
+
 // El segundo ajuste de la pantalla de un juego: su botón (ajuste de `OPCIONES`) y la línea que lo explica.
 export const EXTRA = {
   robot: { // nivel 2: dibujar por dónde irá el monstruo mientras se ponen las flechas
@@ -42,8 +44,8 @@ export const EXTRA = {
   },
   collar: {
     ajuste: 'collarCadena',
-    etiqueta: (valor) => `CADENA:\n${valor === 'entera' ? 'ENTERA' : 'UNA POR RETO'}`,
-    texto: 'CADENA: UNA POR RETO, cada reto añade un sonido. ENTERA, cada reto crece de 1 hasta el final; las tandas duran bastante más: mejor con 3 retos.',
+    etiqueta: (valor) => `CADENA:\n${ETIQUETA_CADENA[valor]}`,
+    texto: 'CADENA: UNA POR RETO, un sonido más por reto. ENTERA, cada reto crece de 1 al final (mejor con 3). HASTA FALLAR, hasta el primer fallo: para mayores.',
   },
 };
 

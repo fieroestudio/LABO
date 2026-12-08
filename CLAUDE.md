@@ -83,6 +83,7 @@ Decidido: copia de seguridad (exportar e importar en un archivo) desde el rincó
 - Tandas cortas con final. Sin puntos, rachas, monedas, premios al azar, cuentas atrás, anuncios ni notificaciones.
 - Nada arranca solo; salir siempre es fácil; nunca se corta a mitad de reto.
 - Todo juego con retos recibe `retos` (3, 5 u 8) y su nivel (`ajustes.progreso.<juego>.nivel`: lo mueve la dificultad automática de `datos/progreso.js`; los retos, `datos/ajustes.js`); su `logica.js` define el reparto para cada tamaño en una tabla y tiene test. La tira sale de la tanda, nunca de una constante.
+- Excepción decidida por Adrian (08/12/2026): Collar, modo HASTA FALLAR (ajuste del rincón, apagado por defecto, para niños mayores). Rompe a propósito "tandas con final", "sin récords" y "el fallo no corta": la cadena crece hasta el primer fallo (tope 30) y la pantalla final dice cuántas cuentas y el collar más largo (`datos/record-collar.js`). Nunca se ve un número mientras se juega y no cuenta para la dificultad automática. No se extiende a otros juegos.
 - El monstruo no habla ni presiona. LABO es el nombre de la app, nunca de un personaje.
 
 ## Fase 1 (sección 12)
