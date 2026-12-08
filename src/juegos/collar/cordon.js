@@ -21,6 +21,20 @@ export function medidasCordon(total, ancho) {
   return { paso, punta, ancho: 2 * punta + CUENTA + (total - 1) * paso };
 }
 
+const PASO_MIN = 30;                 // lo más junto que se ponen las cuentas cuando la cadena no cabe (24 + 6 de hilo)
+
+// Cuántas cuentas caben a la vez en `ancho` píxeles con el paso mínimo (10 en 320 px).
+export const maxVisibles = (ancho) => Math.max(1, Math.floor((ancho - CUENTA - 2 * PUNTA_MIN) / PASO_MIN) + 1);
+
+// La cuenta de la izquierda de la ventana. Cadena que cabe: 0. Si no, antes de escuchar se ve el final (la cuenta nueva entra
+// por la derecha); al repetir, la cuenta que toca llenar se queda en el último tercio de la ventana, siempre a la vista.
+export function ventanaCordon({ total, hechas, escuchado, visibles }) {
+  const ultima = Math.max(0, total - visibles);
+  if (!escuchado) return ultima;
+  const toca = Math.min(hechas, total - 1);
+  return Math.max(0, Math.min(ultima, toca - Math.floor((2 * visibles) / 3)));
+}
+
 // Los trozos de hilo: uno por hueco entre cuentas y uno a cada punta, solapando por debajo de las cuentas.
 function trozos({ paso, punta, ancho }, total) {
   const xs = [[0, punta + SOLAPE - 2], ...Array.from({ length: total - 1 }, (_, i) => [punta + CUENTA + i * paso - SOLAPE, paso - CUENTA + 2 * SOLAPE])];
@@ -29,19 +43,30 @@ function trozos({ paso, punta, ancho }, total) {
 }
 
 // `colores[i]`: el color de la cuenta i. Las `hechas` primeras están llenas. `ancho`: lo que hay para el cordón.
-export function cordonDeCuentas({ colores, hechas, ancho }) {
+// Si la cadena no cabe, el cordón es una ventana fija y las cuentas se deslizan dentro (solo `transform`); `desdeAntes` es
+// dónde estaba la ventana, para que el cambio se vea correr. `el.desde` dice dónde queda.
+export function cordonDeCuentas({ colores, hechas, escuchado, ancho, desdeAntes }) {
   const total = colores.length;
-  const medidas = medidasCordon(total, ancho);
+  const visibles = Math.min(total, maxVisibles(ancho));
+  const medidas = medidasCordon(visibles, ancho);
+  const pista = { ...medidas, ancho: medidas.ancho + (total - visibles) * medidas.paso };
+  const desde = ventanaCordon({ total, hechas, escuchado, visibles });
   const el = document.createElement('div');
   el.className = 'cordon';
   el.setAttribute('role', 'img');
   el.setAttribute('aria-label', `${hechas} DE ${total}`);
   el.style.width = `${medidas.ancho}px`;
   el.style.height = `${ALTO}px`;
-  const hilo = `<svg class="cordon-hilo" width="${medidas.ancho}" height="${ALTO}" viewBox="0 0 ${medidas.ancho} ${ALTO}" aria-hidden="true">${trozos(medidas, total).join('')}</svg>`;
+  const hilo = `<svg class="cordon-hilo" width="${pista.ancho}" height="${ALTO}" viewBox="0 0 ${pista.ancho} ${ALTO}" aria-hidden="true">${trozos(pista, total).join('')}</svg>`;
   const cuentas = colores.map((color, i) => `<span class="cuenta" style="left:${medidas.punta + i * medidas.paso}px">${ficha({
     recorte: cut('circulo', CUENTA, CUENTA, { id: `cordon/cuenta/${i}` }), color, fondo: 'kraft', estado: i < hechas ? 'encajada' : 'hueco',
   })}</span>`);
-  el.innerHTML = hilo + cuentas.join('');
+  el.innerHTML = `<div class="cordon-pista" style="width:${pista.ancho}px">${hilo + cuentas.join('')}</div>`;
+  el.desde = desde;
+  const pistaEl = el.firstChild;
+  const mover = (d) => { pistaEl.style.transform = `translateX(${-d * medidas.paso}px)`; };
+  const inicio = desdeAntes === undefined ? desde : Math.max(0, Math.min(total - visibles, desdeAntes)); // tras girar la ventana puede ser otra
+  mover(inicio);
+  if (inicio !== desde) requestAnimationFrame(() => requestAnimationFrame(() => mover(desde)));
   return el;
 }

@@ -1,5 +1,5 @@
 // LABO — Eco de ritmos (puerta Música): la app toca una secuencia de pads y el niño la repite, al ritmo que quiera.
-// Tanda de 5 retos con tira arriba. La secuencia solo suena cuando el niño pulsa ESCUCHA. Un fallo no suena a error:
+// Tanda de 5 retos con tira arriba. La secuencia suena cuando el niño pulsa ESCUCHA, y sola a los 600 ms de pulsar SIGUIENTE (no al entrar ni tras un fallo). Un fallo no suena a error:
 // el pad suena como cualquier instrumento y las marcas vuelven a vacío (hay que repetir desde la primera nota).
 // Tras dos fallos en el reto, ESCUCHA se rodea de caléndula (pista: volver a oír; nunca por tiempo ni toca solo).
 // Todo lo que importa vive en `estado` (la tanda): girar el móvil redibuja desde él.
@@ -9,7 +9,7 @@ import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, rebotar } from '../../interfaz/dom.js';
-import { barraInferior, crearMesa, PADS } from '../../interfaz/pads.js';
+import { barraInferior, crearMesa, PADS, sonarSola } from '../../interfaz/pads.js';
 import { manoFantasma } from '../../interfaz/mano.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
@@ -31,6 +31,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes })
   const secuencia = grupo(); // lo que suena de la secuencia: cancelarlo no deja sonidos colgados
   let limpiarPantalla = () => {};
   let sonando = false;
+  let cerrando = false; // la última nota ya está bien: en el breve aviso de antes de SIGUIENTE, ESCUCHA no hace nada
   const mesa = crearMesa(plazos.esperar);
 
   const esperar = (ms, hacer) => { plazos.esperar(ms).then(hacer); };
@@ -55,7 +56,9 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes })
 
   function construir() {
     const { tanda } = estado;
+    cerrando = false;
     if (tanda.terminada) {
+      estado.aOir = false;
       if (!estado.finSonado) {
         estado.finSonado = true;
         finalDeTanda();
@@ -97,6 +100,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes })
       estado.tanda = nueva;
       const fallo = !acierto && antes.reto.escuchado;
       if (retoCompleto(nueva)) {
+        cerrando = true;
         esperar(AVISO_COMPLETO, () => { retoLogrado(); dibujar(); });
       } else if (pista(antes) !== pista(nueva)) { // la pista se enciende (2.º fallo): redibujar
         dibujar();
@@ -111,9 +115,10 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes })
     };
 
     const cajaPads = div('eco-pads');
-    // Escuchar: la secuencia no suena sola. Mientras suena, ESCUCHA se ve inactivo y los pads no responden.
+    // Escuchar. Mientras suena, ESCUCHA se ve inactivo y los pads no responden.
     const escucha = () => {
-      if (sonando) return;
+      if (sonando || cerrando) return;
+      estado.aOir = false;
       sonando = true;
       pantalla.classList.add('escuchando');
       mesa.reproducir({
@@ -128,7 +133,7 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes })
     const { inferior, botonEscucha } = barraInferior({
       completo, ultimo: tanda.indice + 1 === totalRetos(tanda), conPista, estado, esperar: plazos.esperar,
       alEscuchar: escucha,
-      alSiguiente: () => { estado.tanda = avanzar(estado.tanda); dibujar(); },
+      alSiguiente: () => { estado.tanda = avanzar(estado.tanda); estado.aOir = true; dibujar(); },
     });
     // La demostración enseña la jugada que tocaría ahora; no toca la partida.
     const demostrar = () => {
@@ -166,6 +171,8 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes })
 
     demostrarLaPrimeraVez({ estado, almacen, perfil, juego: JUEGO, pantalla, esperar: plazos.esperar, demostrar });
 
-    return cancelarMano;
+    const cancelarSonido = sonarSola({ estado, esperar: plazos.esperar, escucha });
+
+    return () => { cancelarMano(); cancelarSonido(); };
   }
 }

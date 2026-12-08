@@ -16,7 +16,7 @@ function azarCon(semilla) {
   };
 }
 const sinTresSeguidos = (s) => s.every((p, i) => i < 2 || !(p === s[i - 1] && p === s[i - 2]));
-const NIVELES_COLLAR = ['corta', 'media', 'larga'];
+const NIVELES_COLLAR = ['corta', 'media', 'larga', 'muy-larga'];
 
 test('el nivel de los ajustes y las tablas hablan de los mismos niveles', () => {
   assert.deepEqual(NIVELES.collar.lista, NIVELES_COLLAR);
@@ -30,33 +30,35 @@ test('el nivel de los ajustes y las tablas hablan de los mismos niveles', () => 
   }
 });
 
-test('REPARTO_PASOS: el largo sube de uno en uno y donde baja empieza una cadena nueva', () => {
-  for (const nivel of NIVELES_COLLAR) {
+test('REPARTO_PASOS: una sola cadena por tanda que empieza en 2, 3, 4 o 5 y gana una nota por reto', () => {
+  NIVELES_COLLAR.forEach((nivel, k) => {
     for (const retos of [3, 5, 8]) {
       const largos = REPARTO_PASOS[nivel][retos];
-      largos.forEach((l, i) => assert.ok(i === 0 || l === largos[i - 1] + 1 || l < largos[i - 1], `${nivel} ${retos}`));
-      assert.ok(Math.max(...largos) <= 7);
+      assert.deepEqual(largos, Array.from({ length: retos }, (_, i) => 2 + k + i), `${nivel} ${retos}`);
     }
-  }
-  assert.deepEqual(REPARTO_PASOS.corta[8], [1, 2, 3, 4, 1, 2, 3, 4]);
+  });
+  assert.deepEqual(REPARTO_PASOS.corta[8], [2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(Math.max(...REPARTO_PASOS['muy-larga'][8]), 12);
+  assert.deepEqual(REPARTO_ENTERA['muy-larga'], { 3: [6, 6, 7], 5: [6, 6, 7, 7, 7], 8: [6, 6, 6, 6, 7, 7, 7, 7] });
 });
 
-test('en "pasos" cada reto es el anterior más una nota, y la cadena nueva empieza donde baja el largo', () => {
-  for (let semilla = 0; semilla < 100; semilla++) {
-    const azar = azarCon(semilla);
-    let tanda = nuevaTanda({ azar, retos: 8, nivel: 'corta' });
-    const vistos = [];
-    while (!tanda.terminada) {
-      const { secuencia, ronda } = tanda.reto;
-      assert.equal(ronda, secuencia.length);
-      assert.ok(sinTresSeguidos(secuencia), secuencia.join());
-      vistos.push(secuencia);
-      tanda = avanzar(tanda, azar);
-    }
-    assert.deepEqual(vistos.map((s) => s.length), REPARTO_PASOS.corta[8]);
-    for (let i = 1; i < vistos.length; i++) {
-      if (vistos[i].length > vistos[i - 1].length) assert.deepEqual(vistos[i].slice(0, -1), vistos[i - 1]);
-      else assert.notDeepEqual(vistos[i], vistos[i - 1]);
+test('en "pasos" cada reto es el anterior más una nota, en todas las combinaciones', () => {
+  for (let semilla = 0; semilla < 50; semilla++) {
+    for (const nivel of NIVELES_COLLAR) {
+      for (const retos of [3, 5, 8]) {
+        const azar = azarCon(semilla);
+        let tanda = nuevaTanda({ azar, retos, nivel });
+        const vistos = [];
+        while (!tanda.terminada) {
+          const { secuencia, ronda } = tanda.reto;
+          assert.equal(ronda, secuencia.length);
+          assert.ok(sinTresSeguidos(secuencia), secuencia.join());
+          vistos.push(secuencia);
+          tanda = avanzar(tanda, azar);
+        }
+        assert.deepEqual(vistos.map((s) => s.length), REPARTO_PASOS[nivel][retos]);
+        for (let i = 1; i < vistos.length; i++) assert.deepEqual(vistos[i].slice(0, -1), vistos[i - 1]);
+      }
     }
   }
 });
@@ -64,7 +66,7 @@ test('en "pasos" cada reto es el anterior más una nota, y la cadena nueva empie
 test('la tanda de por defecto: 5 retos, "pasos", nivel corta', () => {
   const tanda = nuevaTanda({ azar: azarCon(1) });
   assert.equal(tanda.cadena, 'pasos');
-  assert.deepEqual(tanda.largos, [1, 2, 3, 4, 5]);
+  assert.deepEqual(tanda.largos, [2, 3, 4, 5, 6]);
   assert.equal(totalRetos(tanda), 5);
   assert.ok(PROPUESTAS.includes(tanda.propuesta));
   assert.equal(tanda.reto.escuchado, false);

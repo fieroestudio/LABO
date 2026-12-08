@@ -69,7 +69,7 @@ const PANTALLAS = [
   { nombre: 'collar: cadena sonando', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'ESCUCHA', { esperar: 300 }] },
   { nombre: 'collar: cadena oída', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'ESCUCHA', { esperar: 1600 }] },
   { nombre: 'collar con 8 retos (tira de 8)', ajustes: { retos: 8, collar: 'larga' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS'] },
-  { nombre: 'collar: cadena de 7 con la tira de 8', montar: 'collar-7', pasos: ['JUGAR'] },
+  { nombre: 'collar: cadena de 12 (muy larga, tira de 8)', montar: 'collar-12', pasos: ['JUGAR'] },
   { nombre: 'collar: opción entera', ajustes: { collar: 'larga', collarCadena: 'entera' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'ESCUCHA', { esperar: 800 }] },
   { nombre: 'eco con 8 retos (tira de 8)', ajustes: { retos: 8, eco: 'largas' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS'] },
   { nombre: 'taller fácil: palabra de 6 letras (8 fichas, 3 filas)', montar: 'taller-6', pasos: ['JUGAR'] },
@@ -146,8 +146,8 @@ const PANTALLAS = [
   { nombre: 'rincón: ajuste de taller', ajustes: { taller: 'dificil' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 1 }] },
   { nombre: 'rincón: ajuste de completa la palabra', ajustes: { completa: 'dos-huecos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 2 }] },
   { nombre: 'rincón: ajuste de eco (la más larga)', ajustes: { eco: 'xilofono' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 3 }] },
-  { nombre: 'rincón: ajuste del collar (la más larga)', ajustes: { collar: 'larga' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
-  { nombre: 'rincón: ajuste del collar con la cadena entera', ajustes: { collar: 'larga', collarCadena: 'entera' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
+  { nombre: 'rincón: ajuste del collar (la más larga)', ajustes: { collar: 'muy-larga' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
+  { nombre: 'rincón: ajuste del collar con la cadena entera', ajustes: { collar: 'muy-larga', collarCadena: 'entera' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
   { nombre: 'rincón: ajuste de robot (la más larga)', ajustes: { robot: 'obstaculos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
   { nombre: 'rincón: ajuste de robot con ver el camino activado', ajustes: { robot: 'obstaculos', robotCamino: 'si' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
   { nombre: 'rincón: ajuste de tren', ajustes: { tren: 'decenas' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 6 }] },
@@ -268,15 +268,15 @@ async function montar(cual) {
     app.replaceChildren();
     eco(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda: logica.escuchado(tanda), vistos: { 'eco-ritmos': Promise.resolve(true) } }, almacen, perfil, ajustes: {} });
   }
-  if (cual === 'collar-7') { // el último reto de 8 largos: una cadena de 7 notas, ya escuchada, bajo la tira de 8 marcas
+  if (cual === 'collar-12') { // el último reto de 8 largos de MUY LARGA: una cadena de 12 notas, ya escuchada, en un cordón que se desliza
     const { collar } = await import('./src/juegos/collar/pantalla.js');
     const logica = await import('./src/juegos/collar/logica.js');
     const { abrirAlmacen } = await import('./src/datos/almacen.js');
     const { perfilPrincipal } = await import('./src/datos/perfiles.js');
     const almacen = await abrirAlmacen();
     const perfil = await perfilPrincipal(almacen);
-    let tanda = logica.nuevaTanda({ retos: 5, nivel: 'larga' });
-    for (let i = 0; i < 4; i++) tanda = logica.avanzar(tanda);
+    let tanda = logica.nuevaTanda({ retos: 8, nivel: 'muy-larga' });
+    for (let i = 0; i < 7; i++) tanda = logica.avanzar(tanda);
     app.replaceChildren();
     collar(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda: logica.escuchado(tanda), vistos: { collar: Promise.resolve(true) } }, almacen, perfil, ajustes: {} });
   }

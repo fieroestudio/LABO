@@ -8,7 +8,7 @@ export const NIVEL = {
   taller: { facil: 'FÁCIL', medio: 'MEDIO', dificil: 'DIFÍCIL' },
   completa: { 'un-hueco': '1 HUECO', 'dos-huecos': '2 HUECOS' },
   eco: { cortas: 'CORTAS', medias: 'MEDIAS', largas: 'LARGAS', xilofono: 'XILÓFONO' },
-  collar: { corta: 'CORTA', media: 'MEDIA', larga: 'LARGA' },
+  collar: { corta: 'CORTA', media: 'MEDIA', larga: 'LARGA', 'muy-larga': 'MUY LARGA' },
   robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
   tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
   sumas: { 'hasta-10-poco': '10 FÁCIL', 'hasta-10': 'HASTA 10', 'pasar-10': 'PASAR 10', 'hasta-20': 'HASTA 20' },
@@ -71,8 +71,8 @@ export const JUEGO = {
     },
   },
   collar: {
-    intro: 'Escucha unos sonidos y los repite; en cada reto la misma cadena tiene un sonido más.',
-    niveles: { corta: 'hasta 4 o 5 sonidos.', media: 'hasta 5 o 6.', larga: 'hasta 6 o 7.' },
+    intro: 'Repite los sonidos que oye; cada reto añade uno.',
+    niveles: { corta: 'de 2 a 4, 6 o 9 sonidos.', media: 'de 3 a 5, 7 o 10.', larga: 'de 4 a 6, 8 u 11.', 'muy-larga': 'de 5 a 7, 9 o 12.' },
   },
   robot: {
     intro: 'Lleva al monstruo a la galleta con flechas.',
