@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { anadirPieza, cambiarTam, escenaVacia, girar, mover, quitar, pintar, alFrente } from '../../src/interfaz/escena.js';
+import { GOMA, anadirPieza, cambiarTam, escenaVacia, girar, mover, quitar, pintar, alFrente } from '../../src/interfaz/escena.js';
 import { fichaPieza } from '../../src/interfaz/monstruo.js';
 import { aMarco, anadirTrazo, deMarco, deshacerTrazo, geometria, hayPintura, simplificar, situar } from '../../src/interfaz/pintura.js';
 
@@ -145,4 +145,31 @@ test('el id del recorte es el mismo para el mismo dibujo y distinto si cambia el
   const id = (giro) => fichaPieza({ pieza: 'cuerpo-circulo', lado: 96, giro, color: 'cobalto', pintura: p }).match(/clipPath id="([^"]+)"/)[1];
   assert.equal(id(0), id(0));
   assert.notEqual(id(0), id(45));
+});
+
+test('la goma solo se guarda en los cuerpos que ya llevan pintura, y DESHACER la quita', () => {
+  const e = monstruo();
+  assert.equal(anadirTrazo(e, trazo(linea(100, 200, 140, 200), { color: GOMA }), G), e); // sin pintura no guarda nada
+  const pintado = anadirTrazo(e, trazo(linea(100, 200, 140, 200)), G);
+  const borrado = anadirTrazo(pintado, trazo(linea(110, 200, 130, 200), { color: GOMA }), G);
+  const [izq, der] = [borrado.piezas[0], borrado.piezas[1]];
+  assert.deepEqual(izq.pintura.map((t) => [t.t, t.color]), [[1, 'calendula'], [2, GOMA]]);
+  assert.equal(der.pintura, undefined);
+  assert.deepEqual(deshacerTrazo(borrado), pintado);
+});
+
+test('un trazo de goma que cruza un cuerpo pintado y otro sin pintar solo se guarda en el primero', () => {
+  const pintado = anadirTrazo(monstruo(), trazo(linea(100, 200, 140, 200)), G);
+  const borrado = anadirTrazo(pintado, trazo(linea(100, 200, 300, 200), { color: GOMA }), G);
+  assert.equal(borrado.piezas[0].pintura.length, 2);
+  assert.equal(borrado.piezas[1].pintura, undefined);
+});
+
+test('un trazo de goma se dibuja con la cara del cuerpo, y la sigue si cambia de color', () => {
+  const pintura = [{ t: 1, color: 'calendula', grosor: 0.2, puntos: [[0.3, 0.5], [0.7, 0.5]] }, { t: 2, color: GOMA, grosor: 0.2, puntos: [[0.4, 0.5], [0.6, 0.5]] }];
+  const svg = (color) => fichaPieza({ pieza: 'cuerpo-circulo', lado: 128, color, pintura });
+  assert.match(svg('cobalto'), /style="stroke:var\(--cara\)"/);
+  assert.match(svg('cobalto'), /--cara:#[0-9A-Fa-f]{6}/);
+  assert.notEqual(svg('cobalto'), svg('tomate'));
+  assert.doesNotMatch(svg('cobalto'), /goma/);
 });

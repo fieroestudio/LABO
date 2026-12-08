@@ -19,7 +19,7 @@ import { preguntaSalirSinGuardar } from '../../interfaz/pregunta.js';
 import { situar } from '../../interfaz/pintura.js';
 import { guardarMonstruo, monstruoDeCasa } from '../../datos/monstruos.js';
 import {
-  COLORES, CONSIGNA, GROSOR, GROSOR_INICIAL, anadirTrazo, colorInicial, deshacerTrazo, geometria, hayPintura,
+  COLORES_BROCHA, CONSIGNA, GOMA, GROSOR, GROSOR_INICIAL, anadirTrazo, colorInicial, deshacerTrazo, geometria, hayPintura,
 } from './logica.js';
 
 const ANCHO_HAZ = 320;
@@ -96,18 +96,19 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
   const cambiar = (escena) => { estado.escena = escena; estado.paleta = false; dibujar(); };
   const elegirGrosor = (grosor) => () => { estado.grosor = grosor; estado.paleta = false; dibujar(); };
 
+  const conGoma = () => estado.color === GOMA; // `estado.color` cambia sin reconstruir la pantalla
   const botones = () => herramientas({
     ancho: apaisado ? ANCHO_HERRAMIENTAS_APAISADO : ancho,
     porFila: apaisado ? 2 : 4,
     herramientas: [
-      { etiqueta: 'COLOR', icono: 'paleta', color: estado.color, seleccionada: estado.paleta, alPulsar: () => { estado.paleta = !estado.paleta; dibujar(); } },
+      { etiqueta: 'COLOR', icono: conGoma() ? 'goma' : 'paleta', color: conGoma() ? 'papel' : estado.color, seleccionada: estado.paleta, alPulsar: () => { estado.paleta = !estado.paleta; dibujar(); } },
       { etiqueta: 'GORDA', icono: 'gorda', seleccionada: estado.grosor === 'gorda', alPulsar: elegirGrosor('gorda') },
       { etiqueta: 'FINA', icono: 'fina', seleccionada: estado.grosor === 'fina', alPulsar: elegirGrosor('fina') },
       { etiqueta: 'DESHACER', icono: 'borrar', inactiva: !hayPintura(estado.escena), alPulsar: () => cambiar(deshacerTrazo(estado.escena)) },
     ],
   });
   const colores = () => paleta({
-    colores: COLORES.map((nombre) => ({ nombre, etiqueta: NOMBRES_COLOR[nombre] })),
+    colores: COLORES_BROCHA.map((nombre) => (nombre === GOMA ? { nombre, etiqueta: 'GOMA', icono: 'goma' } : { nombre, etiqueta: NOMBRES_COLOR[nombre] })),
     actual: estado.color,
     alElegir: (color) => { estado.color = color; estado.paleta = false; dibujar(); },
   });
@@ -118,28 +119,30 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
     const { width, height } = papel.getBoundingClientRect();
     if (!(width > 0 && height > 0)) return;
     const g = geometria(lienzo, width, height);
-    const zonas = [];
+    const zonas = []; // { contornos, color }: con la goma, cada zona se pinta con su propio color (anadirTrazo solo guarda en los cuerpos pintados)
     const pieza = (p) => {
       const s = situar(p, g);
       const [izquierda, arriba] = [s.cx - s.lado / 2, s.cy - s.alto / 2];
       const el = div('pieza');
       el.style.cssText = `left:${izquierda}px;top:${arriba}px`;
       el.innerHTML = fichaPieza({ pieza: p.pieza, lado: s.lado, giro: p.giro, color: p.color, pintura: p.pintura });
-      if (p.color) zonas.push(contornosDe({ pieza: p.pieza, lado: s.lado, giro: p.giro }).map((c) => c.map((q) => ({ x: q.x + izquierda, y: q.y + arriba }))));
+      if (p.color) zonas.push({ color: PALETA[p.color][0], contornos: contornosDe({ pieza: p.pieza, lado: s.lado, giro: p.giro }).map((c) => c.map((q) => ({ x: q.x + izquierda, y: q.y + arriba }))) });
       return el;
     };
     const todas = capas(estado.escena);
     const cuerpos = todas.filter((p) => p.color).map(pieza);
     const caras = todas.filter((p) => !p.color).map(pieza);
     const lienzoBrocha = brocha({
-      zonas, color: PALETA[estado.color][0], grosor: GROSOR[estado.grosor],
+      zonas, color: conGoma() ? null : PALETA[estado.color][0], grosor: GROSOR[estado.grosor],
       alTrazo: (puntos) => cambiar(anadirTrazo(estado.escena, { color: estado.color, grosor: GROSOR[estado.grosor], puntos }, g)),
     });
     papel.append(...cuerpos, lienzoBrocha, ...caras);
   }
 
   function dibujar() {
+    if (conGoma() && !hayPintura(estado.escena)) estado.color = colorInicial(estado.escena); // sin pintura la goma no haría nada: se vuelve a un color
     pantalla.firstElementChild.replaceWith(hacerCabecera());
+    pantalla.classList.toggle('eligiendo', estado.paleta);
     inferior.replaceChildren(estado.paleta ? colores() : botones());
     dibujarPapel(); // al final: ya con el sitio que dejan los botones
   }

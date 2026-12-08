@@ -6,7 +6,7 @@
 
 import { cut, cantoDe, ficha, pegatina, PALETA } from '../recortes/recortes.js';
 import { curvaDe } from '../recortes/trazos.js';
-import { LADOS } from './escena.js';
+import { GOMA, LADOS } from './escena.js';
 
 export const CAJONES = ['cuerpos', 'ojos', 'bocas'];
 
@@ -164,13 +164,15 @@ export function contornosDe({ pieza, lado, giro = 0 }) {
 
 // La pintura de un cuerpo (ver pintura.js): trazos gordos y redondos dentro de la cara, antes de las marcas.
 // Los puntos están en fracciones del lado y en el marco de la pieza sin girar: se giran con ella aquí.
+// Un trazo de goma (color 'goma') se pinta con la cara del cuerpo, sea cual sea su estado: así no se ve ningún parche.
 // El id del recorte sale de la pieza, el lado y el giro: igual si son iguales (mismo dibujo), distinto si no.
 const dec = (v) => Math.round(v * 10) / 10;
 function pinturaSvg(pintura, recorte, { pieza, lado, alto, giro }) {
   const id = `pintura-${pieza}-${dec(lado)}-${giro}`;
   const trazos = pintura.map(({ color, grosor, puntos }) => {
+    const tinta = color === GOMA ? 'style="stroke:var(--cara)"' : `stroke="${PALETA[color][0]}"`;
     const pts = puntos.length > 1 ? puntos : [puntos[0], [puntos[0][0] + 0.0005, puntos[0][1]]]; // un toque suelto: un punto redondo
-    return `<path d="M${pts.map(([x, y]) => `${dec(x * lado)} ${dec(y * lado)}`).join('L')}" fill="none" stroke="${PALETA[color][0]}" stroke-width="${dec(grosor * lado)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<path d="M${pts.map(([x, y]) => `${dec(x * lado)} ${dec(y * lado)}`).join('L')}" fill="none" ${tinta} stroke-width="${dec(grosor * lado)}" stroke-linecap="round" stroke-linejoin="round"/>`;
   }).join('');
   return `<clipPath id="${id}" clip-rule="evenodd">${pegatina({ recorte, color: 'carbon' })}</clipPath>`
     + `<g clip-path="url(#${id})"><g transform="rotate(${giro} ${lado / 2} ${alto / 2})">${trazos}</g></g>`;
