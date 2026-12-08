@@ -30,7 +30,7 @@ import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
 import { ALTO_TARJETA, huecoNumero, LADO_PASAJERO, LLENO, pasajero, piezaVagon, tarjeta, trenDe, vagonesPorFila } from './piezas.js';
 import {
-  ASIENTOS, avanzar, colocar, consigna as consignaDe, esUnoMas, listo, llenaElVagon, nombre, nuevaTanda, numeroEnTren, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, seVeElAbierto, siguienteJugada, subir, totalRetos,
+  ASIENTOS, avanzar, colocar, consigna as consignaDe, esUnoMas, listo, llenaElVagon, nombre, nuevaTanda, numeroEnTren, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, seVeElAbierto, sinRotulo100, siguienteJugada, subir, totalRetos,
 } from './logica.js';
 
 const CLAVE_VISTO = 'tren';
@@ -154,7 +154,7 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
     const visto = camino ? null : trenVisto(reto, llenando);
     const sitios = visto ? visto.trenes * 2 + visto.vagonesLlenos : 0; // el 100 ocupa dos
     const porFila = sitios <= POCOS_VAGONES ? Math.max(2, sitios) : vagonesPorFila(apaisado ? ancho - ANCHO_COLUMNA_APAISADO : ancho); // pocos: toda la fila, más grandes (mínimo 2 columnas: el vagón abierto no cabe en menos); muchos: los que caben
-    const { elemento: trenEl, abierto, llenos, ancho: anchoTren } = camino ? {} : trenDe(visto, { cuentas: armando, cerrando, abiertoVisible: seVeElAbierto(reto, llenando), porFila, sin100: conSuma && !completo && resultado(reto) === 100 });
+    const { elemento: trenEl, abierto, llenos, ancho: anchoTren } = camino ? {} : trenDe(visto, { cuentas: armando, cerrando, abiertoVisible: seVeElAbierto(reto, llenando), porFila, sin100: sinRotulo100(reto) });
     const zona = div('tren-zona');
     zona.append(camino ? fila : trenEl);
     if (encaja) (hayHueco ? casillaHueco : zona).classList.add('encaja');

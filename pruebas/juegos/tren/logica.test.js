@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ASIENTOS, avanzar, colocar, consigna, seVeElAbierto, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, tiposDeTanda, totalRetos, TAMANOS,
+  ASIENTOS, avanzar, colocar, consigna, seVeElAbierto, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, sinRotulo100, subir, tiposDeTanda, totalRetos, TAMANOS,
 } from '../../../src/juegos/tren/logica.js';
 
 function azarCon(semilla) {
@@ -477,6 +477,13 @@ test('antes de subir el pasajero el vagón abierto se ve siempre, también con 1
     }
   }
   assert.equal(seVeElAbierto({ tipo: 'diez', inicio: 34, subido: false }), true);
+});
+
+test('el rótulo «100» solo se quita con 99 + 1 sin responder', () => {
+  assert.equal(sinRotulo100({ tipo: 'cien', inicio: 99, subido: true }), true);
+  assert.equal(sinRotulo100({ tipo: 'cien', inicio: 99, subido: true, colocada: true }), false);
+  for (const inicio of [100, 109, 119]) assert.equal(sinRotulo100({ tipo: 'cien', inicio, subido: true }), false);
+  assert.equal(sinRotulo100({ tipo: 'leer', numero: 43 }), false);
 });
 
 test('solo "99 + 1" da 100 en el tren (la pantalla le quita la pegatina «100» mientras no se responde)', () => {

@@ -164,7 +164,10 @@ export const numeroEnTren = (reto) => (reto.tipo === 'leer' ? reto.numero : reto
 
 // ¿Se ve el vagón abierto? Fuera de "hacer" se oculta (conserva su sitio) si está vacío y no se está llenando: tras 29 + 1 ya es un lleno más.
 // Pero mientras falta subir el pasajero ('decena' y 'cien') tiene que verse siempre: es donde se sube (100 + 1 lo tiene vacío).
-export const seVeElAbierto = (reto, llenando = false) => reto.tipo === 'hacer' || llenando || (esUnoMas(reto) && reto.tipo !== 'diez' && !reto.subido) || partes(numeroEnTren(reto)).sueltos > 0;
+export const seVeElAbierto = (reto, llenando = false) => reto.tipo === 'hacer' || llenando || ((reto.tipo === 'decena' || reto.tipo === 'cien') && !reto.subido) || partes(numeroEnTren(reto)).sueltos > 0;
+
+// ¿Se quita la pegatina «100» del tren? Con "99 + 1" el tren de diez vagones es la respuesta: hasta que se responde, no lleva el rótulo.
+export const sinRotulo100 = (reto) => esUnoMas(reto) && !retoCompleto({ reto }) && resultado(reto) === 100;
 
 // ---------- uno más ('decena' y 'cien') ----------
 
