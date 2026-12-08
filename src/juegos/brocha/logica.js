@@ -1,11 +1,14 @@
 // LABO — Brocha gorda (pintar tu monstruo): lo propio del juego. Lógica pura (sin DOM ni guardado).
 // El trazo, deshacer y el reparto por cuerpos viven en interfaz/pintura.js, para que otros juegos pinten igual.
 
-import { COLORES, LADOS } from '../../interfaz/escena.js';
+import { COLORES, GOMA, LADOS } from '../../interfaz/escena.js';
 import { piezaDe } from '../../interfaz/monstruo.js';
 
-export { COLORES };
+export { COLORES, GOMA };
 export { GROSOR, anadirTrazo, deshacerTrazo, geometria, hayPintura } from '../../interfaz/pintura.js';
+
+// La goma es la décima muestra de COLOR: frota y devuelve al cuerpo su color. Nunca es el color inicial.
+export const COLORES_BROCHA = [...COLORES, GOMA];
 
 export const CONSIGNA = 'PINTA TU MONSTRUO';
 export const GROSOR_INICIAL = 'gorda';

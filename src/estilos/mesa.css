@@ -46,6 +46,8 @@
   .inferior > .bandeja { grid-column: 3; grid-row: 1 / -1; align-content: start; width: 168px; }
   /* Abierta, la paleta ocupa el sitio de herramientas y bandeja. */
   .inferior > .paleta { grid-column: 2 / 4; grid-row: 1 / -1; align-self: start; }
+  /* Con la goma son 10 muestras: 3 filas de 72 caben en 320 de alto, 4 no. */
+  .inferior > .paleta.con-extra { grid-template-columns: repeat(4, 72px); }
 }
 
 /* Editor de monstruos: herramientas y pestañas van juntas (en columna), y la bandeja a su lado en apaisado. */
@@ -80,6 +82,8 @@
 
 /* Brocha gorda: el papel solo lo toca la brocha (un <canvas> entre los cuerpos y la cara del monstruo). */
 .pantalla.brocha-gorda .pieza svg path { pointer-events: none; }
+/* Con la goma la paleta tiene 4 filas de 72: mientras se elige color el papel cede (320 × 568, escritorio bajo). */
+.pantalla.brocha-gorda.eligiendo > .escenario { min-height: 120px; }
 .brocha { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 
 /* Área con tres juegos o más, girada: dos columnas, con la cabecera a todo el ancho. */

@@ -48,6 +48,8 @@ const PANTALLAS = [
   { nombre: 'brocha gorda', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA'] },
   { nombre: 'brocha gorda con paleta', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'COLOR'] },
   { nombre: 'brocha gorda con pintura (DESHACER activo, fina)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'FINA', { pintar: true }] },
+  { nombre: 'brocha gorda con la goma en la mano (paleta abierta)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'COLOR', 'GOMA', 'COLOR'] },
+  { nombre: 'brocha gorda con la goma en la mano (frotando)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'COLOR', 'GOMA', { pintar: true }] },
   { nombre: 'brocha gorda: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'VOLVER'] },
   { nombre: 'brocha gorda sin monstruo', montar: 'brocha-sin-monstruo', pasos: ['JUGAR'] },
   { nombre: 'letras', pasos: ['JUGAR', 'LETRAS'] },

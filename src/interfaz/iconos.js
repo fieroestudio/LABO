@@ -55,6 +55,19 @@ const giroCaja = (cmds) => {
   return { forma: { contornos: [rotado] }, x: 0, y: 0, w: 64, h: 64 };
 };
 
+// La goma (Brocha gorda): goma de dos partes con una raya entre ellas, inclinada -35°. Hoja "goma de Brocha gorda", variante A:
+// mismos puntos e ids de tijera que la hoja aprobada (`icono/gomaA/…`), para que se vea idéntica.
+const girarPuntos = (puntos, grados) => {
+  const u = (grados * Math.PI) / 180;
+  return puntos.map(([x, y]) => [32 + (x - 32) * Math.cos(u) - (y - 32) * Math.sin(u), 32 + (x - 32) * Math.sin(u) + (y - 32) * Math.cos(u)]);
+};
+const rectangulo = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const GIRO_GOMA = -35;
+const piezaGoma = (rect, i, color) => {
+  const pieza = trazo(pol(girarPuntos(rect, GIRO_GOMA)));
+  return { ...pieza, color, exacto: cut(pieza.forma, 64, 64, { id: `icono/gomaA/${i}`, detalle: DETALLE }) };
+};
+
 const PUNTOS_SIGUIENTE = [[58, 32], [34, 8], [34, 22], [6, 22], [6, 42], [34, 42], [34, 56]];
 const SIGUIENTE = trazo(pol(PUNTOS_SIGUIENTE));
 
@@ -234,6 +247,8 @@ const ICONOS = {
   // grosores de la brocha: un punto gordo y uno fino (hoja "Brocha gorda 01", variante A)
   gorda: [{ forma: 'circulo', x: 10, y: 10, w: 44, h: 44 }],
   fina: [{ forma: 'circulo', x: 23, y: 23, w: 18, h: 18 }],
+  // goma de borrar de Brocha gorda (hoja "goma", variante A)
+  goma: [piezaGoma(rectangulo(2, 17, 60, 30), 0), piezaGoma(rectangulo(39, 17, 6, 30), 1, 'cara')],
   // ✓ de LISTO y triángulo de reproducir
   listo: [trazo(pol([[5, 34], [15, 24], [26, 35], [49, 12], [59, 22], [26, 55]]))],
   play: [trazo(pol([[16, 8], [56, 32], [16, 56]]))],

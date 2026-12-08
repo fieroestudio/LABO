@@ -5,7 +5,7 @@
 // `t` es el número de trazo (el siguiente es el mayor que hay, más uno). Un trazo que cruza varios cuerpos se guarda
 // en cada uno con el mismo `t`. Ojos y bocas nunca llevan pintura. Todo devuelve una escena nueva.
 
-import { LADOS } from './escena.js';
+import { GOMA, LADOS } from './escena.js';
 import { contornosDe, piezaDe } from './monstruo.js';
 
 export const GROSOR = { gorda: 28, fina: 12 }; // px de pantalla al pintar
@@ -95,16 +95,16 @@ function tocaCara(pieza, puntos, radio) {
 }
 
 const trazoMaximo = (escena) => Math.max(0, ...escena.piezas.flatMap((p) => (p.pintura ?? []).map((t) => t.t)));
-export const hayPintura = (escena) => trazoMaximo(escena) > 0;
+export const hayPintura = (escena) => escena.piezas.some((p) => p.pintura?.length);
 
 // Añade un trazo { color, grosor (px de pantalla), puntos [[x, y] en px del papel] } a todos los cuerpos que toca.
-// `g`: la geometría del papel. Si no toca ningún cuerpo, devuelve la misma escena.
+// `g`: la geometría del papel. Si no toca ningún cuerpo, devuelve la misma escena. La goma solo se guarda en los cuerpos que ya llevan pintura.
 export function anadirTrazo(escena, { color, grosor, puntos }, g) {
   const t = trazoMaximo(escena) + 1;
   const simples = simplificar(puntos);
   let toco = false;
   const piezas = escena.piezas.map((p) => {
-    if (!esCuerpo(p)) return p;
+    if (!esCuerpo(p) || (color === GOMA && !p.pintura?.length)) return p;
     const s = situar(p, g);
     const marco = simples.map((q) => aMarco(q, s).map(redondear));
     if (!tocaCara(p.pieza, marco, grosor / 2 / s.lado)) return p;

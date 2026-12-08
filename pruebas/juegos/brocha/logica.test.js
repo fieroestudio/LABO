@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORES, CONSIGNA, GROSOR, GROSOR_INICIAL, colorInicial, anadirTrazo, geometria, hayPintura } from '../../../src/juegos/brocha/logica.js';
+import { COLORES, COLORES_BROCHA, CONSIGNA, GOMA, GROSOR, GROSOR_INICIAL, colorInicial, anadirTrazo, geometria, hayPintura } from '../../../src/juegos/brocha/logica.js';
 import { anadirPieza, escenaVacia } from '../../../src/interfaz/escena.js';
 
 const cuerpo = (escena, pieza, color, tam) => anadirPieza(escena, { pieza, color, tam, x: 0.5, y: 0.5 }).escena;
@@ -25,4 +25,11 @@ test('DESHACER está inactivo hasta que hay pintura', () => {
   assert.ok(!hayPintura(e));
   const g = geometria({ ancho: 400, alto: 400 }, 400, 400);
   assert.ok(hayPintura(anadirTrazo(e, { color: 'hoja', grosor: 28, puntos: [[190, 200], [210, 200]] }, g)));
+});
+
+test('la goma es la décima muestra de COLOR y nunca el color inicial', () => {
+  assert.equal(COLORES_BROCHA.length, 10);
+  assert.equal(COLORES_BROCHA.at(-1), GOMA);
+  assert.deepEqual(COLORES_BROCHA.slice(0, 9), COLORES);
+  assert.notEqual(colorInicial(escenaVacia()), GOMA);
 });
