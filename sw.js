@@ -3,7 +3,7 @@
 // Sin skipWaiting: la versión nueva entra al cerrar la app, nunca a mitad de un reto.
 
 // <generado>
-const VERSION = '94943a0855';
+const VERSION = 'ca902660e3';
 const ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
@@ -28,6 +28,7 @@ const ARCHIVOS = [
   "src/datos/memoria.js",
   "src/datos/monstruos.js",
   "src/datos/nevera.js",
+  "src/datos/palabras-vistas.js",
   "src/datos/papelera.js",
   "src/datos/perfiles.js",
   "src/datos/pin.js",
@@ -90,6 +91,14 @@ const ARCHIVOS = [
   "src/juegos/robot/piezas.js",
   "src/juegos/taller-palabras/completa.js",
   "src/juegos/taller-palabras/dibujo.js",
+  "src/juegos/taller-palabras/dibujos/estilo.js",
+  "src/juegos/taller-palabras/dibujos/index.js",
+  "src/juegos/taller-palabras/dibujos/lote1.js",
+  "src/juegos/taller-palabras/dibujos/lote2.js",
+  "src/juegos/taller-palabras/dibujos/lote3.js",
+  "src/juegos/taller-palabras/dibujos/lote4.js",
+  "src/juegos/taller-palabras/dibujos/lote5.js",
+  "src/juegos/taller-palabras/dibujos/lote6.js",
   "src/juegos/taller-palabras/letra.js",
   "src/juegos/taller-palabras/logica.js",
   "src/juegos/taller-palabras/palabras.js",

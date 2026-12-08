@@ -9,7 +9,7 @@ import { ESQUEMA } from './esquema.js';
 
 // Niveles de cada juego, de fácil a difícil, y con el que empieza.
 export const NIVELES = {
-  taller: { lista: ['facil', 'relleno'], porDefecto: 'facil' },          // 6 o 9 letras en la bandeja
+  taller: { lista: ['facil', 'medio', 'dificil'], porDefecto: 'facil' }, // qué palabras salen (sílabas directas, letras difíciles, trabadas) y 6 o 9 letras en la bandeja
   completa: { lista: ['un-hueco', 'dos-huecos'], porDefecto: 'un-hueco' },
   eco: { lista: ['cortas', 'medias', 'largas', 'xilofono'], porDefecto: 'medias' }, // 'xilofono': largas, con el mismo instrumento en los 4 pads
   robot: { lista: ['facil', 'normal', 'dificil', 'obstaculos'], porDefecto: 'normal' }, // 'obstaculos': nivel 2 con rocas y vallas
@@ -23,14 +23,19 @@ export const bajaConPista = (retos) => Math.ceil(retos / 2); // 3 → 2, 5 → 3
 
 const clave = (perfilId) => `ajustes/progreso/${perfilId}`;
 
+// Niveles que cambiaron de nombre: lo guardado antes se lee con el nombre nuevo (el Taller de 9 letras, 'relleno', pasa a 'medio').
+const RENOMBRADOS = { taller: { relleno: 'medio' } };
+const nombreActual = (juego, nivel) => RENOMBRADOS[juego]?.[nivel] ?? nivel;
+
 const estadoAuto = (juego) => ({ modo: 'auto', minimo: NIVELES[juego].lista[0], nivel: NIVELES[juego].porDefecto, limpias: 0 });
 export const estadoSolo = (nivel) => ({ modo: 'solo', minimo: nivel, nivel, limpias: 0 });
 
 export const progresoPorDefecto = () => Object.fromEntries(JUEGOS.map((juego) => [juego, estadoAuto(juego)]));
 
 // Lo guardado solo vale si es coherente; si no, vuelve al de por defecto (solo ese juego).
-function leerEstado(juego, crudo) {
+function leerEstado(juego, guardado) {
   const { lista } = NIVELES[juego];
+  const crudo = guardado && { ...guardado, nivel: nombreActual(juego, guardado.nivel), minimo: nombreActual(juego, guardado.minimo) };
   if (!crudo || !lista.includes(crudo.nivel) || !lista.includes(crudo.minimo) || !Number.isInteger(crudo.limpias) || crudo.limpias < 0) return estadoAuto(juego);
   if (crudo.modo === 'solo') return crudo.minimo === crudo.nivel ? { ...crudo } : estadoAuto(juego);
   if (crudo.modo === 'auto' && lista.indexOf(crudo.minimo) <= lista.indexOf(crudo.nivel) && lista.indexOf(crudo.minimo) < lista.length - 1) return { ...crudo };
@@ -44,7 +49,7 @@ export async function leerProgreso(almacen, perfilId, legado = {}) {
   return Object.fromEntries(JUEGOS.map((juego) => {
     if (guardado) return [juego, leerEstado(juego, guardado[juego])];
     const { lista, porDefecto } = NIVELES[juego];
-    const antiguo = legado[juego];
+    const antiguo = nombreActual(juego, legado[juego]);
     return [juego, lista.includes(antiguo) && antiguo !== porDefecto ? estadoSolo(antiguo) : estadoAuto(juego)];
   }));
 }

@@ -18,19 +18,20 @@ import { MARGEN_SOLTAR, masCercano } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
+import { guardarVistas } from '../../datos/palabras-vistas.js';
 import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
 import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
-import { CAJA_DIBUJO, PALABRAS } from './palabras.js';
+import { CAJA_DIBUJO } from './dibujos/index.js';
 import {
   avanzar, colocar, CONSIGNA, CONSIGNA_COMPLETA, FICHAS_COMPLETA, nuevaTanda, nuevaTandaCompleta, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, totalRetos,
 } from './logica.js';
 
 // Lo que cambia entre los dos juegos: dónde se vive, cómo se llama, qué se anota como visto y de dónde sale la tanda.
 const MODOS = {
-  dibujo: { ruta: 'taller', conDibujo: true, titulo: 'TALLER DE\nPALABRAS', consigna: CONSIGNA, juego: 'taller-palabras', ajuste: 'taller', tanda: (retos, nivel, excluir) => nuevaTanda({ retos, nivel, excluir }) },
-  completa: { ruta: 'completa', conDibujo: false, titulo: 'COMPLETA\nPALABRA', consigna: CONSIGNA_COMPLETA, juego: 'completa-palabra', ajuste: 'completa', tanda: (retos, nivel, excluir) => nuevaTandaCompleta({ retos, nivel, excluir }) },
+  dibujo: { ruta: 'taller', conDibujo: true, titulo: 'TALLER DE\nPALABRAS', consigna: CONSIGNA, juego: 'taller-palabras', ajuste: 'taller', tanda: nuevaTanda },
+  completa: { ruta: 'completa', conDibujo: false, titulo: 'COMPLETA\nPALABRA', consigna: CONSIGNA_COMPLETA, juego: 'completa-palabra', ajuste: 'completa', tanda: nuevaTandaCompleta },
 };
 const LADO_LETRA = 64;        // cara de la letra en la bandeja y en el aire
 const ANCHO_CASILLA = 72;     // zona táctil de cada casilla de la bandeja
@@ -42,14 +43,18 @@ const ESCALA_MAX = 1.6;       // el dibujo no se agranda más que esto
 const ANCHO_BANDEJA_APAISADO = COLUMNAS * ANCHO_CASILLA + (COLUMNAS - 1) * HUECO_ENTRE + 2 * 8;
 const APAISADO = '(orientation: landscape) and (max-height: 560px)'; // el mismo de taller.css y mesa.css
 
-const textoDe = Object.fromEntries(PALABRAS.map((p) => [p.texto, p]));
 const letraEn = (letra, estado, lado = LADO_LETRA) => fichaLetra({ letra, lado, estado, fondo: estado === 'reposo' ? 'papel' : 'kraft' });
 
 export const taller = (contenedor, contexto) => jugar(contenedor, contexto, MODOS.dibujo);
 export const completa = (contenedor, contexto) => jugar(contenedor, contexto, MODOS.completa);
 
 function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ruta, conDibujo, titulo, consigna: textoConsigna, juego, ajuste, tanda: crearTanda }) {
-  estado.tanda ??= crearTanda(ajustes.retos, ajustes.progreso[ajuste].nivel, estado.excluir);
+  // Las palabras de la tanda se apuntan como vistas al empezarla: aunque salga a medias, la próxima no empieza por las mismas.
+  if (!estado.tanda) {
+    estado.tanda = crearTanda({ retos: ajustes.retos, nivel: ajustes.progreso[ajuste].nivel, vistas: ajustes.vistas[ajuste] });
+    ajustes.vistas[ajuste] = estado.tanda.vistas;
+    guardarVistas(almacen, perfil.id, ajustes.vistas).catch((error) => console.error('No se pudieron guardar las palabras vistas', error));
+  }
   let limpiarPantalla = () => {};
 
   // Cada cambio redibuja la pantalla entera desde `estado`, igual que al girar el móvil.
@@ -73,7 +78,7 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
       contenedor.append(finDeTanda({
         ancho, color: 'tomate', propuesta: tanda.propuesta,
         alCasa: () => ir('casa'),
-        alOtra: () => ir(ruta, { excluir: tanda.palabras }),
+        alOtra: () => ir(ruta),
       }));
       return () => {};
     }
@@ -148,7 +153,7 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
     if (conDibujo) {
       tarjeta = div('tarjeta');
       zona = div('tarjeta-zona');
-      figura = dibujo(textoDe[texto].dibujo);
+      figura = dibujo(texto);
       zona.append(figura);
       tarjeta.append(zona);
       if (habiaVoz) tarjeta.append(boton({ ancho: ANCHO_CASILLA, alto: ANCHO_CASILLA, color: 'kraft', fondo: 'papel', etiqueta: 'ESCUCHAR', icono: 'escuchar', disposicion: 'solo', alPulsar: () => decir(texto) }));

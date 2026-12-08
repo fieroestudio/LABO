@@ -5,6 +5,7 @@
 // (como `perfil`) y el rincón lo actualiza al guardar.
 
 import { ESQUEMA } from './esquema.js';
+import { leerVistas, vistasPorDefecto } from './palabras-vistas.js';
 import { leerProgreso, progresoPorDefecto } from './progreso.js';
 
 // Valores posibles de cada ajuste fijo, en el orden en que los recorre el rincón, y el de por defecto.
@@ -19,9 +20,11 @@ const clave = (perfilId) => `ajustes/juegos/${perfilId}`;
 const valoresGuardados = async (almacen, perfilId) => (await almacen.get(clave(perfilId)))?.valores ?? {};
 
 // `progreso`: el estado de nivel de cada juego (`{ modo, minimo, nivel, limpias }`); los juegos leen `ajustes.progreso.<juego>.nivel`.
+// `vistas`: las palabras ya vistas del Taller y de Completa (`palabras-vistas.js`).
 export const ajustesPorDefecto = () => ({
   ...Object.fromEntries(Object.entries(OPCIONES).map(([nombre, { porDefecto }]) => [nombre, porDefecto])),
   progreso: progresoPorDefecto(),
+  vistas: vistasPorDefecto(),
 });
 
 const esValido = (nombre, valor) => Object.hasOwn(OPCIONES, nombre) && OPCIONES[nombre].valores.includes(valor);
@@ -30,7 +33,7 @@ export async function leerAjustes(almacen, perfilId) {
   const guardado = await valoresGuardados(almacen, perfilId);
   const ajustes = ajustesPorDefecto();
   for (const nombre of Object.keys(OPCIONES)) if (esValido(nombre, guardado[nombre])) ajustes[nombre] = guardado[nombre];
-  ajustes.progreso = await leerProgreso(almacen, perfilId, guardado);
+  [ajustes.progreso, ajustes.vistas] = await Promise.all([leerProgreso(almacen, perfilId, guardado), leerVistas(almacen, perfilId)]);
   return ajustes;
 }
 

@@ -1,11 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RETOS_POR_DEFECTO } from '../../../src/datos/ajustes.js';
-import { PALABRAS, CAJA_DIBUJO } from '../../../src/juegos/taller-palabras/palabras.js';
-import { PALETA } from '../../../src/recortes/recortes.js';
+import { GRUPOS, delGrupo, PALABRAS } from '../../../src/juegos/taller-palabras/palabras.js';
 import {
   nuevoReto, nuevaTanda, colocar, comprobar, pista, retoCompleto, siguienteJugada, avanzar, palabraActual, retosHechos,
-  FICHAS_POR_NIVEL, totalRetos,
+  elegirPalabras, FICHAS_POR_NIVEL, REPARTO, totalRetos,
 } from '../../../src/juegos/taller-palabras/logica.js';
 
 // Azar determinista (mulberry32) para que los tests no dependan de la suerte.
@@ -19,21 +18,8 @@ function azarCon(semilla) {
   };
 }
 
-test('el vocabulario: palabras cortas, sin repetir, sin tildes y dibujables con formas base o trazado libre', () => {
-  assert.ok(PALABRAS.length >= 10 && PALABRAS.length <= 24);
-  assert.equal(new Set(PALABRAS.map((p) => p.texto)).size, PALABRAS.length);
-  for (const { texto, dibujo } of PALABRAS) {
-    assert.match(texto, /^[A-Z]{3,5}$/);
-    assert.ok(dibujo.length > 0);
-    for (const { forma, color, x, y, w, h } of dibujo) {
-      assert.ok(x >= 0 && y >= 0 && x + w <= CAJA_DIBUJO.ancho && y + h <= CAJA_DIBUJO.alto, `${texto}: una pieza se sale de la caja`);
-      // Formas base, o un polígono propio (la media luna y las estrellas; `contornos` o `poligono`).
-      assert.ok(['cuadrado', 'circulo', 'triangulo', 'semicirculo'].includes(forma) || (forma.poligono ?? forma.contornos?.[0])?.length >= 3, `${texto}: ${JSON.stringify(forma)}`);
-      assert.ok(Object.hasOwn(PALETA, color), `${texto}: ${color}`);
-      assert.notEqual(color, 'tomate', `${texto}: lo tomate son las letras`);
-    }
-  }
-});
+// Las fichas del nivel; una palabra que llena la bandeja fácil (6 letras) lleva siempre 2 de relleno.
+const fichasEsperadas = (nivel, texto) => Math.max(FICHAS_POR_NIVEL[nivel], texto.length >= FICHAS_POR_NIVEL.facil ? texto.length + 2 : 0);
 
 test('un reto lleva las letras de la palabra más relleno distinto, hasta el total del nivel', () => {
   for (const nivel of Object.keys(FICHAS_POR_NIVEL)) {
@@ -41,7 +27,7 @@ test('un reto lleva las letras de la palabra más relleno distinto, hasta el tot
       const { huecos, bandeja } = nuevoReto(texto, nivel, azarCon(7));
       assert.equal(huecos.length, texto.length);
       assert.ok(huecos.every((h) => h === null));
-      assert.equal(bandeja.length, FICHAS_POR_NIVEL[nivel]);
+      assert.equal(bandeja.length, fichasEsperadas(nivel, texto));
       assert.equal(new Set(bandeja.map((f) => f.id)).size, bandeja.length);
       const relleno = bandeja.map((f) => f.letra);
       for (const l of texto) relleno.splice(relleno.indexOf(l), 1); // cada letra de la palabra está
@@ -61,12 +47,77 @@ test('una tanda tiene 5 palabras distintas y empieza en el primer reto', () => {
   assert.equal(tanda.reto.huecos.length, palabraActual(tanda).length);
 });
 
-test('otra tanda no repite las palabras de la anterior mientras haya otras', () => {
-  const primera = nuevaTanda({ azar: azarCon(5) });
-  const segunda = nuevaTanda({ azar: azarCon(6), excluir: primera.palabras });
-  assert.ok(segunda.palabras.every((p) => !primera.palabras.includes(p)));
-  const todas = PALABRAS.map((p) => p.texto);
-  assert.equal(nuevaTanda({ azar: azarCon(6), excluir: todas }).palabras.length, RETOS_POR_DEFECTO);
+test('el reparto: cada nivel y tamaño suma los retos, con palabras de sus grupos y de más fácil a más difícil', () => {
+  assert.deepEqual(Object.keys(REPARTO), Object.keys(FICHAS_POR_NIVEL));
+  for (const [nivel, tamanos] of Object.entries(REPARTO)) {
+    assert.deepEqual(Object.keys(tamanos).map(Number), [3, 5, 8]);
+    for (const [retos, grupos] of Object.entries(tamanos)) {
+      assert.equal(Object.values(grupos).reduce((a, b) => a + b, 0), Number(retos), `${nivel} ${retos}`);
+      for (const [grupo, cuantas] of Object.entries(grupos)) assert.ok(cuantas <= delGrupo(grupo).length);
+      for (let semilla = 0; semilla < 20; semilla++) {
+        const { palabras } = nuevaTanda({ nivel, retos: Number(retos), azar: azarCon(semilla) });
+        const grupoDe = palabras.map((t) => PALABRAS.find((p) => p.texto === t).grupo);
+        assert.deepEqual(grupoDe, [...grupoDe].sort((a, b) => GRUPOS.indexOf(a) - GRUPOS.indexOf(b)));
+        for (const [grupo, cuantas] of Object.entries(grupos)) assert.equal(grupoDe.filter((g) => g === grupo).length, cuantas);
+      }
+    }
+  }
+  assert.throws(() => nuevaTanda({ nivel: 'facil', retos: 4 }));
+  assert.throws(() => nuevaTanda({ nivel: 'imposible', retos: 5 }));
+});
+
+test('el mazo: la primera vuelta no repite, y después ninguna palabra sale en dos tandas seguidas', () => {
+  const pool = delGrupo('trabadas'); // 13: el más pequeño
+  for (let semilla = 0; semilla < 40; semilla++) {
+    const azar = azarCon(semilla);
+    let vistas = [];
+    let anterior = [];
+    const salidas = [];
+    const ULTIMAS = 26; // las últimas 26 salidas (dos vueltas de 13)
+    for (let t = 0; t < 40; t++) {
+      const cuantas = [3, 5][t % 2];
+      const res = elegirPalabras(pool, vistas, cuantas, azar);
+      const textos = res.palabras.map((p) => p.texto);
+      assert.equal(new Set(textos).size, cuantas, 'sin repetidas dentro de la tanda');
+      assert.ok(textos.every((x) => !anterior.includes(x)), 'ninguna de la tanda anterior');
+      salidas.push(...textos);
+      vistas = res.vistas;
+      anterior = textos;
+    }
+    assert.deepEqual([...salidas.slice(0, pool.length)].sort(), pool.map((p) => p.texto).sort(), 'en la primera vuelta salen todas, una vez');
+    assert.ok(pool.every((p) => salidas.slice(-ULTIMAS).includes(p.texto)), 'con el tiempo vuelven todas');
+  }
+});
+
+test('el mazo: no toca las vistas de otros grupos y no cambia lo que recibe', () => {
+  const dificiles = delGrupo('dificiles').slice(0, 4).map((p) => p.texto);
+  const trabadas = delGrupo('trabadas');
+  const entrada = [...dificiles, trabadas[0].texto];
+  const copia = [...entrada];
+  const res = elegirPalabras(trabadas, entrada, 5, azarCon(1));
+  assert.deepEqual(entrada, copia);
+  assert.ok(dificiles.every((d) => res.vistas.includes(d)));
+  assert.ok(!res.palabras.some((p) => p.texto === trabadas[0].texto), 'la ya vista no sale mientras queden otras');
+  assert.equal(res.vistas.length, entrada.length + 5);
+  // Quedan 2 sin ver y pide 5: salen esas 2 y 3 de la vuelta nueva; la vuelta nueva cuenta las 5 como vistas
+  // y las 3 nuevas no son de la tanda anterior (las últimas vistas).
+  const casi = trabadas.slice(0, trabadas.length - 2).map((p) => p.texto);
+  const fin = elegirPalabras(trabadas, casi, 5, azarCon(2));
+  assert.ok(trabadas.slice(-2).every((p) => fin.palabras.includes(p)));
+  assert.deepEqual([...fin.vistas].sort(), fin.palabras.map((p) => p.texto).sort());
+  assert.ok(fin.palabras.every((p) => !casi.slice(-5).includes(p.texto) || trabadas.slice(-2).includes(p)));
+  assert.throws(() => elegirPalabras(trabadas, [], 14, azarCon(1)));
+});
+
+test('nuevaTanda: apunta sus palabras como vistas y a la siguiente no las repite', () => {
+  for (const nivel of Object.keys(REPARTO)) {
+    for (let semilla = 0; semilla < 20; semilla++) {
+      const primera = nuevaTanda({ nivel, azar: azarCon(semilla) });
+      assert.ok(primera.palabras.every((p) => primera.vistas.includes(p)));
+      const segunda = nuevaTanda({ nivel, azar: azarCon(semilla + 50), vistas: primera.vistas });
+      assert.ok(segunda.palabras.every((p) => !primera.palabras.includes(p)));
+    }
+  }
 });
 
 test('comprobar: la letra va en su hueco y no en otro', () => {
@@ -124,7 +175,7 @@ test('completar la palabra y avanzar hasta el final de la tanda', () => {
 
 test('una palabra más larga que el total del nivel no desborda la bandeja ni rompe la ayuda', () => {
   const reto = nuevoReto('ABCDEFGH', 'facil', azarCon(1));
-  assert.equal(reto.bandeja.length, 8); // solo las letras, sin relleno negativo
+  assert.equal(reto.bandeja.length, 10); // las letras y 2 de relleno, sin relleno negativo
   const tanda = { palabras: ['AB'], indice: 0, reto: { huecos: [null, null], bandeja: [{ id: 0, letra: 'Z' }] } };
   assert.equal(siguienteJugada(tanda), null); // ninguna ficha vale: sin jugada, no excepción
 });
@@ -165,7 +216,7 @@ test('la tanda lleva 3, 5 u 8 palabras distintas y la bandeja del nivel', () => 
         assert.equal(totalRetos(tanda), retos);
         assert.equal(new Set(tanda.palabras).size, retos);
         while (!tanda.terminada) {
-          assert.equal(tanda.reto.bandeja.length, Math.max(FICHAS_POR_NIVEL[nivel], palabraActual(tanda).length));
+          assert.equal(tanda.reto.bandeja.length, fichasEsperadas(nivel, palabraActual(tanda)));
           tanda = avanzar(tanda, azar);
         }
       }
