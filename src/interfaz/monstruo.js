@@ -10,7 +10,7 @@ import { LADOS } from './escena.js';
 
 export const CAJONES = ['cuerpos', 'ojos', 'bocas'];
 
-// ratio: alto / ancho de la caja. tam: tamaño inicial (índice en LADOS; los cuerpos grandes entran en 128 y se suben a 176 si hace falta). color: el de la ficha
+// ratio: alto / ancho de la caja. tam: tamaño inicial (índice en LADOS; los cuerpos grandes entran en 128 y se suben a 176; semicírculo, palo y arco en 72 y suben a 96). color: el de la ficha
 // (papel o carbón en ojos y bocas) o null si el niño lo elige (cuerpos).
 // parte: { forma, x, y, w, h, giro? }; marca: lo mismo más `color`. `forma` es un nombre del
 // generador, { poligono } (esquinas vivas), { curva } (contorno suave por esos puntos) o
@@ -68,9 +68,9 @@ export const PIEZAS = [
     partes: [{ forma: { poligono: [[0, 0.6], [0.2, 0], [0.4, 0.6], [0.6, 0], [0.8, 0.6], [1, 0], [1, 0.4], [0.8, 1], [0.6, 0.4], [0.4, 1], [0.2, 0.4], [0, 1]] }, x: 0, y: 0, w: 1, h: 0.4 }],
     marcas: [],
   },
-  { id: 'cuerpo-semicirculo', cajon: 'cuerpos', nombre: 'SEMICÍRCULO', ratio: 0.5, tam: 2, color: null, partes: [{ forma: 'semicirculo', x: 0, y: 0, w: 1, h: 0.5 }], marcas: [] },
-  { id: 'cuerpo-palo', cajon: 'cuerpos', nombre: 'PALO', ratio: 0.22, tam: 2, color: null, partes: [{ forma: 'cuadrado', x: 0, y: 0, w: 1, h: 0.22 }], marcas: [] },
-  { id: 'cuerpo-arco', cajon: 'cuerpos', nombre: 'ARCO', ratio: 0.5, tam: 2, color: null, partes: [{ forma: arco, x: 0, y: 0, w: 1, h: 0.5 }], marcas: [] },
+  { id: 'cuerpo-semicirculo', cajon: 'cuerpos', nombre: 'SEMICÍRCULO', ratio: 0.5, tam: 1, color: null, partes: [{ forma: 'semicirculo', x: 0, y: 0, w: 1, h: 0.5 }], marcas: [] },
+  { id: 'cuerpo-palo', cajon: 'cuerpos', nombre: 'PALO', ratio: 0.22, tam: 1, color: null, partes: [{ forma: 'cuadrado', x: 0, y: 0, w: 1, h: 0.22 }], marcas: [] },
+  { id: 'cuerpo-arco', cajon: 'cuerpos', nombre: 'ARCO', ratio: 0.5, tam: 1, color: null, partes: [{ forma: arco, x: 0, y: 0, w: 1, h: 0.5 }], marcas: [] },
   { id: 'cuerpo-blandito', cajon: 'cuerpos', nombre: 'CUERPO BLANDITO', ratio: 1, tam: 3, color: null, partes: [{ forma: blandito, x: 0, y: 0, w: 1, h: 1 }], marcas: [] },
   {
     id: 'ojos-medio-cerrados', cajon: 'ojos', nombre: 'OJOS MEDIO CERRADOS', ratio: 0.22, tam: 2, color: 'papel',
