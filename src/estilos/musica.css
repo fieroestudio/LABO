@@ -90,8 +90,9 @@
 
 /* Collar de sonidos: comparte la composición de Eco (`.pantalla.eco`); las notas son cuentas en un cordón de carbón. */
 .collar .cordon { position: relative; align-self: center; flex-shrink: 0; overflow: hidden; }
+.collar .cordon.cierra { transform: scale(0.3); transition: transform 400ms ease-in; } /* HASTA FALLAR: el cordón se cierra tras el primer fallo */
 .collar .cordon-pista { position: relative; height: 100%; transition: transform 300ms ease-out; }
-@media (prefers-reduced-motion: reduce) { .collar .cordon-pista { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .collar .cordon-pista, .collar .cordon.cierra { transition: none; } }
 .collar .cordon-hilo { position: absolute; left: 0; top: 0; display: block; }
 .collar .cuenta { position: absolute; top: 0; }
 .collar .cuenta svg { display: block; }

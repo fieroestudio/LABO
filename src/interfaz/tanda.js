@@ -23,8 +23,26 @@ export function tira({ total, hechas, color }) {
   return el;
 }
 
+function cajaLogro({ principal, secundaria }) {
+  const caja = document.createElement('div');
+  caja.className = 'fin-tanda-logro';
+  const linea = document.createElement('p');
+  linea.className = 'fin-tanda-logro-principal';
+  linea.textContent = principal;
+  caja.append(linea);
+  if (secundaria) {
+    const menor = document.createElement('p');
+    menor.className = 'fin-tanda-logro-menor';
+    menor.textContent = secundaria;
+    caja.append(menor);
+  }
+  return caja;
+}
+
 // color: el del área. propuesta: texto en mayúsculas; un "\n" parte la línea.
-export function finDeTanda({ ancho, color, propuesta, alCasa, alOtra }) {
+// `logro` (opcional): `{ principal, secundaria? }`, una línea de lo logrado arriba de la tarjeta (y otra más pequeña debajo).
+// `etiquetaOtra`: lo que dice el botón pequeño (OTRA TANDA).
+export function finDeTanda({ ancho, color, propuesta, alCasa, alOtra, logro, etiquetaOtra = 'OTRA TANDA' }) {
   const anchoBotones = anchoBotonesFinal(ancho);
   const el = document.createElement('div');
   el.className = 'pantalla fin-tanda';
@@ -39,9 +57,10 @@ export function finDeTanda({ ancho, color, propuesta, alCasa, alOtra }) {
   tarjeta.append(lema, texto);
   el.append(
     cabecera({ titulo: 'TANDA\nTERMINADA', alVolver: alCasa }),
+    ...(logro ? [cajaLogro(logro)] : []),
     tarjeta,
-    boton({ ancho: anchoBotones, alto: 128, texto: 'grande', color, etiqueta: 'A CASA', alPulsar: alCasa }),
-    boton({ ancho: Math.floor(anchoBotones * 0.6), alto: 72, color: 'papel', etiqueta: 'OTRA TANDA', alPulsar: alOtra }),
+    boton({ ancho: anchoBotones, alto: logro ? 96 : 128, texto: 'grande', color, etiqueta: 'A CASA', alPulsar: alCasa }),
+    boton({ ancho: Math.floor(anchoBotones * 0.6), alto: 72, color: 'papel', etiqueta: etiquetaOtra, alPulsar: alOtra }),
   );
   return el;
 }

@@ -85,7 +85,8 @@ test('ajustes: la cadena del Collar es "una por reto" por defecto, se guarda, al
   assert.equal((await leerAjustes(m, 'principal')).collarCadena, 'pasos');
   await guardarAjuste(m, 'principal', 'collarCadena', siguienteValor('collarCadena', 'pasos'));
   assert.equal((await leerAjustes(m, 'principal')).collarCadena, 'entera');
-  assert.equal(siguienteValor('collarCadena', 'entera'), 'pasos');
+  assert.equal(siguienteValor('collarCadena', 'entera'), 'hasta-fallar');
+  assert.equal(siguienteValor('collarCadena', 'hasta-fallar'), 'pasos');
   await assert.rejects(() => guardarAjuste(m, 'principal', 'collarCadena', 'rara'));
   await m.put('ajustes/juegos/principal', { valores: { collarCadena: 'rara' } });
   assert.equal((await leerAjustes(m, 'principal')).collarCadena, 'pasos');

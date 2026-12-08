@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   avanzar, escuchado, notasEnJuego, nuevaTanda, pista, PROPUESTAS, REPARTO_ENTERA, REPARTO_PASOS, retoCompleto, retosHechos, rondaHecha,
-  siguientePad, subirRonda, tocarPad, totalRetos,
+  logroHastaFallar, partidaAcabada, siguientePad, subirRonda, terminarHastaFallar, tocarPad, TOPE, totalRetos,
 } from '../../../src/juegos/collar/logica.js';
 import { NIVELES } from '../../../src/datos/progreso.js';
 
@@ -200,4 +200,93 @@ test('"entera": subir de ronda guarda el recuerdo de la pista para la dificultad
   tanda = subirRonda(tanda);
   assert.equal(tanda.reto.conPista, true);
   assert.equal(tanda.reto.fallos, 0);
+});
+
+// --- HASTA FALLAR (excepción decidida por Adrian el 08/12/2026) ---
+
+// Repite bien la cadena entera y pide la siguiente (SIGUIENTE).
+const repetir = (tanda, azar) => {
+  let t = escuchado(tanda);
+  for (const pad of t.reto.secuencia) t = tocarPad(t, pad).tanda;
+  return avanzar(t, azar);
+};
+
+test('hasta-fallar: empieza con 1 nota, sin retos, y la cadena crece de 1 en 1 sin tres iguales seguidos', () => {
+  const azar = azarCon(7);
+  let tanda = nuevaTanda({ azar, cadena: 'hasta-fallar', retos: 8, nivel: 'muy-larga' }); // ni retos ni nivel cuentan
+  assert.equal(tanda.reto.secuencia.length, 1);
+  assert.equal(tanda.reto.ronda, 1);
+  assert.equal(tanda.fallado, false);
+  for (let largo = 2; largo <= TOPE; largo++) {
+    const antes = tanda.reto.secuencia;
+    tanda = repetir(tanda, azar);
+    assert.equal(tanda.reto.secuencia.length, largo);
+    assert.deepEqual(tanda.reto.secuencia.slice(0, -1), antes);
+    assert.equal(tanda.reto.ronda, largo);
+    assert.ok(sinTresSeguidos(tanda.reto.secuencia));
+    assert.equal(tanda.terminada, false);
+  }
+});
+
+test('hasta-fallar: el primer fallo con 2 o más cuentas acaba la partida con las cuentas de la cadena anterior', () => {
+  const azar = azarCon(3);
+  let tanda = repetir(repetir(nuevaTanda({ azar, cadena: 'hasta-fallar' }), azar), azar); // cadena de 3
+  tanda = escuchado(tanda);
+  const bien = tanda.reto.secuencia[0];
+  tanda = tocarPad(tanda, bien).tanda; // la primera nota bien
+  const mal = (bien + 1) % 4 === tanda.reto.secuencia[1] ? (bien + 2) % 4 : (bien + 1) % 4;
+  const { tanda: tras, acierto } = tocarPad(tanda, mal);
+  assert.equal(acierto, false);
+  assert.equal(tras.fallado, true);
+  assert.equal(partidaAcabada(tras), true);
+  assert.equal(tocarPad(tras, tras.reto.secuencia[0]).acierto, false); // ya no responde
+  assert.equal(pista(tras), null);
+  const fin = terminarHastaFallar(tras);
+  assert.equal(fin.terminada, true);
+  assert.equal(fin.cuentas, 2); // la de 3 no se repitió entera: vale la de 2
+});
+
+test('hasta-fallar: con 1 cuenta un fallo no acaba, rebota y se repite; tampoco hay pista', () => {
+  let tanda = escuchado(nuevaTanda({ azar: azarCon(5), cadena: 'hasta-fallar' }));
+  const mal = (tanda.reto.secuencia[0] + 1) % 4;
+  for (let i = 0; i < 4; i++) {
+    tanda = tocarPad(tanda, mal).tanda;
+    assert.equal(tanda.fallado, false);
+    assert.equal(partidaAcabada(tanda), false);
+    assert.equal(pista(tanda), null);
+  }
+  assert.equal(tanda.reto.hechas, 0);
+  tanda = tocarPad(tanda, tanda.reto.secuencia[0]).tanda; // y se puede acertar después
+  assert.ok(retoCompleto(tanda));
+});
+
+test('hasta-fallar: con TOPE cuentas repetidas bien se acaba como COLLAR COMPLETO', () => {
+  const azar = azarCon(11);
+  let tanda = nuevaTanda({ azar, cadena: 'hasta-fallar' });
+  while (tanda.reto.secuencia.length < TOPE) tanda = repetir(tanda, azar);
+  assert.equal(partidaAcabada(tanda), false); // la de 30 aún no se ha repetido
+  tanda = escuchado(tanda);
+  for (const pad of tanda.reto.secuencia) tanda = tocarPad(tanda, pad).tanda;
+  assert.equal(partidaAcabada(tanda), true);
+  assert.equal(terminarHastaFallar(tanda).cuentas, TOPE);
+});
+
+test('hasta-fallar: avanzar nunca pasa de TOPE; si se pide con la de 30 hecha, la partida acaba con 30', () => {
+  const azar = azarCon(13);
+  let tanda = nuevaTanda({ azar, cadena: 'hasta-fallar' });
+  while (tanda.reto.secuencia.length < TOPE) tanda = repetir(tanda, azar);
+  tanda = escuchado(tanda);
+  for (const pad of tanda.reto.secuencia) tanda = tocarPad(tanda, pad).tanda;
+  const fin = avanzar(tanda, azar);
+  assert.equal(fin.terminada, true);
+  assert.equal(fin.cuentas, TOPE);
+  assert.equal(fin.reto.secuencia.length, TOPE);
+});
+
+test('hasta-fallar: lo que dice la pantalla final según el récord anterior', () => {
+  assert.deepEqual(logroHastaFallar(7, 0), { principal: 'TU COLLAR: 7 CUENTAS' }); // la primera vez solo sale lo logrado
+  assert.deepEqual(logroHastaFallar(7, 5), { principal: 'TU COLLAR: 7 CUENTAS', secundaria: '¡EL MÁS LARGO!' });
+  assert.deepEqual(logroHastaFallar(4, 9), { principal: 'TU COLLAR: 4 CUENTAS', secundaria: 'EL MÁS LARGO: 9' });
+  assert.deepEqual(logroHastaFallar(9, 9), { principal: 'TU COLLAR: 9 CUENTAS', secundaria: 'EL MÁS LARGO: 9' });
+  assert.deepEqual(logroHastaFallar(TOPE, 12), { principal: 'COLLAR COMPLETO: 30 CUENTAS' });
 });

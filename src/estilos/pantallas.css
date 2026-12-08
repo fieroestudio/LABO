@@ -54,7 +54,9 @@
     row-gap: var(--s1);
   }
   .pantalla.fin-tanda > .cabecera, .pantalla.pregunta > .cabecera { grid-column: 1; grid-row: 1; align-self: start; }
-  .pantalla.fin-tanda > .fin-tanda-tarjeta { grid-column: 1; grid-row: 2; align-self: start; }
+  .pantalla.fin-tanda > .fin-tanda-tarjeta { grid-column: 1; grid-row: 2 / span 2; align-self: start; }
+  .pantalla.fin-tanda > .fin-tanda-logro { grid-column: 2; grid-row: 3; align-self: start; } /* bajo OTRA TANDA: su propia fila */
+  .fin-tanda-logro-principal { font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); }
   .pantalla.fin-tanda > .boton, .pantalla.pregunta > .boton { grid-column: 2; }
   .pantalla.fin-tanda > .boton:first-of-type, .pantalla.pregunta > .boton:first-of-type { grid-row: 1; }
   .pantalla.fin-tanda > .boton:last-of-type, .pantalla.pregunta > .boton:last-of-type { grid-row: 2; align-self: start; }

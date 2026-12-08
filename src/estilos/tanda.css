@@ -15,6 +15,9 @@
   background: var(--papel);
   text-align: center;
 }
+.fin-tanda-logro { text-align: center; }
+.fin-tanda-logro-principal { font-size: var(--fs-boton); line-height: var(--lh-boton); font-weight: 800; }
+.fin-tanda-logro-menor { font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); }
 .fin-tanda-lema { font-size: var(--fs-etiqueta); line-height: var(--lh-etiqueta); }
 .fin-tanda-propuesta {
   margin-top: var(--s1);
