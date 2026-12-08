@@ -86,6 +86,7 @@ const PANTALLAS = [
   { nombre: 'tren: leer (entrando)', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
   { nombre: 'tren: leer con la pista', montar: 'tren-leer-ayuda', pasos: ['JUGAR'] },
   { nombre: 'tren: leer completo', montar: 'tren-leer-completo', pasos: ['JUGAR'] },
+  { nombre: 'tren: hacer con el tren vacío (sin vagones)', montar: 'tren-hacer-vacio', pasos: ['JUGAR'] },
   { nombre: 'tren: hacer con algo puesto', montar: 'tren-hacer', pasos: ['JUGAR'] },
   { nombre: 'tren: hacer con la pista (vagones)', montar: 'tren-hacer-ayuda', pasos: ['JUGAR'] },
   { nombre: 'tren: hacer con la pista (pasajeros)', montar: 'tren-hacer-ayuda-sueltos', pasos: ['JUGAR'] },
@@ -321,6 +322,7 @@ async function montar(cual) {
     const armado = (extra) => retoDe('hacer', 23, extra);
     const retos = {
       'tren-leer-ayuda': retoDe('leer', 34, { fallos: 2 }), 'tren-leer-completo': retoDe('leer', 34, { colocada: true }),
+      'tren-hacer-vacio': armado({ vagones: 0, sueltos: 0 }),
       'tren-hacer': armado({ vagones: 1, sueltos: 2 }), 'tren-hacer-ayuda': armado({ vagones: 1, sueltos: 3, fallos: 2 }), 'tren-hacer-ayuda-sueltos': armado({ vagones: 2, sueltos: 5, fallos: 2 }), 'tren-hacer-completo': armado({ vagones: 2, sueltos: 3, completado: true }),
       'tren-hacer-59': retoDe('hacer', 59, { vagones: 5, sueltos: 9 }), // el tren armado más lleno
       'tren-subido': retoDe('decena', 29, { subido: true }), 'tren-ayuda': retoDe('decena', 29, { subido: true, fallos: 2 }),
