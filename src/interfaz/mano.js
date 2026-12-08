@@ -11,25 +11,29 @@ const PULSAR_HUNDE = 8;   // px que baja la mano al pulsar
 // La mano es la misma silueta que el icono VER CÓMO SE JUEGA; su punta es el punto que "agarra".
 
 // desde y hasta: { x, y } en pantalla (centros de la ficha y del hueco). pieza: { html, ancho, alto }.
+// `camino` (opcional, sin pieza): una lista de puntos que la mano recorre en lugar de ir de `desde` a `hasta` (un zigzag al pintar).
 // Sin pieza no hay nada que arrastrar: la mano llega a `hasta` (`desde` es opcional) y pulsa, hundiéndose una vez.
 // Devuelve la función que la quita antes de tiempo.
-export function manoFantasma({ hasta, desde = { x: hasta.x, y: hasta.y + PULSAR_SALIDA }, pieza }) {
+export function manoFantasma({ pieza, camino, ...extremos }) {
+  const hasta = camino?.at(-1) ?? extremos.hasta;
+  const desde = camino?.[0] ?? extremos.desde ?? { x: hasta.x, y: hasta.y + PULSAR_SALIDA };
+  const ruta = camino ?? [desde, hasta];
   const capa = document.createElement('div');
   capa.className = 'mano-capa';
   const mano = ficha({
     recorte: recorteMano(),
     color: 'papel', seleccion: true,
   });
-  capa.innerHTML = `<svg class="mano-puntos" aria-hidden="true">${cordon(`M${desde.x} ${desde.y}L${hasta.x} ${hasta.y}`, 'calendula')}</svg>`
+  capa.innerHTML = `<svg class="mano-puntos" aria-hidden="true">${cordon(`M${ruta.map((p) => `${p.x} ${p.y}`).join('L')}`, 'calendula')}</svg>`
     + `<div class="mano-pieza">${pieza ? `<div class="mano-ficha" style="margin:${-pieza.alto / 2}px 0 0 ${-pieza.ancho / 2}px">${pieza.html}</div>` : ''}`
     + `<div class="mano-dedo" style="margin:${-6 - MANO.punta.y}px 0 0 ${-MANO.punta.x}px">${mano}</div></div>`;
   document.body.append(capa);
 
   const en = ({ x, y }) => `translate(${x}px, ${y}px)`;
   const hundida = { x: hasta.x, y: hasta.y + PULSAR_HUNDE };
-  const fotogramas = pieza
-    ? [[desde, 0], [desde, 0.2], [hasta, 0.8], [hasta, 1]]
-    : [[desde, 0], [desde, 0.2], [hasta, 0.6], [hundida, 0.7], [hasta, 0.8], [hasta, 1]];
+  const tramo = ruta.slice(1).map((punto, i, resto) => [punto, 0.2 + (0.6 * (i + 1)) / resto.length]); // del 20 % al 80 % de la duración
+  let fotogramas = [[desde, 0], [desde, 0.2], ...tramo, [hasta, 1]]; // arrastrar, o pintar si hay `camino`
+  if (!pieza && !camino) fotogramas = [[desde, 0], [desde, 0.2], [hasta, 0.6], [hundida, 0.7], [hasta, 0.8], [hasta, 1]]; // solo pulsar
   const animacion = capa.querySelector('.mano-pieza').animate(fotogramas.map(([punto, offset]) => ({ transform: en(punto), offset })), { duration: DURACION, easing: 'ease-in-out', fill: 'forwards' });
 
   const quitar = () => {

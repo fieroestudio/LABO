@@ -24,7 +24,7 @@ test('ojos y bocas solo usan papel y carbón; el único otro color es la lengua,
 
 test('un cuerpo guarda su color; ojos y bocas no, porque lo fija la pieza', () => {
   const cuerpo = pon(escenaVacia(), 'cuerpo-circulo', 'hoja');
-  assert.deepEqual(cuerpo.escena.piezas[0], { id: 1, pieza: 'cuerpo-circulo', color: 'hoja', giro: 0, tam: 4, x: 0.5, y: 0.5 });
+  assert.deepEqual(cuerpo.escena.piezas[0], { id: 1, pieza: 'cuerpo-circulo', color: 'hoja', giro: 0, tam: 3, x: 0.5, y: 0.5 });
   const ojos = pon(cuerpo.escena, 'ojos-dos', 'hoja');
   assert.ok(!('color' in ojos.escena.piezas[1]));
   assert.equal(ojos.escena.piezas[1].tam, 2);

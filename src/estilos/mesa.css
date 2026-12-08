@@ -77,3 +77,11 @@
 .columna-herramientas > .herramientas { flex-direction: column; flex-wrap: nowrap; width: 72px; }
 /* Con 7 piezas por cajón (dos filas de 4), en móvil bajo las casillas bajan de 80 a 72 de alto para que todo quepa (320 × 568). */
 @media (orientation: portrait) and (max-height: 640px) { .pantalla.monstruo .bandeja { --alto-casilla: 72px; } }
+
+/* Brocha gorda: el papel solo lo toca la brocha (un <canvas> entre los cuerpos y la cara del monstruo). */
+.pantalla.brocha-gorda .pieza svg path { pointer-events: none; }
+.brocha { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+
+/* Área con tres juegos o más, girada: dos columnas, con la cabecera a todo el ancho. */
+.pantalla.area-dos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); align-content: start; }
+.pantalla.area-dos > .cabecera { grid-column: 1 / -1; }

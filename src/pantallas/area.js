@@ -4,12 +4,13 @@
 
 import { boton } from '../interfaz/boton.js';
 import { cabecera } from '../interfaz/cabecera.js';
-import { anchoBotonesFinal, div } from '../interfaz/dom.js';
+import { anchoBotonesFinal, div, esApaisado } from '../interfaz/dom.js';
 import { iconoSvg } from '../interfaz/iconos.js';
 import { AVISO_VOLUMEN as AVISO, marcarVisto, yaVisto } from '../datos/vistos.js';
 import { acorde } from '../audio/acordes.js';
 
 const ALTO_JUEGO = 96;
+const HUECO_COLUMNAS = 8; // el mismo `gap` de .area-dos en mesa.css
 const ANCHO_BOTON_AVISO = 320;
 const ALTAVOZ_AVISO = 200; // el altavoz de la pregunta, que es el botón de probar
 
@@ -19,6 +20,7 @@ const AREAS = {
     color: 'calendula',
     juegos: [
       { etiqueta: 'MONSTRUOS', icono: 'monstruo', pantalla: 'monstruo' },
+      { etiqueta: 'BROCHA\nGORDA', icono: 'brocha', pantalla: 'brocha' },
       { etiqueta: 'MESA DE\nRECORTES', icono: 'crear', pantalla: 'mesa' },
     ],
   },
@@ -55,11 +57,14 @@ export function area(contenedor, { ancho, ir, estado, almacen, perfil }) {
   let vivo = true;
 
   const lista = () => {
-    const pantalla = div('pantalla area');
+    // Girado, con tres juegos o más no caben en una columna: van de dos en dos.
+    const dosColumnas = esApaisado() && juegos.length > 2;
+    const anchoJuego = dosColumnas ? Math.floor((ancho - HUECO_COLUMNAS) / 2) : ancho;
+    const pantalla = div(dosColumnas ? 'pantalla area area-dos' : 'pantalla area');
     pantalla.append(
       cabecera({ titulo, alVolver }),
       ...juegos.map(({ etiqueta, icono: nombre, pantalla: destino }) =>
-        boton({ ancho, alto: ALTO_JUEGO, color, etiqueta, icono: nombre, disposicion: 'fila', alPulsar: () => ir(destino) })),
+        boton({ ancho: anchoJuego, alto: ALTO_JUEGO, color, etiqueta, icono: nombre, disposicion: 'fila', alPulsar: () => ir(destino) })),
     );
     return pantalla;
   };

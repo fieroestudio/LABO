@@ -3,7 +3,7 @@
 // Sin skipWaiting: la versión nueva entra al cerrar la app, nunca a mitad de un reto.
 
 // <generado>
-const VERSION = 'a0d94c7c7c';
+const VERSION = '7a3b863076';
 const ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
@@ -28,6 +28,7 @@ const ARCHIVOS = [
   "src/datos/memoria.js",
   "src/datos/monstruos.js",
   "src/datos/nevera.js",
+  "src/datos/palabras-vistas.js",
   "src/datos/papelera.js",
   "src/datos/perfiles.js",
   "src/datos/pin.js",
@@ -50,6 +51,7 @@ const ARCHIVOS = [
   "src/interfaz/arrastre.js",
   "src/interfaz/bandeja.js",
   "src/interfaz/boton.js",
+  "src/interfaz/brocha.js",
   "src/interfaz/cabecera.js",
   "src/interfaz/consigna.js",
   "src/interfaz/demo.js",
@@ -66,6 +68,7 @@ const ARCHIVOS = [
   "src/interfaz/pads.js",
   "src/interfaz/paleta.js",
   "src/interfaz/papelera-arrastre.js",
+  "src/interfaz/pintura.js",
   "src/interfaz/pista.js",
   "src/interfaz/plazos.js",
   "src/interfaz/pregunta.js",
@@ -76,6 +79,8 @@ const ARCHIVOS = [
   "src/interfaz/teclado.js",
   "src/interfaz/vitrina.js",
   "src/interfaz/volver.js",
+  "src/juegos/brocha/logica.js",
+  "src/juegos/brocha/pantalla.js",
   "src/juegos/collar/cordon.js",
   "src/juegos/collar/logica.js",
   "src/juegos/collar/pantalla.js",
@@ -91,6 +96,14 @@ const ARCHIVOS = [
   "src/juegos/robot/piezas.js",
   "src/juegos/taller-palabras/completa.js",
   "src/juegos/taller-palabras/dibujo.js",
+  "src/juegos/taller-palabras/dibujos/estilo.js",
+  "src/juegos/taller-palabras/dibujos/index.js",
+  "src/juegos/taller-palabras/dibujos/lote1.js",
+  "src/juegos/taller-palabras/dibujos/lote2.js",
+  "src/juegos/taller-palabras/dibujos/lote3.js",
+  "src/juegos/taller-palabras/dibujos/lote4.js",
+  "src/juegos/taller-palabras/dibujos/lote5.js",
+  "src/juegos/taller-palabras/dibujos/lote6.js",
   "src/juegos/taller-palabras/letra.js",
   "src/juegos/taller-palabras/logica.js",
   "src/juegos/taller-palabras/palabras.js",

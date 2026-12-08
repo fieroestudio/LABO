@@ -31,7 +31,7 @@ const TAMANOS = [
 
 // Cada pantalla: cómo llegar desde la casa (o el arranque) con acciones de texto de botón.
 // Pasos: texto de un botón para pulsarlo; { segundo } para pulsar el segundo con ese texto; { hold } para mantenerlo pulsado (3,3 s: vale también para el de 2 s de TIRAR); { teclear } para el teclado de cifras;
-// { ajuste: n } para abrir el ajuste n.º n (desde 0) de la lista de ajustes; { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario. `montar`: pantalla a la que no se llega
+// { ajuste: n } para abrir el ajuste n.º n (desde 0) de la lista de ajustes; { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario; { pintar } para trazar una raya con la brocha por el centro del papel. `montar`: pantalla a la que no se llega
 // jugando (el final de tanda, el Robot de nivel 2): se dibuja directamente. `sin`: ejecutar con el perfil vacío (sin monstruo ni PIN).
 const PANTALLAS = [
   { nombre: 'arranque', sin: true, pasos: [] },
@@ -45,6 +45,11 @@ const PANTALLAS = [
   { nombre: 'editor de monstruo', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS'] },
   { nombre: 'editor: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS', { arrastrar: true }, 'VOLVER'] },
   { nombre: 'mesa: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', { arrastrar: true }, 'VOLVER'] },
+  { nombre: 'brocha gorda', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA'] },
+  { nombre: 'brocha gorda con paleta', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'COLOR'] },
+  { nombre: 'brocha gorda con pintura (DESHACER activo, fina)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'FINA', { pintar: true }] },
+  { nombre: 'brocha gorda: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'VOLVER'] },
+  { nombre: 'brocha gorda sin monstruo', montar: 'brocha-sin-monstruo', pasos: ['JUGAR'] },
   { nombre: 'letras', pasos: ['JUGAR', 'LETRAS'] },
   { nombre: 'taller', pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
   { nombre: 'completa la palabra', pasos: ['JUGAR', 'LETRAS', 'COMPLETA LA PALABRA'] },
@@ -65,6 +70,8 @@ const PANTALLAS = [
   { nombre: 'collar: cadena de 7 con la tira de 8', montar: 'collar-7', pasos: ['JUGAR'] },
   { nombre: 'collar: opción entera', ajustes: { collar: 'larga', collarCadena: 'entera' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'ESCUCHA', { esperar: 800 }] },
   { nombre: 'eco con 8 retos (tira de 8)', ajustes: { retos: 8, eco: 'largas' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS'] },
+  { nombre: 'taller fácil: palabra de 6 letras (8 fichas, 3 filas)', montar: 'taller-6', pasos: ['JUGAR'] },
+  { nombre: 'taller difícil: palabra de 6 letras (9 fichas)', montar: 'taller-6-dificil', pasos: ['JUGAR'] },
   { nombre: 'eco: reto de 6 notas con la tira de 8', montar: 'eco-6', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 1', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'ROBOT'] },
   { nombre: 'robot nivel 2', montar: 'robot-2', pasos: ['JUGAR'] },
@@ -75,7 +82,7 @@ const PANTALLAS = [
   { nombre: 'robot difícil: distancia 5 con 8 retos', montar: 'robot-5', pasos: ['JUGAR'] },
   { nombre: 'robot obstáculos: 3 obstáculos y la tira llena', montar: 'robot-obst', pasos: ['JUGAR'] },
   { nombre: 'tren con 8 retos hasta 99', ajustes: { retos: 8, tren: 99 }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
-  { nombre: 'taller con 9 letras y 8 retos', ajustes: { retos: 8, taller: 'relleno' }, pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
+  { nombre: 'taller difícil (9 letras) y 8 retos', ajustes: { retos: 8, taller: 'dificil' }, pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
   { nombre: 'tren: leer (entrando)', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'TREN'] },
   { nombre: 'tren: leer con la pista', montar: 'tren-leer-ayuda', pasos: ['JUGAR'] },
   { nombre: 'tren: leer completo', montar: 'tren-leer-completo', pasos: ['JUGAR'] },
@@ -119,7 +126,7 @@ const PANTALLAS = [
   { nombre: 'rincón: dentro con aviso', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'ENSEÑAR LA MANO'] },
   { nombre: 'rincón: ajustes', permiteScroll: '.rincon-botones.ajustes', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS'] },
   { nombre: 'rincón: ajuste de retos por tanda', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 0 }] },
-  { nombre: 'rincón: ajuste de taller', ajustes: { taller: 'relleno' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 1 }] },
+  { nombre: 'rincón: ajuste de taller', ajustes: { taller: 'dificil' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 1 }] },
   { nombre: 'rincón: ajuste de completa la palabra', ajustes: { completa: 'dos-huecos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 2 }] },
   { nombre: 'rincón: ajuste de eco (la más larga)', ajustes: { eco: 'xilofono' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 3 }] },
   { nombre: 'rincón: ajuste del collar (la más larga)', ajustes: { collar: 'larga' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
@@ -196,6 +203,13 @@ async function ejecutarPaso(pagina, paso) {
     await pagina.mouse.down();
     await pagina.waitForTimeout(3300);
     await pagina.mouse.up();
+  } else if (paso.pintar) {
+    const papel = await pagina.locator('.escenario').boundingBox();
+    const [x, y] = [papel.x + papel.width / 2, papel.y + papel.height / 2];
+    await pagina.mouse.move(x - 40, y - 20);
+    await pagina.mouse.down();
+    await pagina.mouse.move(x + 40, y + 20, { steps: 5 });
+    await pagina.mouse.up();
   } else if (paso.arrastrar) {
     const desde = await pagina.locator('.bandeja-casilla').first().boundingBox();
     const hasta = await pagina.locator('.escenario').boundingBox();
@@ -212,6 +226,18 @@ async function montar(cual) {
   const app = document.getElementById('app');
   const estilo = getComputedStyle(app);
   const ancho = Math.floor(app.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight));
+  if (cual.startsWith('taller-6')) { // palabras de 6 letras: en el nivel fácil con 2 de relleno (8 fichas) y en el difícil con 9
+    const { taller } = await import('./src/juegos/taller-palabras/pantalla.js');
+    const logica = await import('./src/juegos/taller-palabras/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    const { nivel, palabras } = { 'taller-6': { nivel: 'facil', palabras: ['CONEJO', 'LUNA', 'CASA'] }, 'taller-6-dificil': { nivel: 'dificil', palabras: ['FLECHA', 'FLOR', 'TREN'] } }[cual];
+    const tanda = { ...logica.nuevaTanda({ retos: 3, nivel }), palabras, reto: logica.nuevoReto(palabras[0], nivel, Math.random) };
+    app.replaceChildren();
+    taller(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { 'taller-palabras': Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 3, progreso: { taller: { nivel } }, vistas: { taller: [], completa: [] } } });
+  }
   if (cual === 'eco-6') { // el último reto de 8 largos: 6 notas bajo la tira de 8 marcas
     const { eco } = await import('./src/juegos/eco-ritmos/pantalla.js');
     const logica = await import('./src/juegos/eco-ritmos/logica.js');
@@ -311,6 +337,11 @@ async function montar(cual) {
     const estado = { tanda: tanda(retos[cual], indices[cual] ?? 1), vistos: { tren: Promise.resolve(true) }, fase: cual === 'tren-llenando' ? 'lleno' : cual === 'tren-cerrando' || cual === 'tren-hacer-cierre' ? 'cerrado' : null };
     app.replaceChildren();
     trenDecenas(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
+  }
+  if (cual === 'brocha-sin-monstruo') {
+    const { brochaGorda } = await import('./src/juegos/brocha/pantalla.js');
+    app.replaceChildren();
+    brochaGorda(app, { ancho, alto: app.clientHeight, ir() {}, estado: { registro: null }, almacen: null, perfil: null });
   }
   if (cual === 'finDeTanda') {
     const { finDeTanda } = await import('./src/interfaz/tanda.js');

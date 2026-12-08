@@ -4,7 +4,7 @@ import { crearCopia } from '../../src/datos/copia.js';
 import { empezarDeCero } from '../../src/datos/de-cero.js';
 import { crearMemoria } from '../../src/datos/memoria.js';
 import {
-  bajaConPista, configuraciones, guardarProgreso, JUEGOS, leerProgreso, NIVELES, progresoPorDefecto, registrarTanda, siguienteConfiguracion, siguienteProgreso, SUBE_TRAS,
+  bajaConPista, configuraciones, estadoSolo, guardarProgreso, JUEGOS, leerProgreso, NIVELES, progresoPorDefecto, registrarTanda, siguienteConfiguracion, siguienteProgreso, SUBE_TRAS,
 } from '../../src/datos/progreso.js';
 
 const LISTA = ['cortas', 'medias', 'largas']; // una lista cualquiera: las reglas no dependen del juego
@@ -108,7 +108,7 @@ test('un estado guardado que no vale vuelve al de por defecto, solo ese juego', 
     eco: { modo: 'auto', minimo: 'largas', nivel: 'cortas', limpias: 0 },
     robot: { modo: 'raro', minimo: 'facil', nivel: 'facil', limpias: 0 },
     tren: { modo: 'auto', minimo: 'decenas', nivel: 'decenas', limpias: 0 },
-    taller: { modo: 'solo', minimo: 'relleno', nivel: 'relleno', limpias: 0 },
+    taller: { modo: 'solo', minimo: 'medio', nivel: 'medio', limpias: 0 },
     completa: { modo: 'auto', minimo: 'un-hueco', nivel: 'dos-huecos', limpias: -1 },
   } });
   const leido = await leerProgreso(m, 'principal');
@@ -116,7 +116,7 @@ test('un estado guardado que no vale vuelve al de por defecto, solo ese juego', 
   assert.deepEqual(leido.robot, progresoPorDefecto().robot);
   assert.deepEqual(leido.tren, progresoPorDefecto().tren, 'automático con mínimo en el último nivel no tiene sentido');
   assert.deepEqual(leido.completa, progresoPorDefecto().completa);
-  assert.deepEqual(leido.taller, { modo: 'solo', minimo: 'relleno', nivel: 'relleno', limpias: 0 }, 'lo bueno se conserva');
+  assert.deepEqual(leido.taller, { modo: 'solo', minimo: 'medio', nivel: 'medio', limpias: 0 }, 'lo bueno se conserva');
   await m.put('ajustes/progreso/principal', 'basura');
   assert.deepEqual(await leerProgreso(m, 'principal'), progresoPorDefecto());
 });
@@ -150,4 +150,13 @@ test('el progreso no entra en la copia de seguridad y empezar de cero lo borra',
   assert.equal(JSON.stringify(await crearCopia(m)).includes('ajustes/progreso'), false);
   await empezarDeCero(m);
   assert.equal(await m.get('ajustes/progreso/principal'), undefined);
+});
+
+test('el Taller de 9 letras de antes ("relleno") pasa a "medio", guardado o como nivel antiguo', async () => {
+  const m = crearMemoria();
+  await m.put('ajustes/progreso/principal', { versionEsquema: 1, juegos: { taller: { modo: 'solo', minimo: 'relleno', nivel: 'relleno', limpias: 0 } } });
+  assert.deepEqual((await leerProgreso(m, 'principal')).taller, estadoSolo('medio'));
+  await m.put('ajustes/progreso/principal', { versionEsquema: 1, juegos: { taller: { modo: 'auto', minimo: 'facil', nivel: 'relleno', limpias: 1 } } });
+  assert.deepEqual((await leerProgreso(m, 'principal')).taller, { modo: 'auto', minimo: 'facil', nivel: 'medio', limpias: 1 });
+  assert.deepEqual((await leerProgreso(crearMemoria(), 'principal', { taller: 'relleno' })).taller, estadoSolo('medio'), 'ajuste de antes de la dificultad automática');
 });

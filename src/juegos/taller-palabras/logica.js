@@ -5,16 +5,25 @@
 // que quedan, { id, letra }, y `fallos` las letras soltadas en un hueco donde no valían (a 2 se enciende la pista). Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
-import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
+import { OPCIONES, RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir } from '../../datos/azar.js';
 import { fuePista, hayPista, pistasTrasReto } from '../../interfaz/pista.js';
 import { COMPLETA } from './completa.js';
-import { PALABRAS } from './palabras.js';
+import { delGrupo, GRUPOS } from './palabras.js';
 
 export const CONSIGNA = 'ESCRIBE LO QUE VES';
 export const CONSIGNA_COMPLETA = 'COMPLETA LA PALABRA';
-// Fichas en la bandeja según el nivel de relleno: 2 filas o 3 filas de 3 columnas.
-export const FICHAS_POR_NIVEL = { facil: 6, relleno: 9 };
+// Fichas en la bandeja según el nivel: 2 filas o 3 filas de 3 columnas. Una palabra de 6 letras en el nivel fácil lleva 2 de relleno (8 fichas), para que no sea solo ordenar.
+export const FICHAS_POR_NIVEL = { facil: 6, medio: 9, dificil: 9 };
+const RETOS_MAXIMOS = Math.max(...OPCIONES.retos.valores); // la tanda más larga: las últimas vistas que no se repiten al empezar otra vuelta
+const LETRAS_LARGA = 6; // las palabras más largas del Taller: llenan la bandeja fácil y llevan siempre 2 de relleno
+const RELLENO_MINIMO_LARGA = 2;
+// Cuántas palabras de cada grupo lleva una tanda, por nivel y retos (3, 5 u 8). Salen de más fácil a más difícil.
+export const REPARTO = {
+  facil: { 3: { directas: 3 }, 5: { directas: 5 }, 8: { directas: 8 } },
+  medio: { 3: { directas: 1, dificiles: 2 }, 5: { directas: 2, dificiles: 3 }, 8: { directas: 3, dificiles: 5 } },
+  dificil: { 3: { dificiles: 1, trabadas: 2 }, 5: { dificiles: 2, trabadas: 3 }, 8: { dificiles: 3, trabadas: 5 } },
+};
 export const FICHAS_COMPLETA = 6;
 export const HUECOS_POR_NIVEL = { 'un-hueco': 1, 'dos-huecos': 2 };
 // Letras de relleno posibles. El relleno de ortografía (B/V, H…) llega más adelante.
@@ -37,18 +46,32 @@ export const PROPUESTAS_COMPLETA = [
 // Las fichas de un reto: ids para distinguir las repetidas, y barajadas.
 const bandejaDe = (letras, azar) => barajar(letras, azar).map((letra, id) => ({ id, letra }));
 
-// Las palabras de la tanda, al azar: sin las de la tanda anterior (`excluir`) si quedan bastantes.
-function elegirPalabras(candidatas, excluir, retos, azar) {
-  const nuevas = candidatas.filter((c) => !excluir.includes(c.texto));
-  return barajar(nuevas.length >= retos ? nuevas : candidatas, azar).slice(0, retos);
+// El mazo: `cuantas` palabras de `candidatas`, sin repetir ninguna hasta haber salido todas.
+// `vistas`: los textos ya vistos del juego, del más antiguo al más nuevo (de cualquier grupo); devuelve las palabras y las vistas de después de esta tanda.
+// Si quedan menos sin ver que las pedidas, salen todas las que quedan y el resto de una vuelta nueva, entre las vistas hace más tiempo
+// (nunca las de la tanda anterior si hay otras); la vuelta nueva empieza contando como vistas las de esta tanda.
+export function elegirPalabras(candidatas, vistas, cuantas, azar) {
+  if (!Number.isInteger(cuantas) || cuantas < 0 || cuantas > candidatas.length) throw new Error(`No hay ${cuantas} palabras entre ${candidatas.length}`);
+  const vistasSet = new Set(vistas);
+  const sinVer = barajar(candidatas.filter((c) => !vistasSet.has(c.texto)), azar);
+  if (sinVer.length >= cuantas) {
+    const palabras = sinVer.slice(0, cuantas);
+    return { palabras, vistas: [...vistas, ...palabras.map((p) => p.texto)] };
+  }
+  const deEste = new Set(candidatas.map((c) => c.texto));
+  const recientes = new Set(vistas.filter((v) => deEste.has(v)).slice(-RETOS_MAXIMOS));
+  const otras = candidatas.filter((c) => !sinVer.includes(c));
+  const antiguas = barajar(otras.filter((c) => !recientes.has(c.texto)), azar);
+  const palabras = [...sinVer, ...antiguas, ...barajar(otras.filter((c) => recientes.has(c.texto)), azar)].slice(0, cuantas);
+  return { palabras, vistas: [...vistas.filter((v) => !deEste.has(v)), ...palabras.map((p) => p.texto)] };
 }
 
-// Las letras de la palabra más relleno distinto de ellas, hasta FICHAS_POR_NIVEL[nivel], barajadas.
+// Las letras de la palabra más relleno distinto de ellas, hasta FICHAS_POR_NIVEL[nivel] (y 2 de relleno si la palabra es de las largas), barajadas.
 export function nuevoReto(texto, nivel, azar) {
   if (!Object.hasOwn(FICHAS_POR_NIVEL, nivel)) throw new Error(`Nivel desconocido: ${nivel}`);
   const letras = [...texto];
   const relleno = barajar([...RELLENO].filter((l) => !letras.includes(l)), azar)
-    .slice(0, Math.max(0, FICHAS_POR_NIVEL[nivel] - letras.length));
+    .slice(0, Math.max(FICHAS_POR_NIVEL[nivel] - letras.length, letras.length >= LETRAS_LARGA ? RELLENO_MINIMO_LARGA : 0));
   return {
     huecos: letras.map(() => null),
     fallos: 0,
@@ -76,23 +99,32 @@ export function nuevoRetoCompleta(texto, { posiciones, relleno }, azar) {
 }
 
 // Una tanda de COMPLETA: palabras distintas con huecos elegidos al azar (las que no admiten el nivel, no salen).
-export function nuevaTandaCompleta({ nivel = 'un-hueco', azar = Math.random, retos = RETOS_POR_DEFECTO, excluir = [] } = {}) {
+// `vistas`: las palabras ya vistas de COMPLETA; la tanda guarda en `vistas` las de después de empezarla.
+export function nuevaTandaCompleta({ nivel = 'un-hueco', azar = Math.random, retos = RETOS_POR_DEFECTO, vistas = [] } = {}) {
   const validas = COMPLETA.map((p) => ({ texto: p.texto, huecos: huecosPosibles(p, nivel) })).filter((p) => p.huecos.length > 0);
-  const palabras = elegirPalabras(validas, excluir, retos, azar);
-  const abiertos = palabras.map((p) => elegir(p.huecos, azar));
-  const textos = palabras.map((p) => p.texto);
+  const elegidas = elegirPalabras(validas, vistas, retos, azar);
+  const abiertos = elegidas.palabras.map((p) => elegir(p.huecos, azar));
+  const textos = elegidas.palabras.map((p) => p.texto);
   return {
-    nivel, modo: 'completa', palabras: textos, abiertos, indice: 0, terminada: false, conPista: 0,
+    nivel, modo: 'completa', palabras: textos, abiertos, indice: 0, terminada: false, conPista: 0, vistas: elegidas.vistas,
     reto: nuevoRetoCompleta(textos[0], abiertos[0], azar),
     propuesta: elegir(PROPUESTAS_COMPLETA, azar),
   };
 }
 
-// Palabras distintas de la tanda, al azar. `excluir`: las de la tanda anterior, para no repetirlas si hay otras.
-export function nuevaTanda({ nivel = 'facil', azar = Math.random, retos = RETOS_POR_DEFECTO, excluir = [] } = {}) {
-  const palabras = elegirPalabras(PALABRAS, excluir, retos, azar).map((p) => p.texto);
+// Una tanda del Taller: las palabras que reparte REPARTO para el nivel y los retos, de más fácil a más difícil.
+// `vistas`: las palabras ya vistas del Taller; la tanda guarda en `vistas` las de después de empezarla.
+export function nuevaTanda({ nivel = 'facil', azar = Math.random, retos = RETOS_POR_DEFECTO, vistas = [] } = {}) {
+  const reparto = REPARTO[nivel]?.[retos];
+  if (!reparto) throw new Error(`Sin reparto para el nivel ${nivel} y ${retos} retos`);
+  let palabras = [];
+  for (const grupo of GRUPOS.filter((g) => reparto[g])) {
+    const elegidas = elegirPalabras(delGrupo(grupo), vistas, reparto[grupo], azar);
+    palabras = [...palabras, ...elegidas.palabras.map((p) => p.texto)];
+    vistas = elegidas.vistas;
+  }
   return {
-    nivel, palabras, indice: 0, terminada: false, conPista: 0,
+    nivel, palabras, indice: 0, terminada: false, conPista: 0, vistas,
     reto: nuevoReto(palabras[0], nivel, azar),
     propuesta: elegir(PROPUESTAS, azar),
   };
