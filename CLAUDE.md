@@ -11,6 +11,7 @@ Ojo: este repositorio irá a GitHub Pages y en la versión gratuita será públi
 
 ## Técnica (decidido)
 - PWA que funciona sin conexión (service worker + manifest). Prioridad Android; compatible con iPhone/iPad y con navegador de escritorio.
+- Pantalla completa (`display: fullscreen` en el manifiesto) para que el niño no pulse sin querer los botones del sistema (Adrian, 08/12/2026). Sin `requestFullscreen()` ni capturar el atrás.
 - Móvil en vertical como base. Ninguna pantalla se rompe al girar el móvil.
 - Ratón y táctil con el mismo código: eventos de puntero (`pointerdown/move/up/cancel`). Nada depende del hover. "Mantener pulsado" funciona igual con ratón.
 - Pantallas anchas: composición de tablet centrada, ancho máximo ~800–960 px, kraft a los lados.
