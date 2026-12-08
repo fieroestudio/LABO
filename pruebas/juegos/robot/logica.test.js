@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   caminoPrevisto, caminosEnL, anadirBloque, anotarFallo, avanzar, CAPACIDAD, COLUMNAS, consigna, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, nuevoReto, PROPUESTAS, REPARTO, totalRetos,
-  pista, quitarUltimo, retoCompleto, retosHechos, siguienteJugada,
+  pista, quitarEn, quitarUltimo, retoCompleto, retosHechos, siguienteJugada,
 } from '../../../src/juegos/robot/logica.js';
 
 function azarCon(semilla) {
@@ -126,6 +126,22 @@ test('quitarUltimo quita solo el último', () => {
   assert.deepEqual(tanda.reto.programa, ['derecha']);
   tanda = quitarUltimo(quitarUltimo(tanda));
   assert.deepEqual(tanda.reto.programa, []);
+});
+
+test('quitarEn quita el bloque de en medio y corre los de detrás', () => {
+  const { tanda } = reto2({ x: 0, y: 0 }, { x: 3, y: 3 }, ['derecha', 'abajo', 'izquierda']);
+  const sin = quitarEn(tanda, 1);
+  assert.deepEqual(sin.reto.programa, ['derecha', 'izquierda']);
+  assert.deepEqual(quitarEn(tanda, 2).reto.programa, quitarUltimo(tanda).reto.programa);
+  assert.deepEqual(tanda.reto.programa, ['derecha', 'abajo', 'izquierda']); // no toca la original
+  assert.equal(sin.reto.fallos, tanda.reto.fallos); // quitar no es fallar
+});
+
+test('quitarEn con un índice que no existe, o con el reto comido, devuelve la misma tanda', () => {
+  const { tanda } = reto2({ x: 0, y: 0 }, { x: 3, y: 3 }, ['derecha']);
+  for (const i of [-1, 1, 0.5, undefined]) assert.equal(quitarEn(tanda, i), tanda);
+  const comida = marcarComida(tanda);
+  assert.equal(quitarEn(comida, 0), comida);
 });
 
 test('ejecutar para al pasar por la galleta: los bloques que sobran no cuentan', () => {

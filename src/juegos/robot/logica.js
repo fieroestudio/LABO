@@ -162,10 +162,14 @@ export function anadirBloque(tanda, direccion) {
   return conReto(tanda, { programa: [...reto.programa, direccion] });
 }
 
-export function quitarUltimo(tanda) {
+// Quita el bloque `i` de la tira (arrastrarlo a la papelera); los de detrás se corren a la izquierda. Fuera de la tira o con el reto comido: la misma tanda.
+export function quitarEn(tanda, i) {
   const { reto } = tanda;
-  return reto.comida || !reto.programa.length ? tanda : conReto(tanda, { programa: reto.programa.slice(0, -1) });
+  return reto.comida || !Number.isInteger(i) || i < 0 || i >= reto.programa.length ? tanda : conReto(tanda, { programa: reto.programa.filter((_, j) => j !== i) });
 }
+
+// BORRAR: quita el último bloque.
+export const quitarUltimo = (tanda) => quitarEn(tanda, tanda.reto.programa.length - 1);
 
 // Lo que hace el programa desde la salida, para que la pantalla lo anime: { pasos: [{ x, y, bloque }], choque, llega }.
 // Se para en la galleta (los bloques que sobran no cuentan: `llega`) o en el primer paso que se sale del tablero o choca con un

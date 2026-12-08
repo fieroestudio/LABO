@@ -41,11 +41,12 @@ export function destinoSoltar({ x, y, centroX, centroY }, escenario, quitar) {
 }
 
 // `alQuitar` falta en lo que viene de la bandeja: soltarlo abajo vuelve a la bandeja.
+// `alColocar` falta en lo que ya está puesto y no se recoloca (Robot, Tren): soltarlo en su escenario lo devuelve a su sitio.
 export function crearSoltar(escenario, inferior) {
   return ({ alColocar, alQuitar }) => (punto) => {
     const e = escenario.getBoundingClientRect();
     const destino = destinoSoltar(punto, e, rectQuitar(inferior));
-    if (destino === 'colocar') {
+    if (destino === 'colocar' && alColocar) {
       alColocar((punto.centroX - e.left) / e.width, (punto.centroY - e.top) / e.height);
       return true;
     }

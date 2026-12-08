@@ -1,5 +1,6 @@
 // LABO — Robot, niveles 1 y 2 (puerta Números y lógica): el monstruo de casa llega a la galleta en un tablero de 4 × 4.
-// Nivel 1: se toca una flecha y da un paso. Nivel 2: se arrastran hasta 5 flechas a la tira y se pulsa PLAY.
+// Nivel 1: se toca una flecha y da un paso. Nivel 2: se arrastran hasta 5 flechas a la tira y se pulsa PLAY. Una flecha puesta
+// se quita arrastrándola a la papelera QUITAR (o con BORRAR, que quita la última); tocarla no la quita, solo enseña el gesto.
 // Tanda de 5 retos (dos de nivel 1 y tres de nivel 2). Salirse del tablero rebota, sin rojo ni sonido feo; el programa
 // no se borra. Nivel 2: tras dos PLAY que no llegan, el hueco de la tira donde mirar se rodea de caléndula (nunca por tiempo).
 // Todo lo que importa vive en `estado` (la tanda, el rastro): girar el móvil redibuja desde él y,
@@ -10,13 +11,14 @@ import { bandeja, medidasBandeja } from '../../interfaz/bandeja.js';
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { ANCHO_ACCION, cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
-import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
+import { arrastrable, cancelarArrastre, fantasmaFicha, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { centro, div, esApaisado, rebotar } from '../../interfaz/dom.js';
 import { manoUnica } from '../../interfaz/mano.js';
 import { miniatura } from '../../interfaz/monstruo.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
-import { dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
+import { papeleraArrastre } from '../../interfaz/papelera-arrastre.js';
+import { crearSoltar, dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { cantoDe, cordon, cut, ficha, PALETA } from '../../recortes/recortes.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
@@ -25,7 +27,7 @@ import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
 import { bloque, botonBloque, galleta, LADO_BLOQUE, obstaculo } from './piezas.js';
 import {
-  anadirBloque, anotarFallo, avanzar, caminoPrevisto, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, pista, quitarUltimo,
+  anadirBloque, anotarFallo, avanzar, caminoPrevisto, CAPACIDAD, COLUMNAS, consigna as consignaDe, DIRECCIONES, ejecutar, FILAS, marcarComida, mover, nuevaTanda, ORDEN, pista, quitarEn, quitarUltimo,
   retoCompleto, retosHechos, siguienteJugada, totalRetos,
 } from './logica.js';
 
@@ -97,6 +99,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     let monstruo = null;
     let rastroSvg = null;
     let programaEl = null;
+    let papelera = null; // el panel QUITAR de la tira (nivel 2)
 
     const { esperar } = plazos;
 
@@ -219,6 +222,18 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     };
     const enLaTira = (x, y) => dentroDe(programaEl.getBoundingClientRect(), x, y, MARGEN_SOLTAR);
 
+    // Una flecha puesta: arrastrarla a la papelera la quita (las de detrás se corren); soltada en otro sitio vuelve; tocarla enseña el gesto.
+    const quitable = (el, i, direccion) => {
+      const pieza = () => ({ html: bloque({ direccion, estado: 'arrastrada' }), ancho: LADO_BLOQUE, alto: LADO_BLOQUE });
+      el.classList.add('quitable');
+      arrastrable(el, {
+        ...papelera,
+        crearFantasma: () => fantasmaFicha({ ...pieza(), desde: centro(el) }),
+        alToque: () => { if (!ejecutando && !ocupado) mano.mostrar({ desde: centro(el), hasta: centro(mando.querySelector('.bandeja') ?? mando), pieza: pieza() }); },
+        alSoltar: crearSoltar(programaEl, mando)({ alQuitar: () => { estado.tanda = quitarEn(estado.tanda, i); tocado(); } }),
+      });
+    };
+
     // ---------- la tira del programa ----------
     function pintarPrograma() {
       if (!programaEl) return;
@@ -231,6 +246,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
           ? bloque({ direccion: programa[i], lado: ladoPrograma, estado: 'encajada', ayuda: activo === i || pistaEn === i })
           : bloque({ direccion: 'derecha', lado: ladoPrograma, estado: 'hueco', ayuda: pistaEn === i });
         if (activo === i) el.classList.add('robot-activo');
+        if (programa[i] && !ejecutando && !completo) quitable(el, i, programa[i]);
         return el;
       });
       programaEl.append(...refs.huecos);
@@ -338,6 +354,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     if (nivel === 2) {
       programaEl = div('robot-programa');
       programaEl.style.gap = `${HUECO_PROGRAMA}px`;
+      papelera = papeleraArrastre(programaEl, mando);
       pantalla.append(programaEl);
     }
     pantalla.append(mando);

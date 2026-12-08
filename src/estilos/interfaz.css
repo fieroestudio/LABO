@@ -43,6 +43,7 @@
   padding: var(--s1);
   background: var(--papel);
 }
+.quitable { cursor: grab; touch-action: none; } /* pieza ya puesta que se arrastra a la papelera QUITAR (Robot, Tren) */
 .bandeja-casilla {
   display: flex;
   align-items: center;
