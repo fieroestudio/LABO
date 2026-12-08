@@ -5,7 +5,8 @@
 
 /* Las fichas se miden con JS (ficha.js: medidasRejilla) para llenar el sitio que queda; la rejilla solo las centra (su ancho máximo lo pone el JS: el de las columnas). */
 .intruso-rejilla { flex: 1; min-height: 0; align-self: center; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; } /* la última fila, si queda corta, va centrada */
-.intruso-casilla svg { display: block; }
+.intruso-casilla { touch-action: none; cursor: grab; } /* arrastrar no debe desplazar la página: sin esto el dedo en el móvil cancela el arrastre (como .bandeja-casilla) */
+.intruso-casilla svg { display: block; pointer-events: none; }
 .intruso-casilla.arrastrando { visibility: hidden; }
 .intruso-casilla.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out) var(--t-volver); } /* rebota: tanda.css */
 
