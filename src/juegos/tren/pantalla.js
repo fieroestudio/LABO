@@ -1,6 +1,7 @@
 // LABO — Tren de decenas (puerta Números y lógica). Tanda de 5 retos de tres tipos (lógica.js):
 //   leer: el tren llega con N; se coloca la tarjeta que lo dice (tres a elegir, con errores reales como 43 o 304).
-//   hacer: se monta el número con vagones llenos (10) y pasajeros y se pulsa LISTO; tocar una pieza del tren la baja.
+//   hacer: se monta el número con vagones llenos (10) y pasajeros y se pulsa LISTO; arrastrar una pieza del tren a la papelera
+//     QUITAR la baja (los vagones llenos se agarran como grupo: cada uno es demasiado pequeño); tocarla solo enseña el gesto.
 //   uno más: se sube un pasajero y se coloca la tarjeta del número nuevo; se ve "29 + 1 = [hueco]".
 //   diez más (nivel 'decenas'): igual, pero se sube un vagón lleno: "34 + 10 = [hueco]".
 //   camino (nivel 'decenas'): sin tren; una fila de 4 números con un hueco, y se coloca la tarjeta que falta.
@@ -14,13 +15,14 @@ import { bandeja, medidasBandeja } from '../../interfaz/bandeja.js';
 import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { medidasFila } from '../../interfaz/herramientas.js';
 import { cabecera } from '../../interfaz/cabecera.js';
-import { cancelarArrastre, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
+import { arrastrable, cancelarArrastre, fantasmaFicha, fantasmasDeBandeja } from '../../interfaz/arrastre.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { centro, div, esApaisado, rebotar } from '../../interfaz/dom.js';
 import { manoUnica } from '../../interfaz/mano.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
-import { dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
+import { papeleraArrastre } from '../../interfaz/papelera-arrastre.js';
+import { crearSoltar, dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
@@ -225,10 +227,20 @@ export function trenDecenas(contenedor, { ancho, ir, estado, almacen, perfil, aj
         },
       });
       anden.append(botonListo);
-      // Tocar una pieza del tren la baja.
-      llenos.addEventListener('click', (e) => { if (e.target.closest('.tren-lleno')) cambiar(quitar(estado.tanda, 'vagon')); });
-      abierto.addEventListener('click', () => { if (reto.sueltos > 0) cambiar(quitar(estado.tanda, 'pasajero')); });
-      trenEl.classList.add('tren-quitable');
+      // Quitar: arrastrar una pieza del tren a la papelera. Tocarla enseña el gesto sin quitarla.
+      const papelera = papeleraArrastre(zona, anden);
+      const quitable = (el, pieza, ficha, desde, casilla) => {
+        el.classList.add('quitable');
+        arrastrable(el, {
+          ...papelera,
+          crearFantasma: () => fantasmaFicha({ ...ficha(), desde: centro(desde()) }),
+          alToque: () => llevar(desde(), casilla(), ficha()),
+          alSoltar: crearSoltar(zona, anden)({ alQuitar: () => cambiar(quitar(estado.tanda, pieza)) }),
+        });
+      };
+      const casillaAnden = (i) => () => anden.querySelectorAll('.bandeja-casilla')[i];
+      if (reto.vagones > 0) quitable(llenos, 'vagon', fichaVagon, ultimoLleno, casillaAnden(0));
+      if (reto.sueltos > 0) quitable(abierto, 'pasajero', fichaPasajero, () => abierto, casillaAnden(1));
     } else if (reto.tipo === 'diez' && !reto.subido) { // se sube un vagón lleno al tren
       anden.append(bandeja({ piezas: [{
         etiqueta: 'VAGÓN DE 10',
