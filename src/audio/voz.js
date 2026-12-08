@@ -2,7 +2,10 @@
 // pulsa el altavoz. Si el dispositivo no tiene voz en español, `hayVoz()` es falso y el botón no aparece.
 
 // `crearVoz` recibe la síntesis del navegador (se inyecta para poder probar sin navegador).
-export function crearVoz(sintesis, Frase) {
+// `esperar(fn, ms)` es setTimeout (también inyectable). `ESPERA_ARRANQUE`: lo que tarda como mucho en empezar a hablar.
+const ESPERA_ARRANQUE = 700;
+
+export function crearVoz(sintesis, Frase, esperar = (fn, ms) => setTimeout(fn, ms)) {
   const idioma = (voz) => voz.lang.replace('_', '-').toLowerCase();
   const preferida = () => {
     if (!sintesis) return undefined;
@@ -26,14 +29,29 @@ export function crearVoz(sintesis, Frase) {
   function decir(texto) {
     const voz = preferida();
     if (!voz) return;
+    hablar(voz, texto.toLowerCase(), true);
+  }
+
+  // Con la app recién abierta, el motor de voz de Android a veces acepta la primera frase y no llega a decirla
+  // (hay que pulsar dos veces). Si no empieza en ESPERA_ARRANQUE ms, se reinicia el motor y se repite una sola vez.
+  function hablar(voz, texto, reintentar) {
     // Cancelar sin nada que cancelar, justo antes de hablar, hace que Chrome de Android se trague la frase.
     if (sintesis.speaking || sintesis.pending) sintesis.cancel();
-    frase = new Frase(texto.toLowerCase());
-    frase.voice = voz;
-    frase.lang = voz.lang;
-    frase.rate = 0.8;
-    frase.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') console.error('La voz no pudo decir la palabra', e.error); };
-    sintesis.speak(frase);
+    const propia = new Frase(texto);
+    frase = propia;
+    propia.voice = voz;
+    propia.lang = voz.lang;
+    propia.rate = 0.8;
+    let empezo = false;
+    propia.onstart = () => { empezo = true; };
+    propia.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') console.error('La voz no pudo decir la palabra', e.error); };
+    sintesis.speak(propia);
+    if (reintentar) {
+      esperar(() => {
+        if (empezo || frase !== propia) return; // ya habla, o el niño pidió otra cosa
+        hablar(voz, texto, false);
+      }, ESPERA_ARRANQUE);
+    }
   }
 
   return { hayVoz, alAparecerVoz, decir };
