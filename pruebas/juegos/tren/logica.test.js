@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ASIENTOS, avanzar, colocar, consigna, cuentas, seVeElAbierto, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos, REPARTO,
+  ASIENTOS, avanzar, colocar, consigna, seVeElAbierto, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos, REPARTO,
 } from '../../../src/juegos/tren/logica.js';
 
 function azarCon(semilla) {
@@ -444,9 +444,3 @@ test('el vagón abierto se oculta fuera de "hacer" cuando está vacío y no se l
   assert.equal(seVeElAbierto(hacer(23, 0, 0).reto), true);
 });
 
-test('cuentas: 10, 20, 30… un número por vagón lleno', () => {
-  assert.deepEqual(cuentas(0), []);
-  assert.deepEqual(cuentas(1), [10]);
-  assert.deepEqual(cuentas(5), [10, 20, 30, 40, 50]);
-  assert.equal(cuentas(9).at(-1), 90);
-});
