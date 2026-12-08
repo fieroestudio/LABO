@@ -1,11 +1,11 @@
 // LABO — las piezas del Tren de decenas, dibujadas con el generador de recortes: el pasajero, el vagón abierto (10 asientos
-// en 2 filas de 5), el vagón lleno (se cuenta de 10 en 10 por su pegatina), el tren completo (10 vagones = 100) y las tarjetas
+// en 2 filas de 5), el vagón lleno (se cuenta de 10 en 10 por su pegatina), el 100 (diez vagones llenos) y las tarjetas
 // de número. Todo se dibuja a su tamaño natural; la pantalla escala el tren entero para que quepa.
 
 import { cut, ficha, PALETA, pegatina } from '../../recortes/recortes.js';
 import { div } from '../../interfaz/dom.js';
 import { iconoSvg } from '../../interfaz/iconos.js';
-import { ASIENTOS, cuentas as cuentasDe, VAGONES } from './logica.js';
+import { ASIENTOS, cuentas as cuentasDe } from './logica.js';
 
 const POR_FILA = ASIENTOS / 2; // asientos (y vagones del tren completo) por fila
 const TINTA = PALETA.carbon[0];
@@ -21,8 +21,8 @@ const ANCHO_ABIERTO = 170; // el vagón abierto del tren
 export const LLENO = { ancho: 52, alto: 48 }; // la pieza del andén que pone un vagón lleno
 const LOCOMOTORA = 48;
 const HUECO_VAGONES = 5;
+const ANCHO_COMPLETO = 2 * ANCHO_LLENO + HUECO_VAGONES; // el 100 ocupa dos sitios de la fila
 const VIA = 6;             // grosor de la vía
-const TREN = { ancho: 138, alto: 71 };
 export const ALTO_TARJETA = 72; // cara de la tarjeta; con su canto de 8 es la casilla de la bandeja (80)
 
 const texto = (valor, x, y, tamano) => `<text x="${x}" y="${y}" font-size="${tamano}" fill="${TINTA}" text-anchor="middle">${valor}</text>`;
@@ -34,9 +34,12 @@ function pegatinaNumero({ id, valor, ancho, alto, x, y, tamano, color }) {
 
 // ---------- pasajeros y vagón abierto ----------
 
-// El pasajero: un círculo chicle. `estado`: reposo (en el andén), arrastrada o encajada (sentado, sobre el vagón cobalto).
+// El pasajero: un círculo chicle con dos ojos carbón (pegatinas: se hunden con la cara). `estado`: reposo (en el andén), arrastrada o encajada (sentado, sobre el vagón cobalto).
 export function pasajero({ lado, estado = 'reposo', fondo = 'kraft' }) {
-  return ficha({ recorte: cut('circulo', lado, lado, { id: 'tren/pasajero' }), color: 'chicle', estado, fondo });
+  const d = Math.max(2, 0.16 * lado);
+  const ojo = cut('circulo', d, d, { id: 'tren/ojo' });
+  const ojos = [0.21, 0.59].map((x) => pegatina({ recorte: ojo, color: 'carbon', x: x * lado - d / 2, y: 0.42 * lado - d / 2 })).join(''); // un poco hacia la locomotora (a la izquierda)
+  return ficha({ recorte: cut('circulo', lado, lado, { id: 'tren/pasajero' }), color: 'chicle', estado, fondo, pegatinas: ojos });
 }
 
 const asientoHueco = () => ficha({ recorte: cut('cuadrado', ASIENTO, ASIENTO, { id: 'tren/asiento' }), color: 'cobalto', estado: 'hueco', fondo: 'cobalto' });
@@ -107,16 +110,35 @@ export function piezaVagon({ estado = 'reposo' } = {}) {
   return caja;
 }
 
-// Diez vagones en una caja de 2 × 5, con la pegatina "100": la misma estructura a otra escala.
+// El 100: diez vagones llenos en 2 filas de 5, cada fila con sus ruedas y su vía, y la pegatina "100" encima. Ocupa los dos sitios de una fila.
 function trenCompleto() {
-  const [ancho, alto, separacion, margen] = [22, 26, 3, 8];
-  const minis = Array.from({ length: VAGONES }, (_, i) => pegatina({
-    recorte: cut('cuadrado', ancho, alto, { id: `tren/mini/${i}` }), color: 'papel',
-    x: margen + (i % POR_FILA) * (ancho + separacion), y: margen + Math.floor(i / POR_FILA) * (alto + separacion),
-  })).join('');
-  const pegatinas = minis + pegatinaNumero({ id: 'tren/pegatina/100', valor: 100, ancho: 72, alto: 28, x: (TREN.ancho - 72) / 2, y: (TREN.alto - 28) / 2, tamano: 22, color: 'chicle' });
+  const ancho = ANCHO_COMPLETO;
+  const [hueco, via, etiqueta] = [3, 3, { ancho: 52, alto: 26 }];
+  const anchoV = (ancho - (POR_FILA - 1) * hueco) / POR_FILA;
+  const escala = anchoV / ANCHO_VAGON;
+  const radio = Math.max(2, anchoV * 0.09);
+  const rueda = cut('circulo', 2 * radio, 2 * radio, { id: 'tren/rueda' });
+  const base = vagonAbierto(ASIENTOS);
+  const altoV = parseFloat(base.style.height) * escala;
+  const altoFila = altoV + radio * 1.4 + via;
+  const arriba = etiqueta.alto + 4;
+  const alto = arriba + 2 * altoFila + 4;
   const el = div('tren-completo');
-  el.innerHTML = ficha({ recorte: cut('cuadrado', TREN.ancho, TREN.alto, { id: 'tren/completo' }), color: 'cobalto', pegatinas });
+  el.style.cssText = `position:relative;width:${ancho}px;height:${alto}px`;
+  let dibujo = '';
+  for (let fila = 0; fila < 2; fila++) {
+    const y = arriba + fila * (altoFila + 4);
+    dibujo += `<rect x="-2" y="${y + altoV + radio * 1.4}" width="${ancho + 4}" height="${via}" fill="${PALETA.carbon[1]}"/>`;
+    for (let i = 0; i < POR_FILA; i++) {
+      const x = i * (anchoV + hueco);
+      const cuerpo = base.cloneNode(true);
+      cuerpo.style.cssText += `;position:absolute;left:${x}px;top:${y}px;transform:scale(${escala});transform-origin:0 0`;
+      el.append(cuerpo);
+      dibujo += [0.22, 0.78].map((f) => pegatina({ recorte: rueda, color: 'carbon', x: x + anchoV * f - radio, y: y + altoV - radio * 0.4 })).join('');
+    }
+  }
+  dibujo += pegatinaNumero({ id: 'tren/pegatina/100', valor: 100, ...etiqueta, x: (ancho - etiqueta.ancho) / 2, y: 0, tamano: 22, color: 'papel' });
+  el.insertAdjacentHTML('beforeend', `<svg class="tren-ruedas" width="${ancho}" height="${alto}" overflow="visible">${dibujo}</svg>`);
   return el;
 }
 
@@ -140,7 +162,7 @@ export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, ce
   const elemento = div('tren');
   const sinLlenos = !trenes && !vagonesLlenos;
   const ancho = sinLlenos ? Math.max(anchoDeTren(porFila), 2 * CAJA_LOCO + ANCHO_ABIERTO) : anchoDeTren(porFila); // sin llenos, el abierto centrado no pisa a la locomotora (que va pegada a la izquierda)
-  elemento.style.cssText = `width:${ancho}px;--hueco:${HUECO_VAGONES}px;--via:${VIA}px;--caja-loco:${CAJA_LOCO}px;--ancho-completo:${2 * ANCHO_LLENO + HUECO_VAGONES}px`; // el CSS usa estas medidas
+  elemento.style.cssText = `width:${ancho}px;--hueco:${HUECO_VAGONES}px;--via:${VIA}px;--caja-loco:${CAJA_LOCO}px;--ancho-completo:${ANCHO_COMPLETO}px`; // el CSS usa estas medidas
   const llenos = div('tren-llenos');
   const numeros = cuentasDe(vagonesLlenos + 1); // el último es el del vagón que se está cerrando
   const completo = trenes && trenCompleto(); // se dibuja uno y se copia

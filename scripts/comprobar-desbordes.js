@@ -367,7 +367,7 @@ function medir({ tactilMin, permiteScroll }) {
     const { overflowY } = getComputedStyle(el);
     if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) problemas.push(`${nombre(el)} tiene scroll interno`);
   }
-  const vigilados = document.querySelectorAll('.pantalla button, .bandeja, .paleta, .escenario, .tarjeta, .cabecera, .cabecera-titulo, .pin-texto, .rincon-texto, .teclado, .visor');
+  const vigilados = document.querySelectorAll('.pantalla button, .bandeja, .paleta, .escenario, .tarjeta, .cabecera, .cabecera-titulo, .pin-texto, .rincon-texto, .mantener-rotulo, .teclado, .visor');
   for (const el of vigilados) {
     if (permitido?.contains(el)) continue;
     const r = el.getBoundingClientRect();
