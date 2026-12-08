@@ -38,6 +38,7 @@ const AREAS = {
     juegos: [
       { etiqueta: 'ROBOT', icono: 'robot', pantalla: 'robot' },
       { etiqueta: 'TREN', icono: 'tren', pantalla: 'tren' },
+      { etiqueta: 'SUBE Y\nBAJA', icono: 'sumas', pantalla: 'sumas' },
     ],
   },
   musica: {
