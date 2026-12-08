@@ -25,11 +25,14 @@ export function piezaVagon({ estado = 'reposo' } = {}) {
   cuerpo.style.cssText += `;transform:scale(${escala});transform-origin:0 0`;
   caja.style.cssText = `position:relative;width:${LLENO.ancho}px;height:${LLENO.alto}px`;
   caja.append(cuerpo);
+  const cartel = { ancho: 32, alto: 20 }; // el cartel «10» pegado en medio: lo que sube de golpe son diez pasajeros
+  caja.insertAdjacentHTML('beforeend', `<svg width="${LLENO.ancho}" height="${LLENO.alto}" style="position:absolute;left:0;top:0;pointer-events:none" overflow="visible">${
+    pegatinaNumero({ id: 'tren/pegatina/10', valor: 10, color: 'papel', ...cartel, x: (LLENO.ancho - cartel.ancho) / 2, y: (LLENO.alto - cartel.alto) / 2, tamano: cartel.alto * 0.85 })}</svg>`);
   return caja;
 }
 
 // El 100: diez vagones llenos en 2 filas de 5, cada fila con sus ruedas y su vía, y la pegatina "100" encima. Ocupa los dos sitios de una fila.
-function trenCompleto() {
+function trenCompleto(con100) {
   const ancho = ANCHO_COMPLETO;
   const [hueco, via, etiqueta] = [3, 3, { ancho: 52, alto: 26 }];
   const anchoV = (ancho - (POR_FILA - 1) * hueco) / POR_FILA;
@@ -55,7 +58,7 @@ function trenCompleto() {
       dibujo += [0.22, 0.78].map((f) => pegatina({ recorte: rueda, color: 'carbon', x: x + anchoV * f - radio, y: y + altoV - radio * 0.4 })).join('');
     }
   }
-  dibujo += pegatinaNumero({ id: 'tren/pegatina/100', valor: 100, ...etiqueta, x: (ancho - etiqueta.ancho) / 2, y: 0, tamano: 22, color: 'papel' });
+  if (con100) dibujo += pegatinaNumero({ id: 'tren/pegatina/100', valor: 100, ...etiqueta, x: (ancho - etiqueta.ancho) / 2, y: 0, tamano: 22, color: 'papel' });
   el.insertAdjacentHTML('beforeend', `<svg class="tren-ruedas" width="${ancho}" height="${alto}" overflow="visible">${dibujo}</svg>`);
   return el;
 }
@@ -69,13 +72,14 @@ const LLENO_MINIMO = 54; // lo menos que mide un vagón lleno en pantalla para q
 const anchoDeTren = (porFila) => CAJA_LOCO + porFila * ANCHO_LLENO + (porFila - 1) * HUECO_VAGONES;
 // Cuántos vagones caben en una fila sin bajar de LLENO_MINIMO en una pantalla con `anchoUtil` px de ancho (mínimo 3).
 export const vagonesPorFila = (anchoUtil) => Math.max(3, Math.floor((anchoUtil / (LLENO_MINIMO / ANCHO_LLENO) - CAJA_LOCO + HUECO_VAGONES) / (ANCHO_LLENO + HUECO_VAGONES)));
-export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, cerrando = false, abiertoVisible = true, porFila = 4 } = {}) {
+// `sin100`: el tren completo sin su pegatina «100» (si no, delataría la respuesta de «99 + 1»).
+export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, cerrando = false, abiertoVisible = true, porFila = 4, sin100 = false } = {}) {
   const elemento = div('tren');
   const sinLlenos = !trenes && !vagonesLlenos;
   const ancho = sinLlenos ? Math.max(anchoDeTren(porFila), 2 * CAJA_LOCO + ANCHO_ABIERTO) : anchoDeTren(porFila); // sin llenos, el abierto centrado no pisa a la locomotora (que va pegada a la izquierda)
   elemento.style.cssText = `width:${ancho}px;--hueco:${HUECO_VAGONES}px;--via:${VIA}px;--caja-loco:${CAJA_LOCO}px;--ancho-completo:${ANCHO_COMPLETO}px`; // el CSS usa estas medidas
   const llenos = div('tren-llenos');
-  const completo = trenes && trenCompleto(); // se dibuja uno y se copia
+  const completo = trenes && trenCompleto(!sin100); // se dibuja uno y se copia
   const piezas = [
     ...Array.from({ length: trenes }, () => ({ el: completo.cloneNode(true), huecos: 2 })), // el 100 ocupa dos sitios
     ...Array.from({ length: vagonesLlenos }, () => ({ el: vagonLleno(cuentas), huecos: 1 })),
