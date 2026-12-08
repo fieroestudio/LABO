@@ -1,0 +1,41 @@
+/* LABO — El intruso (puerta Números y lógica): la rejilla de fichas y, debajo, el hueco donde se arrastra el intruso. */
+
+.pantalla.intruso-pantalla { justify-content: flex-start; gap: var(--s2); min-height: 0; }
+.intruso-pantalla .tira { align-self: center; }
+
+/* Las fichas se miden con JS (ficha.js: medidasRejilla) para llenar el sitio que queda; la rejilla solo las centra (su ancho máximo lo pone el JS: el de las columnas). */
+.intruso-rejilla { flex: 1; min-height: 0; align-self: center; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; } /* la última fila, si queda corta, va centrada */
+.intruso-casilla svg { display: block; }
+.intruso-casilla.arrastrando { visibility: hidden; }
+.intruso-casilla.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out) var(--t-volver); } /* rebota: tanda.css */
+
+/* Abajo: el hueco (con la tarjeta, al acertar, y SIGUIENTE a su lado). Siempre del alto de SIGUIENTE, para que la rejilla no cambie de tamaño. */
+.intruso-abajo { align-self: stretch; min-height: 96px; display: flex; align-items: center; justify-content: center; gap: var(--s2); }
+.intruso-hueco svg { display: block; }
+.intruso-hueco.encaja { animation: intruso-encaja var(--t-encajar) var(--ease-out); }
+@keyframes intruso-encaja {
+  from { transform: translateY(calc(-1 * var(--s-half))); }
+  to { transform: none; }
+}
+@media (max-height: 700px) {
+  .pantalla.intruso-pantalla { gap: var(--s1); }
+}
+
+/* Móvil girado (mismo criterio que sumas.css): a la izquierda la tira, la consigna y las fichas; a la derecha la cabecera y el hueco. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.intruso-pantalla {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) 184px; /* 184: la cabecera sin título (VOLVER y la mano) y SIGUIENTE (160) */
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+    align-items: start;
+  }
+  .pantalla.intruso-pantalla .cabecera-titulo { display: none; }
+  .pantalla.intruso-pantalla > .cabecera { grid-column: 2; grid-row: 1; justify-content: space-between; }
+  .pantalla.intruso-pantalla > .tira { grid-column: 1; grid-row: 1; }
+  .pantalla.intruso-pantalla > .consigna { grid-column: 1; grid-row: 2; }
+  .pantalla.intruso-pantalla > .intruso-rejilla { grid-column: 1; grid-row: 3; align-self: stretch; justify-self: center; }
+  .pantalla.intruso-pantalla > .intruso-abajo { grid-column: 2; grid-row: 2 / 4; align-self: start; flex-direction: column; gap: var(--s1); }
+}

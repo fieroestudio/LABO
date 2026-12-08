@@ -112,7 +112,7 @@ export const locomotora = () => {
 // ---------- tarjetas de número ----------
 
 // Tamaño de letra para que `valor` quepa en la tarjeta (las cifras de Bricolage miden ~0,62 de su cuerpo).
-const letra = (valor, ancho, alto) => Math.floor(Math.min(alto * 0.6, (ancho - 12) / (0.62 * String(valor).length)));
+export const letra = (valor, ancho, alto) => Math.floor(Math.min(alto * 0.6, (ancho - 12) / (0.62 * String(valor).length)));
 
 // Una tarjeta de papel con su número en carbón. `estado`: reposo, arrastrada o encajada (en el hueco del número).
 export function tarjeta({ valor, ancho, alto = ALTO_TARJETA, estado = 'reposo' }) {

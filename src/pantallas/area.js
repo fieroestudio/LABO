@@ -39,6 +39,7 @@ const AREAS = {
       { etiqueta: 'ROBOT', icono: 'robot', pantalla: 'robot' },
       { etiqueta: 'TREN', icono: 'tren', pantalla: 'tren' },
       { etiqueta: 'SUBE Y\nBAJA', icono: 'sumas', pantalla: 'sumas' },
+      { etiqueta: 'EL\nINTRUSO', icono: 'intruso', pantalla: 'intruso' },
     ],
   },
   musica: {

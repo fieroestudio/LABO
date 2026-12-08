@@ -12,8 +12,9 @@ export const NIVEL = {
   robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
   tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
   sumas: { 'hasta-10-poco': '10 FÁCIL', 'hasta-10': 'HASTA 10', 'pasar-10': 'PASAR 10', 'hasta-20': 'HASTA 20' },
+  intruso: { parejas: 'PAREJAS', pares: 'PARES', decenas: 'DECENAS', cien: 'PASAR 100', mezcla: 'MEZCLA' },
 };
-export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', collar: 'COLLAR', robot: 'ROBOT', tren: 'TREN', sumas: 'SUBE Y BAJA' };
+export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', collar: 'COLLAR', robot: 'ROBOT', tren: 'TREN', sumas: 'SUBE Y BAJA', intruso: 'INTRUSO' };
 
 export const TITULO = {
   retos: 'Retos por tanda',
@@ -24,10 +25,11 @@ export const TITULO = {
   robot: 'Robot',
   tren: 'Tren de decenas',
   sumas: 'Sube y baja',
+  intruso: 'El intruso',
 };
 
 export const RETOS = [
-  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Collar, Robot, Tren y Sube y baja. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
+  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Collar, Robot, Tren, Sube y baja y El intruso. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
   '3: corta. 5: normal. 8: larga.',
   'Mesa de recortes y Monstruos no tienen retos: son libres.',
   `AUTO en cada juego: el nivel cambia al acabar una tanda. Sube tras ${SUBE_TRAS} tandas sin atascarse y baja si se atasca en la mitad de los retos. Atascarse es fallar 2 veces el mismo reto.`,
@@ -100,6 +102,16 @@ export const JUEGO = {
       'hasta-10': 'suben de 1 a 5 y bajan de 1 a 3, sin pasar de 10.',
       'pasar-10': 'suma pasando de 10 (8 + 4) y resta sin bajar de 10 (14 − 3).',
       'hasta-20': 'hasta 20: suma pasando de 10 y resta cruzando el 10 (12 − 4).',
+    },
+  },
+  intruso: {
+    intro: 'Todas las fichas son de la misma familia menos una: se arrastra al hueco.',
+    niveles: {
+      parejas: 'del 1 al 10 en pasajeros de dos en dos: ¿quién no tiene pareja?',
+      pares: 'cifras de una decena: un impar entre pares, o al revés.',
+      decenas: 'del 10 al 99; trampas como el 29 entre los treinta.',
+      cien: 'de 90 a 120; el intruso es el 99 o el 110, por ejemplo.',
+      mezcla: 'par o impar, y decenas, mezclados.',
     },
   },
 };

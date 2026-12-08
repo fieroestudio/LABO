@@ -13,7 +13,7 @@ const limpia = (retos = 5) => ({ retos, conPista: 0 });
 const conPista = (n, retos = 5) => ({ retos, conPista: n });
 
 test('por defecto: todos en automático, desde el primer nivel y empezando en el de por defecto', () => {
-  assert.deepEqual(JUEGOS, ['taller', 'completa', 'eco', 'collar', 'robot', 'tren', 'sumas']);
+  assert.deepEqual(JUEGOS, ['taller', 'completa', 'eco', 'collar', 'robot', 'tren', 'sumas', 'intruso']);
   assert.deepEqual(progresoPorDefecto().eco, auto('medias'));
   assert.deepEqual(progresoPorDefecto().tren, { modo: 'auto', minimo: 99, nivel: 120, limpias: 0 });
 });
