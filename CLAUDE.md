@@ -63,7 +63,7 @@ Reglas:
 Decidido: copia de seguridad (exportar e importar en un archivo) desde el rincón de mayores; el formato de guardado tiene que permitirlo.
 
 ## Generador de recortes (sección 15 del documento de decisiones)
-- Única fuente de todas las piezas gráficas. Módulo ES sin dependencias en `src/recortes/recortes.js`, el mismo en Node y en el navegador.
+- Única fuente de todas las piezas gráficas. Excepción aprobada por Adrian (07/12/2026): los 71 dibujos del Taller de palabras son SVG planos propios en `src/juegos/taller-palabras/dibujos/`, fuera del generador. Módulo ES sin dependencias en `src/recortes/recortes.js`, el mismo en Node y en el navegador.
 - Interfaz: `cut(forma, ancho, alto, { id, giro })`, `ficha({...})`, `pegatina({...})`, `cordon(d, color)`.
 - Determinista: semilla = FNV-1a de `id|talla|nº de contorno` → mulberry32. **Sin semilla global**: la del prototipo es solo un control de la hoja de pruebas.
 - Lo que no cambia se exporta a SVG con `npm run recortes`; esos SVG nunca se editan a mano. Lo que tiene estados o lo crea el niño se genera en tiempo real, con caché por (id, forma, medida, giro, versión).

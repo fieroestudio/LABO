@@ -5,7 +5,7 @@ import { NIVELES, SUBE_TRAS } from '../datos/progreso.js';
 
 // Cómo se dice cada nivel (≤ 12 letras) y el nombre de cada juego.
 export const NIVEL = {
-  taller: { facil: '6 LETRAS', relleno: '9 LETRAS' },
+  taller: { facil: 'FÁCIL', medio: 'MEDIO', dificil: 'DIFÍCIL' },
   completa: { 'un-hueco': '1 HUECO', 'dos-huecos': '2 HUECOS' },
   eco: { cortas: 'CORTAS', medias: 'MEDIAS', largas: 'LARGAS', xilofono: 'XILÓFONO' },
   robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
@@ -39,7 +39,11 @@ export const CAMINO = {
 export const JUEGO = {
   taller: {
     intro: 'Ve un dibujo, puede oír la palabra y la escribe arrastrando letras.',
-    niveles: { facil: 'abajo hay 6 letras para elegir.', relleno: 'hay 9; sobran más y cuesta más.' },
+    niveles: {
+      facil: 'palabras fáciles de leer (MESA, LUNA, GATO); abajo hay 6 letras para elegir.',
+      medio: 'mezcla de esas con palabras de letras difíciles (POLLO, PERRO, QUESO); hay 9 letras.',
+      dificil: 'letras difíciles y sílabas trabadas (FLOR, TREN, PLATO); hay 9 letras.',
+    },
   },
   completa: {
     intro: 'Lee una palabra a la que le faltan letras, sin dibujo ni sonido, y arrastra la que falta.',

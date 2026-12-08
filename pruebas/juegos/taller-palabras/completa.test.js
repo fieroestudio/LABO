@@ -17,8 +17,8 @@ function azarCon(semilla) {
 }
 const NIVELES = Object.keys(HUECOS_POR_NIVEL);
 
-test('los datos: 61 palabras de 3 a 6 letras, sin tilde ni Ñ, con las 20 del Taller, y posiciones dentro de la palabra', () => {
-  assert.equal(COMPLETA.length, 61);
+test('los datos: 87 palabras de 3 a 6 letras, sin tilde ni Ñ, con las 71 del Taller, y posiciones dentro de la palabra', () => {
+  assert.equal(COMPLETA.length, 87);
   assert.equal(new Set(COMPLETA.map((p) => p.texto)).size, COMPLETA.length);
   const textos = COMPLETA.map((p) => p.texto);
   for (const { texto } of PALABRAS) assert.ok(textos.includes(texto), `${texto} del Taller`);
@@ -75,7 +75,7 @@ test('C_SA: la bandeja no lleva la O (COSA), solo la A', () => {
   assert.ok(reto.bandeja.some((f) => f.letra === 'A'));
 });
 
-test('tandas de 3, 5 y 8 con palabras distintas; sin repetir las de la anterior; cada nivel su número de huecos', () => {
+test('tandas de 3, 5 y 8 con palabras distintas; las vistas no se repiten; cada nivel su número de huecos', () => {
   for (const nivel of NIVELES) {
     for (const retos of [3, 5, 8]) {
       const tanda = nuevaTandaCompleta({ nivel, retos, azar: azarCon(retos) });
@@ -83,8 +83,9 @@ test('tandas de 3, 5 y 8 con palabras distintas; sin repetir las de la anterior;
       assert.equal(new Set(tanda.palabras).size, retos);
       assert.equal(tanda.modo, 'completa');
       assert.equal(tanda.reto.huecos.filter((l) => l === null).length, HUECOS_POR_NIVEL[nivel]);
-      const otra = nuevaTandaCompleta({ nivel, retos, azar: azarCon(retos + 100), excluir: tanda.palabras });
+      const otra = nuevaTandaCompleta({ nivel, retos, azar: azarCon(retos + 100), vistas: tanda.vistas });
       assert.ok(otra.palabras.every((t) => !tanda.palabras.includes(t)), 'sin repetir');
+      assert.ok(tanda.palabras.every((t) => tanda.vistas.includes(t)), 'las apunta como vistas');
     }
   }
 });
