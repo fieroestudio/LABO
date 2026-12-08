@@ -9,6 +9,8 @@ export const COLORES = ['carbon', 'calendula', 'cobalto', 'tomate', 'hoja', 'chi
 export const COLOR_INICIAL = 'cobalto';
 
 export const GIRO_PASO = 45;
+// El color de un trazo de pintura que frota (goma): devuelve al cuerpo su propio color (ver pintura.js).
+export const GOMA = 'goma';
 // Lado en px de cada tamaño.
 export const LADOS = [48, 72, 96, 128, 176];
 

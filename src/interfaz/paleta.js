@@ -7,11 +7,12 @@ export const NOMBRES_COLOR = {
   chicle: 'CHICLE', ciruela: 'CIRUELA', mandarina: 'MANDARINA', cielo: 'CIELO',
 };
 
-// colores: [{ nombre, etiqueta }]
+// colores: [{ nombre, etiqueta, icono? }]. Una muestra con `icono` (la goma) es una ficha de papel con ese icono, no un color;
+// con alguna, la paleta pasa a 4 por fila en pantallas bajas (clase `con-extra`, ver mesa.css).
 export function paleta({ colores, actual, alElegir }) {
   const el = document.createElement('div');
-  el.className = 'paleta';
-  el.append(...colores.map(({ nombre, etiqueta }) =>
-    boton({ ancho: LADO_TACTIL, alto: LADO_TACTIL, color: nombre, etiqueta, disposicion: 'solo', fondo: 'papel', seleccionado: nombre === actual, alPulsar: () => alElegir(nombre) })));
+  el.className = colores.some((c) => c.icono) ? 'paleta con-extra' : 'paleta';
+  el.append(...colores.map(({ nombre, etiqueta, icono }) =>
+    boton({ ancho: LADO_TACTIL, alto: LADO_TACTIL, color: icono ? 'papel' : nombre, etiqueta, icono, disposicion: 'solo', fondo: 'papel', seleccionado: nombre === actual, alPulsar: () => alElegir(nombre) })));
   return el;
 }
