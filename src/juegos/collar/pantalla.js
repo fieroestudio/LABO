@@ -1,7 +1,7 @@
 // LABO — Collar de sonidos (puerta Música): la app toca una cadena de pads y el niño la repite entera; la cadena crece una nota.
 // Tanda de 3, 5 u 8 retos con tira arriba y las notas como cuentas en un cordón. Por defecto cada reto es la cadena del anterior
 // con una nota más; en el rincón puede ser "entera": cada reto crece de 1 nota hasta su largo, ronda a ronda.
-// La cadena solo suena cuando el niño pulsa ESCUCHA (también la ronda siguiente). Un fallo no suena a error: el pad suena como
+// La cadena suena cuando el niño pulsa ESCUCHA, y sola a los 600 ms de pulsar SIGUIENTE o de acabar una ronda (no al entrar ni tras un fallo). Un fallo no suena a error: el pad suena como
 // cualquier instrumento, las cuentas vuelven a vacío y se empieza por la primera nota de la misma cadena. Sin récord ni prisa.
 // Tras dos fallos, ESCUCHA se rodea de caléndula (pista: volver a oír; nunca por tiempo ni toca solo).
 // Todo lo que importa vive en `estado` (la tanda): girar el móvil redibuja desde él.
@@ -11,7 +11,7 @@ import { consigna } from '../../interfaz/consigna.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { anchoBotonesFinal, centro, div, rebotar } from '../../interfaz/dom.js';
 import { manoFantasma } from '../../interfaz/mano.js';
-import { barraInferior, crearMesa, PADS } from '../../interfaz/pads.js';
+import { barraInferior, crearMesa, PADS, sonarSola } from '../../interfaz/pads.js';
 import { resumenTanda } from '../../interfaz/pista.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
@@ -57,6 +57,7 @@ export function collar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
     const { tanda } = estado;
     cerrando = false;
     if (tanda.terminada) {
+      estado.aOir = false;
       if (!estado.finSonado) {
         estado.finSonado = true;
         finalDeTanda();
@@ -81,8 +82,13 @@ export function collar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
       clearTimeout(plazoDemo);
     };
 
-    const cuentas = () => cordonDeCuentas({ colores: notas.map((n) => PADS[n].color), hechas: estado.tanda.reto.hechas, ancho: anchoBotonesFinal(ancho) });
-    let elementoCuentas = cuentas();
+    // El cordón recuerda dónde estaba su ventana (`estado.cordonDesde`) para que el cambio se vea correr.
+    const cuentas = (desdeAntes) => {
+      const el = cordonDeCuentas({ colores: notas.map((n) => PADS[n].color), hechas: estado.tanda.reto.hechas, escuchado: estado.tanda.reto.escuchado, ancho: anchoBotonesFinal(ancho), desdeAntes });
+      estado.cordonDesde = el.desde;
+      return el;
+    };
+    let elementoCuentas = cuentas(estado.cordonDesde);
 
     const pulsar = (i) => {
       if (sonando || cerrando) return;
@@ -96,22 +102,23 @@ export function collar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
       if (retoCompleto(nueva)) {
         esperar(AVISO_COMPLETO, () => { retoLogrado(); dibujar(); });
       } else if (rondaHecha(nueva)) { // "entera": la ronda sigue con una nota más, que hay que volver a escuchar
-        esperar(AVISO_COMPLETO, () => { estado.tanda = subirRonda(estado.tanda); dibujar(); });
+        esperar(AVISO_COMPLETO, () => { estado.tanda = subirRonda(estado.tanda); estado.aOir = true; dibujar(); });
       } else if (pista(antes) !== pista(nueva)) { // la pista se enciende (2.º fallo): redibujar
         dibujar();
         mesa.encender(i);
         if (fallo) rebotar(mesa.pads[i]);
       } else {
         if (fallo) rebotar(mesa.pads[i]);
-        const nuevo = cuentas();
+        const nuevo = cuentas(elementoCuentas.desde);
         elementoCuentas.replaceWith(nuevo);
         elementoCuentas = nuevo;
       }
     };
 
-    // Escuchar: la cadena no suena sola. Mientras suena, ESCUCHA se ve inactivo y los pads no responden.
+    // Escuchar. Mientras suena, ESCUCHA se ve inactivo y los pads no responden.
     const escucha = () => {
       if (sonando || cerrando) return;
+      estado.aOir = false;
       sonando = true;
       pantalla.classList.add('escuchando');
       mesa.reproducir({
@@ -126,7 +133,7 @@ export function collar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
     const { inferior, botonEscucha } = barraInferior({
       completo, ultimo: tanda.indice + 1 === totalRetos(tanda), conPista, estado, esperar: plazos.esperar,
       alEscuchar: escucha,
-      alSiguiente: () => { estado.tanda = avanzar(estado.tanda); dibujar(); },
+      alSiguiente: () => { estado.tanda = avanzar(estado.tanda); estado.aOir = true; dibujar(); },
     });
 
     // La demostración enseña la jugada que tocaría ahora; no toca la partida.
@@ -165,6 +172,8 @@ export function collar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
 
     demostrarLaPrimeraVez({ estado, almacen, perfil, juego: JUEGO, pantalla, esperar: plazos.esperar, demostrar });
 
-    return cancelarMano;
+    const cancelarSonido = sonarSola({ estado, esperar: plazos.esperar, escucha });
+
+    return () => { cancelarMano(); cancelarSonido(); };
   }
 }

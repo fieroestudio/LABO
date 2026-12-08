@@ -27,6 +27,7 @@ const ALTO_ESCUCHA = 96;
 const LADO_ALTAVOZ = 72;
 const GLOBO = 3000;          // ms que el globo del volumen se queda al tocar el altavoz
 const LADO_GLOBO = 96;
+const ESPERA_SIGUIENTE = 600; // ms entre pulsar SIGUIENTE y que la secuencia nueva suene sola
 
 // `esperar(ms)`: la promesa de los plazos de la pantalla (se cancelan al girar o salir).
 export function crearMesa(esperar) {
@@ -63,6 +64,15 @@ export function crearMesa(esperar) {
       esperar((ESPERA_INICIO + notas.length * ENTRE_NOTAS) * 1000).then(alTerminar);
     },
   };
+}
+
+// Tras SIGUIENTE (o la ronda siguiente del Collar) la pantalla se redibuja con `estado.aOir`: la secuencia nueva suena sola a los
+// 600 ms, igual que con ESCUCHA. Devuelve cómo cancelarlo (al redibujar o salir; el plazo se vuelve a poner en la pantalla nueva,
+// y `escucha` apaga `aOir`, así que girar no la repite).
+export function sonarSola({ estado, esperar, escucha }) {
+  let vivo = !!estado.aOir;
+  if (vivo) esperar(ESPERA_SIGUIENTE).then(() => { if (vivo && estado.aOir) escucha(); });
+  return () => { vivo = false; };
 }
 
 // El altavoz suena y, además, enseña unos segundos cómo subir el volumen (la web no sabe si se oyó, así que sale siempre).

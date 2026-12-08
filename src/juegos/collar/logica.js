@@ -1,6 +1,6 @@
 // LABO — Collar de sonidos: la tanda y sus retos. Lógica pura (sin DOM ni guardado).
 // Es una cadena de pads que crece. Dos maneras, elegidas en el rincón (`cadena`):
-//   'pasos'  (por defecto): cada reto es la cadena del reto anterior con una nota más; donde el largo baja empieza una cadena nueva.
+//   'pasos'  (por defecto): una sola cadena por tanda; cada reto es la del reto anterior con una nota más.
 //   'entera': cada reto es una cadena nueva que crece dentro del reto, de 1 nota hasta su largo (una ronda por nota).
 // Una tanda es { cadena, nivel, largos, indice, reto, propuesta, terminada, conPista }. El reto en curso es
 // { secuencia, ronda, hechas, escuchado, fallos }: `secuencia` es la cadena entera del reto (pads, 0 a 3); `ronda` cuántas notas
@@ -20,17 +20,15 @@ export const PROPUESTAS = [
   'INVENTA UN\nRITMO CON\nLAS MANOS',
 ];
 
-// 'pasos': largo de la cadena en cada reto. Con 8 retos son dos cadenas de 4 pasos (una de 8 notas es demasiado para un niño de 6 años).
-export const REPARTO_PASOS = {
-  corta: { 3: [2, 3, 4], 5: [1, 2, 3, 4, 5], 8: [1, 2, 3, 4, 1, 2, 3, 4] },
-  media: { 3: [3, 4, 5], 5: [2, 3, 4, 5, 6], 8: [2, 3, 4, 5, 2, 3, 4, 5] },
-  larga: { 3: [5, 6, 7], 5: [3, 4, 5, 6, 7], 8: [3, 4, 5, 6, 3, 4, 5, 6] },
-};
+// 'pasos': largo de la cadena en cada reto (empieza en el largo del nivel y gana una nota por reto).
+const sube = (desde, retos) => Array.from({ length: retos }, (_, i) => desde + i);
+export const REPARTO_PASOS = Object.fromEntries(['corta', 'media', 'larga', 'muy-larga'].map((nivel, k) => [nivel, Object.fromEntries([3, 5, 8].map((retos) => [retos, sube(2 + k, retos)]))]));
 // 'entera': largo final de cada reto (dentro del reto crece de 1 hasta ahí).
 export const REPARTO_ENTERA = {
   corta: { 3: [3, 3, 4], 5: [3, 3, 3, 4, 4], 8: [3, 3, 3, 3, 4, 4, 4, 4] },
   media: { 3: [4, 4, 5], 5: [4, 4, 4, 5, 5], 8: [4, 4, 4, 4, 5, 5, 5, 5] },
   larga: { 3: [5, 5, 6], 5: [5, 5, 6, 6, 6], 8: [5, 5, 5, 6, 6, 6, 6, 6] },
+  'muy-larga': { 3: [6, 6, 7], 5: [6, 6, 7, 7, 7], 8: [6, 6, 6, 6, 7, 7, 7, 7] },
 };
 const REPARTO = { pasos: REPARTO_PASOS, entera: REPARTO_ENTERA };
 
@@ -84,10 +82,8 @@ export function avanzar(tanda, azar = Math.random) {
   const conPista = pistasTrasReto(tanda);
   if (indice >= tanda.largos.length) return { ...tanda, conPista, terminada: true };
   const { secuencia: anterior } = tanda.reto;
-  const largo = tanda.largos[indice];
-  if (tanda.cadena === 'entera') return { ...tanda, conPista, indice, reto: retoNuevo(nuevaSecuencia(largo, anterior, azar), 1) };
-  // 'pasos': la misma cadena con una nota más; si el largo baja, empieza una cadena nueva.
-  const secuencia = largo > tanda.largos[tanda.indice] ? [...anterior, siguienteNota(anterior, azar)] : nuevaSecuencia(largo, anterior, azar);
+  if (tanda.cadena === 'entera') return { ...tanda, conPista, indice, reto: retoNuevo(nuevaSecuencia(tanda.largos[indice], anterior, azar), 1) };
+  const secuencia = [...anterior, siguienteNota(anterior, azar)]; // 'pasos': la misma cadena con una nota más
   return { ...tanda, conPista, indice, reto: retoNuevo(secuencia, secuencia.length) };
 }
 
