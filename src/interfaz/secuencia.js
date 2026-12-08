@@ -3,13 +3,13 @@
 
 import { entero } from '../datos/azar.js';
 
-export const PADS = 4;
+export const NUM_PADS = 4;
 
 // Un pad más para el final de `secuencia`: al azar, pero nunca el mismo tres veces seguidas.
 export function siguienteNota(secuencia, azar = Math.random) {
   const n = secuencia.length;
   const prohibido = n >= 2 && secuencia[n - 1] === secuencia[n - 2] ? secuencia[n - 1] : -1;
-  const pad = entero(PADS - (prohibido < 0 ? 0 : 1), azar);
+  const pad = entero(NUM_PADS - (prohibido < 0 ? 0 : 1), azar);
   return prohibido >= 0 && pad >= prohibido ? pad + 1 : pad;
 }
 

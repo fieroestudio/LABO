@@ -11,6 +11,7 @@ import { leerProgreso, progresoPorDefecto } from './progreso.js';
 // El nivel de cada juego no está aquí: lo mueve la dificultad automática (`progreso.js`).
 export const OPCIONES = {
   retos: { valores: [3, 5, 8], porDefecto: 5 },        // retos por tanda, en todos los juegos con retos
+  collarCadena: { valores: ['pasos', 'entera'], porDefecto: 'pasos' }, // Collar: cada reto añade una nota a la misma cadena, o cada reto crece de 1 hasta su largo
   robotCamino: { valores: ['no', 'si'], porDefecto: 'no' }, // Robot nivel 2: dibujar por dónde irá el monstruo mientras se ponen las flechas
 };
 export const RETOS_POR_DEFECTO = OPCIONES.retos.porDefecto;

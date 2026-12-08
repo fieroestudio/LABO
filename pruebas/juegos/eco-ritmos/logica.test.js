@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NOTAS } from '../../../src/audio/sonidos.js';
-import { PADS } from '../../../src/interfaz/secuencia.js';
+import { NUM_PADS as PADS } from '../../../src/interfaz/secuencia.js';
 import {
   NOTAS_XILOFONO, soloXilofono, nuevaTanda, escuchado, pista, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PROPUESTAS, REPARTO, totalRetos,
 } from '../../../src/juegos/eco-ritmos/logica.js';

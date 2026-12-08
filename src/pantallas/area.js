@@ -42,7 +42,10 @@ const AREAS = {
     titulo: 'MÚSICA',
     color: 'hoja',
     avisoVolumen: true,
-    juegos: [{ etiqueta: 'ECO DE\nRITMOS', icono: 'ritmos', pantalla: 'eco' }],
+    juegos: [
+      { etiqueta: 'ECO DE\nRITMOS', icono: 'ritmos', pantalla: 'eco' },
+      { etiqueta: 'COLLAR DE\nSONIDOS', icono: 'collar', pantalla: 'collar' },
+    ],
   },
 };
 

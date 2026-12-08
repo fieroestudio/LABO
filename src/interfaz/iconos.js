@@ -59,6 +59,9 @@ const altavozDe = (k = 1, dy = 0) => [
 ];
 const flechaArriba = (cx, punta, k) => trazo(pol(PUNTOS_SIGUIENTE.map(([x, y]) => [cx + (y - 32) * k, punta + (58 - x) * k])));
 
+// Una cuenta redonda de lado `d` sobre el arco del collar (centro (32, 28), radio 23), a `grados` del eje horizontal.
+const cuentaEnArco = (grados, d) => ({ forma: 'circulo', x: 32 + 23 * Math.cos(grados * Math.PI / 180) - d / 2, y: 28 + 23 * Math.sin(grados * Math.PI / 180) - d / 2, w: d, h: d });
+
 const ICONOS = {
   // triángulo sobre cuadrado y círculo
   crear: [
@@ -203,6 +206,13 @@ const ICONOS = {
     { forma: 'cuadrado', x: 34, y: 4, w: 26, h: 26 },
     { forma: 'cuadrado', x: 4, y: 34, w: 26, h: 26 },
     { forma: 'cuadrado', x: 34, y: 34, w: 26, h: 26 },
+  ],
+  // el icono del Collar de sonidos (hoja aprobada, variante B): un collar de cuentas con una cuenta mayor y hueca, la que falta
+  collar: [
+    trazo(sectorDe(32, 28, 20, 26, -60, 240)),
+    ...[155, 115, 75].map((g) => cuentaEnArco(g, 16)),
+    cuentaEnArco(35, 20),
+    hueco(cuentaEnArco(35, 10)),
   ],
   // altavoz: caja con cono y dos ondas en arco
   escuchar: altavozDe(),

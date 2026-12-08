@@ -8,31 +8,41 @@ export const NIVEL = {
   taller: { facil: '6 LETRAS', relleno: '9 LETRAS' },
   completa: { 'un-hueco': '1 HUECO', 'dos-huecos': '2 HUECOS' },
   eco: { cortas: 'CORTAS', medias: 'MEDIAS', largas: 'LARGAS', xilofono: 'XILÓFONO' },
+  collar: { corta: 'CORTA', media: 'MEDIA', larga: 'LARGA' },
   robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
   tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
 };
-export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', robot: 'ROBOT', tren: 'TREN' };
+export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', collar: 'COLLAR', robot: 'ROBOT', tren: 'TREN' };
 
 export const TITULO = {
   retos: 'Retos por tanda',
   taller: 'Taller de palabras',
   completa: 'Completa la palabra',
   eco: 'Eco de ritmos',
+  collar: 'Collar de sonidos',
   robot: 'Robot',
   tren: 'Tren de decenas',
 };
 
 export const RETOS = [
-  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Robot y Tren. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
+  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Collar, Robot y Tren. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
   '3: corta. 5: normal. 8: larga.',
   'Mesa de recortes y Monstruos no tienen retos: son libres.',
   `AUTO en cada juego: el nivel cambia al acabar una tanda. Sube tras ${SUBE_TRAS} tandas sin atascarse y baja si se atasca en la mitad de los retos. Atascarse es fallar 2 veces el mismo reto.`,
 ];
 
-// El segundo ajuste de la pantalla del Robot (nivel 2): dibujar por dónde irá el monstruo mientras se ponen las flechas.
-export const CAMINO = {
-  etiqueta: (valor) => `VER EL CAMINO:\n${valor === 'si' ? 'SÍ' : 'NO'}`,
-  texto: 'VER EL CAMINO: se dibuja por dónde irá.',
+// El segundo ajuste de la pantalla de un juego: su botón (ajuste de `OPCIONES`) y la línea que lo explica.
+export const EXTRA = {
+  robot: { // nivel 2: dibujar por dónde irá el monstruo mientras se ponen las flechas
+    ajuste: 'robotCamino',
+    etiqueta: (valor) => `VER EL CAMINO:\n${valor === 'si' ? 'SÍ' : 'NO'}`,
+    texto: 'VER EL CAMINO: se dibuja por dónde irá.',
+  },
+  collar: {
+    ajuste: 'collarCadena',
+    etiqueta: (valor) => `CADENA:\n${valor === 'entera' ? 'ENTERA' : 'UNA POR RETO'}`,
+    texto: 'CADENA: UNA POR RETO, cada reto añade un sonido. ENTERA, cada reto crece de 1 hasta el final; las tandas duran bastante más: mejor con 3 retos.',
+  },
 };
 
 // Por juego: una frase de qué es y una línea por nivel (el orden lo da NIVELES).
@@ -53,6 +63,10 @@ export const JUEGO = {
       largas: 'de 3 a 6 sonidos.',
       xilofono: 'como LARGAS, pero los 4 botones suenan a xilófono, con las notas do, mi, sol y do agudo: tiene que distinguir notas.',
     },
+  },
+  collar: {
+    intro: 'Escucha unos sonidos y los repite; en cada reto la misma cadena tiene un sonido más.',
+    niveles: { corta: 'hasta 4 o 5 sonidos.', media: 'hasta 5 o 6.', larga: 'hasta 6 o 7.' },
   },
   robot: {
     intro: 'Lleva al monstruo a la galleta con flechas.',

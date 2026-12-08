@@ -56,8 +56,9 @@ export function crearMesa(esperar) {
     reproducir({ notas, secuencia, sonidoDe, alTerminar }) {
       notas.forEach((numero, k) => {
         const { instrumento, nota } = sonidoDe(numero);
-        secuencia.tocar(instrumento, nota, ESPERA_INICIO + k * ENTRE_NOTAS);
-        esperar((ESPERA_INICIO + k * ENTRE_NOTAS) * 1000).then(() => encender(numero));
+        const retraso = ESPERA_INICIO + k * ENTRE_NOTAS;
+        secuencia.tocar(instrumento, nota, retraso);
+        esperar(retraso * 1000).then(() => encender(numero));
       });
       esperar((ESPERA_INICIO + notas.length * ENTRE_NOTAS) * 1000).then(alTerminar);
     },

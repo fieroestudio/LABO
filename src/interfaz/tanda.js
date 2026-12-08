@@ -7,7 +7,7 @@ import { boton } from './boton.js';
 import { cabecera } from './cabecera.js';
 import { anchoBotonesFinal } from './dom.js';
 
-const MARCA = 24; // lado de cada marca de la tira
+export const MARCA = 24; // lado de cada marca de la tira
 
 // Una marca por reto, hundida y vacía hasta que se hace; entonces se llena con el color del área
 // (`color` puede ser una función de la posición de la marca, para que cada una tenga el suyo).

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nuevaSecuencia, PADS, siguienteNota } from '../../src/interfaz/secuencia.js';
+import { nuevaSecuencia, NUM_PADS, siguienteNota } from '../../src/interfaz/secuencia.js';
 
 function azarCon(semilla) {
   let a = semilla;
@@ -21,7 +21,7 @@ test('ninguna secuencia repite un pad tres veces seguidas ni es igual a la anter
     for (const largo of [2, 3, 3, 4, 4, 6, 8]) {
       const s = nuevaSecuencia(largo, anterior, azar);
       assert.equal(s.length, largo);
-      assert.ok(s.every((p) => Number.isInteger(p) && p >= 0 && p < PADS));
+      assert.ok(s.every((p) => Number.isInteger(p) && p >= 0 && p < NUM_PADS));
       assert.ok(sinTresSeguidos(s), s.join());
       assert.notEqual(s.join(), anterior.join());
       anterior = s;
@@ -38,12 +38,12 @@ test('con azar extremo tampoco se queda colgado ni repite tres', () => {
 
 test('siguienteNota: nunca el pad que haría tres seguidos y siempre dentro de los 4', () => {
   for (const valor of [0, 0.3, 0.6, 0.999999]) {
-    for (let pad = 0; pad < PADS; pad++) {
+    for (let pad = 0; pad < NUM_PADS; pad++) {
       const nota = siguienteNota([pad, pad], () => valor);
       assert.notEqual(nota, pad);
-      assert.ok(Number.isInteger(nota) && nota >= 0 && nota < PADS);
+      assert.ok(Number.isInteger(nota) && nota >= 0 && nota < NUM_PADS);
     }
-    assert.ok(siguienteNota([], () => valor) < PADS);
-    assert.ok(siguienteNota([1, 2], () => valor) < PADS);
+    assert.ok(siguienteNota([], () => valor) < NUM_PADS);
+    assert.ok(siguienteNota([1, 2], () => valor) < NUM_PADS);
   }
 });
