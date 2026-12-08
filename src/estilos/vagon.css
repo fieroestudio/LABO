@@ -1,0 +1,7 @@
+/* LABO — el vagón dibujado por interfaz/vagon.js (Tren de decenas y Sube y baja): su caja, sus ruedas con la vía y los asientos. */
+
+.tren-caja { position: relative; flex: none; }
+.tren-ruedas { position: absolute; left: 0; top: 0; }
+.tren-vagon { position: relative; } /* el cuerpo del vagón: los asientos van dentro */
+.tren-asiento { position: absolute; }
+.tren-loco { flex: none; margin-right: calc(-1 * var(--hueco)); border-bottom: var(--via) solid var(--carbon-canto); } /* la locomotora, con su vía (el contenedor da --hueco y --via) */

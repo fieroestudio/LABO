@@ -17,8 +17,9 @@ import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { NIVELES } from '../../datos/progreso.js';
 import { barajar, elegir, entero } from '../../datos/azar.js';
 import { hayPista, pistasTrasReto } from '../../interfaz/pista.js';
+import { ASIENTOS } from '../../interfaz/medidas-vagon.js'; // asientos de cada vagón (2 filas de 5)
 
-export const ASIENTOS = 10; // asientos de cada vagón (2 filas de 5)
+export { ASIENTOS };
 export const VAGONES = 10;  // vagones llenos que forman un tren completo (100)
 // El orden de la tanda es al azar (`tiposDeTanda`): 1 o 2 "uno más" con cambio de decena, nunca seguidos ni el 'cien' el primero.
 export const TAMANOS = [3, 5, 8]; // retos por tanda (ajuste del rincón)

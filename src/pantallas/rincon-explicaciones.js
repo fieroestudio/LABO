@@ -11,8 +11,9 @@ export const NIVEL = {
   collar: { corta: 'CORTA', media: 'MEDIA', larga: 'LARGA' },
   robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
   tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
+  sumas: { 'hasta-10-poco': '10 FÁCIL', 'hasta-10': 'HASTA 10', 'pasar-10': 'PASAR 10', 'hasta-20': 'HASTA 20' },
 };
-export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', collar: 'COLLAR', robot: 'ROBOT', tren: 'TREN' };
+export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', collar: 'COLLAR', robot: 'ROBOT', tren: 'TREN', sumas: 'SUBE Y BAJA' };
 
 export const TITULO = {
   retos: 'Retos por tanda',
@@ -22,10 +23,11 @@ export const TITULO = {
   collar: 'Collar de sonidos',
   robot: 'Robot',
   tren: 'Tren de decenas',
+  sumas: 'Sube y baja',
 };
 
 export const RETOS = [
-  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Collar, Robot y Tren. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
+  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Collar, Robot, Tren y Sube y baja. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
   '3: corta. 5: normal. 8: larga.',
   'Mesa de recortes y Monstruos no tienen retos: son libres.',
   `AUTO en cada juego: el nivel cambia al acabar una tanda. Sube tras ${SUBE_TRAS} tandas sin atascarse y baja si se atasca en la mitad de los retos. Atascarse es fallar 2 veces el mismo reto.`,
@@ -87,6 +89,15 @@ export const JUEGO = {
       99: 'suma uno cambiando de decena (29 → 30).',
       120: 'también pasa de 100 (99 → 100).',
       decenas: 'suma un vagón de 10 de golpe y busca el número que falta en una fila (98, 99, __, 101).',
+    },
+  },
+  sumas: {
+    intro: 'Suben o bajan pasajeros de un tren de dos vagones, uno a uno, y elige cuántos hay. Sumas y alguna resta.',
+    niveles: {
+      'hasta-10-poco': 'suben de 1 a 3 y bajan 1 o 2, sin pasar de 10 en el tren.',
+      'hasta-10': 'suben de 1 a 5 y bajan de 1 a 3, sin pasar de 10.',
+      'pasar-10': 'suma pasando de 10 (8 + 4) y resta sin bajar de 10 (14 − 3).',
+      'hasta-20': 'hasta 20: suma pasando de 10 y resta cruzando el 10 (12 − 4).',
     },
   },
 };

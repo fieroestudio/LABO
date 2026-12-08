@@ -38,12 +38,7 @@
 .tren-fila-llenos:not(:first-child) { padding-left: var(--caja-loco); } /* bajo la locomotora de la primera fila */
 .tren-fila-llenos > .tren-completo { width: var(--ancho-completo); flex: none; } /* el 100 ocupa dos sitios */
 .tren-fila-abierto { position: relative; width: 100%; display: flex; justify-content: center; align-items: flex-end; }
-.tren-loco { flex: none; margin-right: calc(-1 * var(--hueco)); border-bottom: var(--via) solid var(--carbon-canto); } /* con su vía */
 .tren-fila-abierto > .tren-loco { position: absolute; left: 0; bottom: 0; margin: 0; }
-.tren-caja { position: relative; flex: none; }
-.tren-ruedas { position: absolute; left: 0; top: 0; }
-.tren-vagon { position: relative; } /* el cuerpo del vagón: los asientos van dentro */
-.tren-asiento { position: absolute; }
 .tren svg { display: block; }
 .tren-zona.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out); } /* LISTO con el número mal: el tren se sacude (rebota: tanda.css) */
 

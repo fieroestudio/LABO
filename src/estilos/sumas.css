@@ -1,0 +1,59 @@
+/* LABO — Sube y baja (puerta Números y lógica): el tren, el andén con los pasajeros o las tarjetas, y la cuenta con su hueco. */
+
+.pantalla.sube-pantalla { justify-content: flex-start; gap: var(--s2); min-height: 0; } /* el tren se escala: su alto natural no debe estirar la pantalla */
+.sube-pantalla .tira { align-self: center; }
+
+/* El tren se dibuja a su tamaño natural y la pantalla lo escala (transform, desde arriba) para que llene la zona. */
+.sube-zona { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: flex-start; justify-content: center; }
+.sube-tren { transform-origin: top center; flex: none; width: max-content; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-half); }
+.sube-tren.en-fila { flex-direction: row; align-items: flex-end; gap: var(--s2); }
+.sube-fila { display: flex; align-items: flex-end; gap: var(--hueco); }
+.sube-tren:not(.en-fila) .sube-fila:not(:first-child) { padding-left: var(--caja-loco); } /* bajo la locomotora del primero */
+.sube-tren svg { display: block; }
+.sube-pista { outline: 4px solid var(--calendula); outline-offset: 2px; }
+
+/* El andén: una banda de kraft oscuro con los pasajeros que esperan (o que ya bajaron), las tres tarjetas o SIGUIENTE. Siempre del alto de una casilla. */
+.sube-anden { align-self: stretch; min-height: 96px; display: flex; align-items: center; justify-content: center; gap: var(--s2); background: var(--kraft-canto); }
+.sube-anden .bandeja-casilla.arrastrando { visibility: hidden; }
+.sube-anden .bandeja-casilla.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out) var(--t-volver); } /* rebota: tanda.css */
+.sube-anden .bandeja { background: none; }
+.sube-bajados { flex: 1; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1); align-items: center; } /* ocupa todo el andén aunque esté vacío: la papelera QUITAR lo cubre */
+.sube-bajados svg { display: block; }
+
+/* La cuenta, siempre a la vista: "7 + 4 =" y el hueco donde va la tarjeta. */
+.sube-cuenta { display: flex; align-items: center; justify-content: center; gap: var(--s2); }
+.sube-cuenta-texto { font-size: var(--fs-palabra); line-height: var(--lh-palabra); font-weight: 800; }
+.sube-hueco svg { display: block; }
+.sube-hueco.encaja { animation: sube-encaja var(--t-encajar) var(--ease-out); }
+@keyframes sube-encaja {
+  from { transform: translateY(calc(-1 * var(--s-half))); }
+  to { transform: none; }
+}
+@media (max-width: 419px) {
+  .sube-cuenta-texto { font-size: 40px; line-height: 48px; }
+}
+@media (max-height: 700px) {
+  .pantalla.sube-pantalla { gap: var(--s1); }
+}
+
+/* Móvil girado (mismo criterio que tren.css): a la izquierda la tira, la consigna, la cuenta y el tren; a la derecha la cabecera y el andén. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.sube-pantalla {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) 184px; /* 184: la cabecera sin título (VOLVER y la mano) y la bandeja de 2 columnas (168) */
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+    align-items: start;
+  }
+  .pantalla.sube-pantalla .cabecera-titulo { display: none; }
+  .pantalla.sube-pantalla > .cabecera { grid-column: 2; grid-row: 1; justify-content: space-between; }
+  .pantalla.sube-pantalla > .tira { grid-column: 1; grid-row: 1; }
+  .pantalla.sube-pantalla > .consigna { grid-column: 1; grid-row: 2; }
+  .pantalla.sube-pantalla > .sube-cuenta { grid-column: 1; grid-row: 3; }
+  .sube-cuenta-texto { font-size: 32px; line-height: 40px; }
+  .pantalla.sube-pantalla > .sube-zona { grid-column: 1; grid-row: 4; align-self: stretch; }
+  .pantalla.sube-pantalla > .sube-anden { grid-column: 2; grid-row: 2 / 5; align-self: start; flex-direction: column; gap: var(--s1); }
+  .sube-anden .bandeja, .sube-bajados { width: 168px; align-content: flex-start; } /* la columna de 2 */
+}

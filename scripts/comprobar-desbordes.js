@@ -118,6 +118,18 @@ const PANTALLAS = [
   { nombre: 'tren: 100 + 1 (el vagón abierto vacío junto al 100)', montar: 'tren-100', pasos: ['JUGAR'] },
   { nombre: 'tren: 99 + 1 subido (el 100 sin pegatina)', montar: 'tren-99-subido', pasos: ['JUGAR'] },
   { nombre: 'tren: uno más con 89 (nueve vagones llenos)', montar: 'tren-89', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: suma (entrando)', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'SUBE Y BAJA'] },
+  { nombre: 'sube y baja con 8 retos hasta 20 (entrando)', ajustes: { retos: 8, sumas: 'hasta-20' }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'SUBE Y BAJA'] },
+  { nombre: 'sube y baja: suma 7 + 4 (esperan 4)', montar: 'sumas-suma', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: suma 7 + 4, ya sube el tercero (el primer vagón se llena)', montar: 'sumas-llena', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: suma 11 + 9 (dos vagones y esperan 9)', montar: 'sumas-suma-20', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: suma 7 + 4, tarjetas', montar: 'sumas-tarjetas', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: suma con la pista', montar: 'sumas-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: suma completa', montar: 'sumas-completo', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: resta 9 − 3 (nadie ha bajado)', montar: 'sumas-resta', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: resta 18 − 9 (el tren más lleno, ya bajaron 6)', montar: 'sumas-resta-20', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: resta 9 − 3, tarjetas', montar: 'sumas-resta-tarjetas', pasos: ['JUGAR'] },
+  { nombre: 'sube y baja: resta con la pista', montar: 'sumas-resta-ayuda', pasos: ['JUGAR'] },
   { nombre: 'final de tanda', montar: 'finDeTanda', pasos: ['JUGAR'] },
   { nombre: 'nevera', pasos: ['JUGAR', 'LA NEVERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'monstruo de la nevera', pasos: ['JUGAR', 'LA NEVERA', 'ABRIR'] },
@@ -139,6 +151,7 @@ const PANTALLAS = [
   { nombre: 'rincón: ajuste de robot (la más larga)', ajustes: { robot: 'obstaculos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
   { nombre: 'rincón: ajuste de robot con ver el camino activado', ajustes: { robot: 'obstaculos', robotCamino: 'si' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
   { nombre: 'rincón: ajuste de tren', ajustes: { tren: 'decenas' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 6 }] },
+  { nombre: 'rincón: ajuste de sube y baja', ajustes: { sumas: 'pasar-10' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 7 }] },
   { nombre: 'rincón: papelera', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'rincón: papelera con una escena', permiteScroll: '.nevera-lista', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR', { hold: 'SÍ, TIRAR' }, 'VOLVER', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'] },
   { nombre: 'rincón: empezar de cero', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'EMPEZAR DE CERO'] },
@@ -344,6 +357,28 @@ async function montar(cual) {
     const estado = { tanda: tanda(retos[cual], indices[cual] ?? 1), vistos: { tren: Promise.resolve(true) }, fase: cual === 'tren-llenando' ? 'lleno' : cual === 'tren-cerrando' || cual === 'tren-hacer-cierre' ? 'cerrado' : null };
     app.replaceChildren();
     trenDecenas(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
+  }
+  if (cual.startsWith('sumas-')) { // Sube y baja se monta con una tanda ya en el reto que interesa
+    const { subeYBaja } = await import('./src/juegos/sumas/pantalla.js');
+    const logica = await import('./src/juegos/sumas/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    const reto = (tipo, a, b, extra) => {
+      const base = { tipo, a, b };
+      return { ...base, hechos: 0, tarjetas: logica.tarjetasDe(base), colocada: false, fallos: 0, ...extra };
+    };
+    const retos = {
+      'sumas-suma': reto('suma', 7, 4), 'sumas-llena': reto('suma', 7, 4, { hechos: 3 }), 'sumas-suma-20': reto('suma', 11, 9),
+      'sumas-tarjetas': reto('suma', 7, 4, { hechos: 4 }), 'sumas-ayuda': reto('suma', 7, 4, { hechos: 4, fallos: 2 }), 'sumas-completo': reto('suma', 7, 4, { hechos: 4, colocada: true }),
+      'sumas-resta': reto('resta', 9, 3), 'sumas-resta-20': reto('resta', 18, 9, { hechos: 6 }),
+      'sumas-resta-tarjetas': reto('resta', 9, 3, { hechos: 3 }), 'sumas-resta-ayuda': reto('resta', 9, 3, { hechos: 3, fallos: 2 }),
+    };
+    const indice = cual.includes('resta') ? 2 : 1; // la resta es el tercer reto; la suma, el segundo
+    const tanda = { indice, terminada: false, conPista: 0, propuesta: logica.PROPUESTAS[0], nivel: 'hasta-20', tipos: logica.REPARTO[8].slice(0, 8), usados: [], reto: retos[cual] };
+    app.replaceChildren();
+    subeYBaja(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { sumas: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { sumas: { nivel: 'hasta-20' } } } });
   }
   if (cual === 'brocha-sin-monstruo') {
     const { brochaGorda } = await import('./src/juegos/brocha/pantalla.js');

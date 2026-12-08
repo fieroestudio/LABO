@@ -28,7 +28,8 @@ import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { alAparecerVoz, decir, hayVoz } from '../../audio/voz.js';
 import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
-import { ALTO_TARJETA, huecoNumero, LADO_PASAJERO, LLENO, pasajero, piezaVagon, tarjeta, trenDe, vagonesPorFila } from './piezas.js';
+import { ALTO_TARJETA, huecoNumero, LADO_PASAJERO, pasajero, tarjeta } from '../../interfaz/vagon.js';
+import { LLENO, piezaVagon, trenDe, vagonesPorFila } from './piezas.js';
 import {
   ASIENTOS, avanzar, colocar, consigna as consignaDe, esUnoMas, listo, llenaElVagon, nombre, nuevaTanda, numeroEnTren, partes, pista, poner, quitar, resultado, retoCompleto, retosHechos, seVeElAbierto, sinRotulo100, siguienteJugada, subir, totalRetos,
 } from './logica.js';
