@@ -46,6 +46,15 @@ export const MANO = {
 // El recorte de la mano, igual para el icono y para la mano fantasma (mismo id: se corta una sola vez).
 export const recorteMano = () => cut(MANO.forma, TAMANO_ICONO, TAMANO_ICONO, { id: 'icono/mano/0', detalle: DETALLE_MANO });
 
+// La brocha: cada trozo se gira entero alrededor del centro de la caja (no trozo a trozo con `girado`, que centra cada uno por separado).
+const BROCHA_MANGO = [['A', 32, 8, 5, 180, 360], ['L', 37, 28], ['L', 27, 28]];
+const GIRO_BROCHA = 40;
+const giroCaja = (cmds) => {
+  const u = (GIRO_BROCHA * Math.PI) / 180;
+  const rotado = contornoDe(cmds).map(([x, y, v]) => [32 + (x - 32) * Math.cos(u) - (y - 32) * Math.sin(u), 32 + (x - 32) * Math.sin(u) + (y - 32) * Math.cos(u), v]);
+  return { forma: { contornos: [rotado] }, x: 0, y: 0, w: 64, h: 64 };
+};
+
 const PUNTOS_SIGUIENTE = [[58, 32], [34, 8], [34, 22], [6, 22], [6, 42], [34, 42], [34, 56]];
 const SIGUIENTE = trazo(pol(PUNTOS_SIGUIENTE));
 
@@ -210,6 +219,11 @@ const ICONOS = {
   subirVolumen: [...altavozDe(0.66, 14), { ...flechaArriba(50, 2, 0.5), color: 'hoja' }],
   // mano que enseña cómo se juega ("ver cómo se juega")
   mano: [{ forma: MANO.forma, x: 0, y: 0, w: 64, h: 64, detalle: DETALLE_MANO }],
+  // Brocha gorda (identidad de juego): una brocha plana (mango, virola y pelo) inclinada 40°. Hoja "Brocha gorda 01", variante A.
+  brocha: [giroCaja(BROCHA_MANGO), giroCaja(pol([[24, 31], [40, 31], [40, 40], [24, 40]])), giroCaja(pol([[23, 43], [41, 43], [46, 61], [18, 61]]))],
+  // grosores de la brocha: un punto gordo y uno fino (hoja "Brocha gorda 01", variante A)
+  gorda: [{ forma: 'circulo', x: 10, y: 10, w: 44, h: 44 }],
+  fina: [{ forma: 'circulo', x: 23, y: 23, w: 18, h: 18 }],
   // ✓ de LISTO y triángulo de reproducir
   listo: [trazo(pol([[5, 34], [15, 24], [26, 35], [49, 12], [59, 22], [26, 55]]))],
   play: [trazo(pol([[16, 8], [56, 32], [16, 56]]))],

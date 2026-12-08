@@ -107,7 +107,7 @@ export function monstruo(contenedor, { ancho, alto, ir, estado, almacen, perfil 
   // Un fantasma de arrastre: la ficha hundida a su tamaño real, centrada donde se agarró.
   const fantasma = (pieza, origenX, origenY) => {
     const { ancho: w, alto: h } = dimensiones(pieza);
-    return fantasmaFicha({ html: fichaPieza({ pieza: pieza.pieza, lado: w, giro: pieza.giro, color: pieza.color, estado: 'arrastrada' }), ancho: w, alto: h, desde: { x: origenX, y: origenY } });
+    return fantasmaFicha({ html: fichaPieza({ pieza: pieza.pieza, lado: w, giro: pieza.giro, color: pieza.color, pintura: pieza.pintura, estado: 'arrastrada' }), ancho: w, alto: h, desde: { x: origenX, y: origenY } });
   };
 
   const nuevaDe = (def) => ({ pieza: def.id, color: estado.color, giro: 0, tam: def.tam });
@@ -131,7 +131,7 @@ export function monstruo(contenedor, { ancho, alto, ir, estado, almacen, perfil 
     el.style.left = `${pieza.x * 100}%`;
     el.style.top = `${pieza.y * 100}%`;
     el.style.margin = `${-h / 2}px 0 0 ${-w / 2}px`;
-    el.innerHTML = fichaPieza({ pieza: pieza.pieza, lado: w, giro: pieza.giro, color: pieza.color, seleccion: pieza.id === estado.seleccion });
+    el.innerHTML = fichaPieza({ pieza: pieza.pieza, lado: w, giro: pieza.giro, color: pieza.color, pintura: pieza.pintura, seleccion: pieza.id === estado.seleccion });
     arrastrable(el, {
       ...papelera,
       crearFantasma: () => {
