@@ -5,7 +5,7 @@
 // que quedan, { id, letra }, y `fallos` las letras soltadas en un hueco donde no valían (a 2 se enciende la pista). Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 
-import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
+import { OPCIONES, RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir } from '../../datos/azar.js';
 import { fuePista, hayPista, pistasTrasReto } from '../../interfaz/pista.js';
 import { COMPLETA } from './completa.js';
@@ -15,7 +15,9 @@ export const CONSIGNA = 'ESCRIBE LO QUE VES';
 export const CONSIGNA_COMPLETA = 'COMPLETA LA PALABRA';
 // Fichas en la bandeja según el nivel: 2 filas o 3 filas de 3 columnas. Una palabra de 6 letras en el nivel fácil lleva 2 de relleno (8 fichas), para que no sea solo ordenar.
 export const FICHAS_POR_NIVEL = { facil: 6, medio: 9, dificil: 9 };
-const RELLENO_MINIMO_LARGA = 2; // si la palabra llena la bandeja del nivel fácil
+const RETOS_MAXIMOS = Math.max(...OPCIONES.retos.valores); // la tanda más larga: las últimas vistas que no se repiten al empezar otra vuelta
+const LETRAS_LARGA = 6; // las palabras más largas del Taller: llenan la bandeja fácil y llevan siempre 2 de relleno
+const RELLENO_MINIMO_LARGA = 2;
 // Cuántas palabras de cada grupo lleva una tanda, por nivel y retos (3, 5 u 8). Salen de más fácil a más difícil.
 export const REPARTO = {
   facil: { 3: { directas: 3 }, 5: { directas: 5 }, 8: { directas: 8 } },
@@ -45,26 +47,31 @@ export const PROPUESTAS_COMPLETA = [
 const bandejaDe = (letras, azar) => barajar(letras, azar).map((letra, id) => ({ id, letra }));
 
 // El mazo: `cuantas` palabras de `candidatas`, sin repetir ninguna hasta haber salido todas.
-// `vistas`: los textos ya vistos del juego (de cualquier grupo); devuelve las palabras y las vistas de después de esta tanda.
-// Si quedan menos sin ver que las pedidas, salen todas las que quedan y el resto de otra vuelta, que empieza ahí (sin repetir dentro de la tanda).
+// `vistas`: los textos ya vistos del juego, del más antiguo al más nuevo (de cualquier grupo); devuelve las palabras y las vistas de después de esta tanda.
+// Si quedan menos sin ver que las pedidas, salen todas las que quedan y el resto de una vuelta nueva, entre las vistas hace más tiempo
+// (nunca las de la tanda anterior si hay otras); la vuelta nueva empieza contando como vistas las de esta tanda.
 export function elegirPalabras(candidatas, vistas, cuantas, azar) {
   if (!Number.isInteger(cuantas) || cuantas < 0 || cuantas > candidatas.length) throw new Error(`No hay ${cuantas} palabras entre ${candidatas.length}`);
-  const textos = new Set(candidatas.map((c) => c.texto));
-  const sinVer = barajar(candidatas.filter((c) => !vistas.includes(c.texto)), azar);
+  const vistasSet = new Set(vistas);
+  const sinVer = barajar(candidatas.filter((c) => !vistasSet.has(c.texto)), azar);
   if (sinVer.length >= cuantas) {
     const palabras = sinVer.slice(0, cuantas);
     return { palabras, vistas: [...vistas, ...palabras.map((p) => p.texto)] };
   }
-  const otras = barajar(candidatas.filter((c) => !sinVer.includes(c)), azar).slice(0, cuantas - sinVer.length);
-  return { palabras: [...sinVer, ...otras], vistas: [...vistas.filter((v) => !textos.has(v)), ...otras.map((p) => p.texto)] };
+  const deEste = new Set(candidatas.map((c) => c.texto));
+  const recientes = new Set(vistas.filter((v) => deEste.has(v)).slice(-RETOS_MAXIMOS));
+  const otras = candidatas.filter((c) => !sinVer.includes(c));
+  const antiguas = barajar(otras.filter((c) => !recientes.has(c.texto)), azar);
+  const palabras = [...sinVer, ...antiguas, ...barajar(otras.filter((c) => recientes.has(c.texto)), azar)].slice(0, cuantas);
+  return { palabras, vistas: [...vistas.filter((v) => !deEste.has(v)), ...palabras.map((p) => p.texto)] };
 }
 
-// Las letras de la palabra más relleno distinto de ellas, hasta FICHAS_POR_NIVEL[nivel] (y 2 de relleno si la palabra llena la bandeja fácil), barajadas.
+// Las letras de la palabra más relleno distinto de ellas, hasta FICHAS_POR_NIVEL[nivel] (y 2 de relleno si la palabra es de las largas), barajadas.
 export function nuevoReto(texto, nivel, azar) {
   if (!Object.hasOwn(FICHAS_POR_NIVEL, nivel)) throw new Error(`Nivel desconocido: ${nivel}`);
   const letras = [...texto];
   const relleno = barajar([...RELLENO].filter((l) => !letras.includes(l)), azar)
-    .slice(0, Math.max(FICHAS_POR_NIVEL[nivel] - letras.length, letras.length >= FICHAS_POR_NIVEL.facil ? RELLENO_MINIMO_LARGA : 0));
+    .slice(0, Math.max(FICHAS_POR_NIVEL[nivel] - letras.length, letras.length >= LETRAS_LARGA ? RELLENO_MINIMO_LARGA : 0));
   return {
     huecos: letras.map(() => null),
     fallos: 0,

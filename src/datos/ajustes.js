@@ -33,8 +33,7 @@ export async function leerAjustes(almacen, perfilId) {
   const guardado = await valoresGuardados(almacen, perfilId);
   const ajustes = ajustesPorDefecto();
   for (const nombre of Object.keys(OPCIONES)) if (esValido(nombre, guardado[nombre])) ajustes[nombre] = guardado[nombre];
-  ajustes.progreso = await leerProgreso(almacen, perfilId, guardado);
-  ajustes.vistas = await leerVistas(almacen, perfilId);
+  [ajustes.progreso, ajustes.vistas] = await Promise.all([leerProgreso(almacen, perfilId, guardado), leerVistas(almacen, perfilId)]);
   return ajustes;
 }
 

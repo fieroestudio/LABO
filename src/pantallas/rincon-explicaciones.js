@@ -40,7 +40,7 @@ export const JUEGO = {
   taller: {
     intro: 'Ve un dibujo, puede oír la palabra y la escribe arrastrando letras.',
     niveles: {
-      facil: 'palabras fáciles de leer (MESA, LUNA, GATO); abajo hay 6 letras para elegir.',
+      facil: 'palabras fáciles de leer (MESA, LUNA, GATO); abajo hay 6 letras (8 si la palabra es larga).',
       medio: 'mezcla de esas con palabras de letras difíciles (POLLO, PERRO, QUESO); hay 9 letras.',
       dificil: 'letras difíciles y sílabas trabadas (FLOR, TREN, PLATO); hay 9 letras.',
     },

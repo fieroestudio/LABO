@@ -30,8 +30,8 @@ import {
 
 // Lo que cambia entre los dos juegos: dónde se vive, cómo se llama, qué se anota como visto y de dónde sale la tanda.
 const MODOS = {
-  dibujo: { ruta: 'taller', conDibujo: true, titulo: 'TALLER DE\nPALABRAS', consigna: CONSIGNA, juego: 'taller-palabras', ajuste: 'taller', tanda: (retos, nivel, vistas) => nuevaTanda({ retos, nivel, vistas }) },
-  completa: { ruta: 'completa', conDibujo: false, titulo: 'COMPLETA\nPALABRA', consigna: CONSIGNA_COMPLETA, juego: 'completa-palabra', ajuste: 'completa', tanda: (retos, nivel, vistas) => nuevaTandaCompleta({ retos, nivel, vistas }) },
+  dibujo: { ruta: 'taller', conDibujo: true, titulo: 'TALLER DE\nPALABRAS', consigna: CONSIGNA, juego: 'taller-palabras', ajuste: 'taller', tanda: nuevaTanda },
+  completa: { ruta: 'completa', conDibujo: false, titulo: 'COMPLETA\nPALABRA', consigna: CONSIGNA_COMPLETA, juego: 'completa-palabra', ajuste: 'completa', tanda: nuevaTandaCompleta },
 };
 const LADO_LETRA = 64;        // cara de la letra en la bandeja y en el aire
 const ANCHO_CASILLA = 72;     // zona táctil de cada casilla de la bandeja
@@ -51,7 +51,7 @@ export const completa = (contenedor, contexto) => jugar(contenedor, contexto, MO
 function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ruta, conDibujo, titulo, consigna: textoConsigna, juego, ajuste, tanda: crearTanda }) {
   // Las palabras de la tanda se apuntan como vistas al empezarla: aunque salga a medias, la próxima no empieza por las mismas.
   if (!estado.tanda) {
-    estado.tanda = crearTanda(ajustes.retos, ajustes.progreso[ajuste].nivel, ajustes.vistas[ajuste]);
+    estado.tanda = crearTanda({ retos: ajustes.retos, nivel: ajustes.progreso[ajuste].nivel, vistas: ajustes.vistas[ajuste] });
     ajustes.vistas[ajuste] = estado.tanda.vistas;
     guardarVistas(almacen, perfil.id, ajustes.vistas).catch((error) => console.error('No se pudieron guardar las palabras vistas', error));
   }

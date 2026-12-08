@@ -22,8 +22,13 @@ export const aislarIds = (svg, palabra) => {
   return svg.replace(/\bid="([^"]+)"/g, (_, id) => `id="${prefijo}-${id}"`).replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${prefijo}-${id})`);
 };
 
-// El `<svg>` de una palabra, listo para meter en la tarjeta.
+// El `<svg>` de una palabra, listo para meter en la tarjeta (la pantalla se redibuja a cada letra: se construye una vez por palabra).
+const hechos = new Map();
 export const dibujoSvg = (palabra) => {
   if (!Object.hasOwn(DIBUJOS, palabra)) throw new Error(`Sin dibujo: ${palabra}`);
-  return `<svg viewBox="0 0 ${CAJA_DIBUJO.ancho} ${CAJA_DIBUJO.alto}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">${aislarIds(DIBUJOS[palabra](), palabra)}</svg>`;
+  if (!hechos.has(palabra)) hechos.set(palabra, svgDe(palabra));
+  return hechos.get(palabra);
 };
+
+const svgDe = (palabra) =>
+  `<svg viewBox="0 0 ${CAJA_DIBUJO.ancho} ${CAJA_DIBUJO.alto}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">${aislarIds(DIBUJOS[palabra](), palabra)}</svg>`;

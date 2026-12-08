@@ -66,22 +66,26 @@ test('el reparto: cada nivel y tamaño suma los retos, con palabras de sus grupo
   assert.throws(() => nuevaTanda({ nivel: 'imposible', retos: 5 }));
 });
 
-test('el mazo: ninguna palabra sale dos veces hasta haber salido todas las del grupo, y al agotarse empieza otra vuelta', () => {
+test('el mazo: la primera vuelta no repite, y después ninguna palabra sale en dos tandas seguidas', () => {
   const pool = delGrupo('trabadas'); // 13: el más pequeño
   for (let semilla = 0; semilla < 40; semilla++) {
     const azar = azarCon(semilla);
     let vistas = [];
+    let anterior = [];
     const salidas = [];
-    for (let t = 0; t < 30; t++) {
-      const cuantas = [3, 5, 8][t % 3];
+    const ULTIMAS = 26; // las últimas 26 salidas (dos vueltas de 13)
+    for (let t = 0; t < 40; t++) {
+      const cuantas = [3, 5][t % 2];
       const res = elegirPalabras(pool, vistas, cuantas, azar);
-      assert.equal(new Set(res.palabras.map((p) => p.texto)).size, cuantas, 'sin repetidas dentro de la tanda');
-      salidas.push(...res.palabras.map((p) => p.texto));
+      const textos = res.palabras.map((p) => p.texto);
+      assert.equal(new Set(textos).size, cuantas, 'sin repetidas dentro de la tanda');
+      assert.ok(textos.every((x) => !anterior.includes(x)), 'ninguna de la tanda anterior');
+      salidas.push(...textos);
       vistas = res.vistas;
+      anterior = textos;
     }
-    for (let i = 0; i + pool.length <= salidas.length; i += pool.length) {
-      assert.deepEqual([...salidas.slice(i, i + pool.length)].sort(), pool.map((p) => p.texto).sort(), `vuelta ${i / pool.length}: salen todas, una vez`);
-    }
+    assert.deepEqual([...salidas.slice(0, pool.length)].sort(), pool.map((p) => p.texto).sort(), 'en la primera vuelta salen todas, una vez');
+    assert.ok(pool.every((p) => salidas.slice(-ULTIMAS).includes(p.texto)), 'con el tiempo vuelven todas');
   }
 });
 
@@ -95,12 +99,13 @@ test('el mazo: no toca las vistas de otros grupos y no cambia lo que recibe', ()
   assert.ok(dificiles.every((d) => res.vistas.includes(d)));
   assert.ok(!res.palabras.some((p) => p.texto === trabadas[0].texto), 'la ya vista no sale mientras queden otras');
   assert.equal(res.vistas.length, entrada.length + 5);
-  // Quedan 2 sin ver y pide 5: salen esas 2 y 3 de la vuelta nueva, que solo recuerda estas 3.
+  // Quedan 2 sin ver y pide 5: salen esas 2 y 3 de la vuelta nueva; la vuelta nueva cuenta las 5 como vistas
+  // y las 3 nuevas no son de la tanda anterior (las últimas vistas).
   const casi = trabadas.slice(0, trabadas.length - 2).map((p) => p.texto);
   const fin = elegirPalabras(trabadas, casi, 5, azarCon(2));
   assert.ok(trabadas.slice(-2).every((p) => fin.palabras.includes(p)));
-  assert.equal(fin.vistas.length, 3);
-  assert.ok(fin.vistas.every((v) => !trabadas.slice(-2).some((p) => p.texto === v)));
+  assert.deepEqual([...fin.vistas].sort(), fin.palabras.map((p) => p.texto).sort());
+  assert.ok(fin.palabras.every((p) => !casi.slice(-5).includes(p.texto) || trabadas.slice(-2).includes(p)));
   assert.throws(() => elegirPalabras(trabadas, [], 14, azarCon(1)));
 });
 

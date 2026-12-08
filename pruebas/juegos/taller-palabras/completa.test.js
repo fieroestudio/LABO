@@ -90,6 +90,12 @@ test('tandas de 3, 5 y 8 con palabras distintas; las vistas no se repiten; cada 
   }
 });
 
+test('cada nivel tiene palabras de sobra para la tanda más larga (8)', () => {
+  for (const nivel of NIVELES) {
+    assert.ok(COMPLETA.filter((p) => huecosPosibles(p, nivel).length > 0).length >= 8, nivel);
+  }
+});
+
 test('se juega como el Taller: colocar, fallo, pista tras 2 fallos en el hueco que falta, jugada de la mano y avanzar', () => {
   let tanda = nuevaTandaCompleta({ retos: 3, azar: azarCon(9) });
   for (let r = 0; r < 3; r++) {

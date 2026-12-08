@@ -18,7 +18,6 @@
 }
 .tarjeta-zona { position: relative; flex: 1; align-self: stretch; min-width: 0; }
 .dibujo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-.dibujo-pieza { position: absolute; }
 .dibujo svg, .hueco svg { display: block; }
 
 .huecos { display: flex; justify-content: center; }

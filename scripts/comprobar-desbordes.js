@@ -59,6 +59,7 @@ const PANTALLAS = [
   { nombre: 'números', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA'] },
   { nombre: 'eco con 8 retos (tira de 8)', ajustes: { retos: 8, eco: 'largas' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS'] },
   { nombre: 'taller fácil: palabra de 6 letras (8 fichas, 3 filas)', montar: 'taller-6', pasos: ['JUGAR'] },
+  { nombre: 'taller difícil: palabra de 6 letras (9 fichas)', montar: 'taller-6-dificil', pasos: ['JUGAR'] },
   { nombre: 'eco: reto de 6 notas con la tira de 8', montar: 'eco-6', pasos: ['JUGAR'] },
   { nombre: 'robot nivel 1', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'ROBOT'] },
   { nombre: 'robot nivel 2', montar: 'robot-2', pasos: ['JUGAR'] },
@@ -204,16 +205,17 @@ async function montar(cual) {
   const app = document.getElementById('app');
   const estilo = getComputedStyle(app);
   const ancho = Math.floor(app.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight));
-  if (cual === 'taller-6') { // la palabra más larga en el nivel fácil: 6 letras y 2 de relleno
+  if (cual.startsWith('taller-6')) { // palabras de 6 letras: en el nivel fácil con 2 de relleno (8 fichas) y en el difícil con 9
     const { taller } = await import('./src/juegos/taller-palabras/pantalla.js');
     const logica = await import('./src/juegos/taller-palabras/logica.js');
     const { abrirAlmacen } = await import('./src/datos/almacen.js');
     const { perfilPrincipal } = await import('./src/datos/perfiles.js');
     const almacen = await abrirAlmacen();
     const perfil = await perfilPrincipal(almacen);
-    const tanda = { ...logica.nuevaTanda({ retos: 3, nivel: 'facil' }), palabras: ['CONEJO', 'LUNA', 'CASA'], reto: logica.nuevoReto('CONEJO', 'facil', Math.random) };
+    const { nivel, palabras } = { 'taller-6': { nivel: 'facil', palabras: ['CONEJO', 'LUNA', 'CASA'] }, 'taller-6-dificil': { nivel: 'dificil', palabras: ['FLECHA', 'FLOR', 'TREN'] } }[cual];
+    const tanda = { ...logica.nuevaTanda({ retos: 3, nivel }), palabras, reto: logica.nuevoReto(palabras[0], nivel, Math.random) };
     app.replaceChildren();
-    taller(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { 'taller-palabras': Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 3, progreso: { taller: { nivel: 'facil' } }, vistas: { taller: [], completa: [] } } });
+    taller(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { 'taller-palabras': Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 3, progreso: { taller: { nivel } }, vistas: { taller: [], completa: [] } } });
   }
   if (cual === 'eco-6') { // el último reto de 8 largos: 6 notas bajo la tira de 8 marcas
     const { eco } = await import('./src/juegos/eco-ritmos/pantalla.js');
