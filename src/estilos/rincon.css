@@ -86,8 +86,8 @@
     gap: 0 var(--s1); /* sin aire entre la cabecera y los botones: a 320 de alto no sobra ni un píxel */
   }
   .pantalla.rincon-dentro .cabecera-titulo { display: none; } /* con VOLVER y los botones basta */
-  .pantalla.rincon-dentro.lista-ajustes { grid-template-rows: auto minmax(0, 1fr); }
-  .pantalla.rincon-dentro > .rincon-botones { grid-column: 1 / -1; min-height: 0; }
+  .pantalla.rincon-dentro.lista-ajustes { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .pantalla.rincon-dentro > .rincon-botones { grid-column: 1 / -1; min-height: 0; align-self: stretch; } /* `.pantalla` centra; sin esto la lista no se acota a su fila y no se desplaza */
   .pantalla.rincon-dentro > .rincon-texto { align-self: center; }
 }
 
