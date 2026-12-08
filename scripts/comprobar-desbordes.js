@@ -31,7 +31,7 @@ const TAMANOS = [
 
 // Cada pantalla: cómo llegar desde la casa (o el arranque) con acciones de texto de botón.
 // Pasos: texto de un botón para pulsarlo; { segundo } para pulsar el segundo con ese texto; { hold } para mantenerlo pulsado (3,3 s: vale también para el de 2 s de TIRAR); { teclear } para el teclado de cifras;
-// { ajuste: n } para abrir el ajuste n.º n (desde 0) de la lista de ajustes; { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario. `montar`: pantalla a la que no se llega
+// { ajuste: n } para abrir el ajuste n.º n (desde 0) de la lista de ajustes; { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario; { pintar } para trazar una raya con la brocha por el centro del papel. `montar`: pantalla a la que no se llega
 // jugando (el final de tanda, el Robot de nivel 2): se dibuja directamente. `sin`: ejecutar con el perfil vacío (sin monstruo ni PIN).
 const PANTALLAS = [
   { nombre: 'arranque', sin: true, pasos: [] },
@@ -45,6 +45,11 @@ const PANTALLAS = [
   { nombre: 'editor de monstruo', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS'] },
   { nombre: 'editor: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS', { arrastrar: true }, 'VOLVER'] },
   { nombre: 'mesa: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', { arrastrar: true }, 'VOLVER'] },
+  { nombre: 'brocha gorda', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA'] },
+  { nombre: 'brocha gorda con paleta', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'COLOR'] },
+  { nombre: 'brocha gorda con pintura (DESHACER activo, fina)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'FINA', { pintar: true }] },
+  { nombre: 'brocha gorda: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'VOLVER'] },
+  { nombre: 'brocha gorda sin monstruo', montar: 'brocha-sin-monstruo', pasos: ['JUGAR'] },
   { nombre: 'letras', pasos: ['JUGAR', 'LETRAS'] },
   { nombre: 'taller', pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
   { nombre: 'completa la palabra', pasos: ['JUGAR', 'LETRAS', 'COMPLETA LA PALABRA'] },
@@ -189,6 +194,13 @@ async function ejecutarPaso(pagina, paso) {
     await pagina.mouse.down();
     await pagina.waitForTimeout(3300);
     await pagina.mouse.up();
+  } else if (paso.pintar) {
+    const papel = await pagina.locator('.escenario').boundingBox();
+    const [x, y] = [papel.x + papel.width / 2, papel.y + papel.height / 2];
+    await pagina.mouse.move(x - 40, y - 20);
+    await pagina.mouse.down();
+    await pagina.mouse.move(x + 40, y + 20, { steps: 5 });
+    await pagina.mouse.up();
   } else if (paso.arrastrar) {
     const desde = await pagina.locator('.bandeja-casilla').first().boundingBox();
     const hasta = await pagina.locator('.escenario').boundingBox();
@@ -304,6 +316,11 @@ async function montar(cual) {
     const estado = { tanda: tanda(retos[cual], indices[cual] ?? 1), vistos: { tren: Promise.resolve(true) }, fase: cual === 'tren-llenando' ? 'lleno' : cual === 'tren-cerrando' || cual === 'tren-hacer-cierre' ? 'cerrado' : null };
     app.replaceChildren();
     trenDecenas(app, { ancho, alto: app.clientHeight, ir() {}, estado, almacen, perfil });
+  }
+  if (cual === 'brocha-sin-monstruo') {
+    const { brochaGorda } = await import('./src/juegos/brocha/pantalla.js');
+    app.replaceChildren();
+    brochaGorda(app, { ancho, alto: app.clientHeight, ir() {}, estado: { registro: null }, almacen: null, perfil: null });
   }
   if (cual === 'finDeTanda') {
     const { finDeTanda } = await import('./src/interfaz/tanda.js');

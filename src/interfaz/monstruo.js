@@ -4,13 +4,13 @@
 // canto, como cualquier ficha. Lo guardado de un monstruo son ids de pieza y parámetros, nunca el dibujo.
 // Añadir piezas nuevas no cambia el dibujo de las que ya existen (lo protege un test de foto fija).
 
-import { cut, cantoDe, ficha, pegatina } from '../recortes/recortes.js';
+import { cut, cantoDe, ficha, pegatina, PALETA } from '../recortes/recortes.js';
 import { curvaDe } from '../recortes/trazos.js';
 import { LADOS } from './escena.js';
 
 export const CAJONES = ['cuerpos', 'ojos', 'bocas'];
 
-// ratio: alto / ancho de la caja. tam: tamaño inicial (índice en LADOS). color: el de la ficha
+// ratio: alto / ancho de la caja. tam: tamaño inicial (índice en LADOS; los cuerpos grandes entran en 128 y se suben a 176 si hace falta). color: el de la ficha
 // (papel o carbón en ojos y bocas) o null si el niño lo elige (cuerpos).
 // parte: { forma, x, y, w, h, giro? }; marca: lo mismo más `color`. `forma` es un nombre del
 // generador, { poligono } (esquinas vivas), { curva } (contorno suave por esos puntos) o
@@ -40,9 +40,9 @@ const bigote = { curva: [[0.5, 0.28], [0.68, 0.04], [0.88, 0.06], [1, 0.4], [0.9
 const dienteAbajo = { poligono: [[0, 0], [1, 0], [0.5, 1]] };
 
 export const PIEZAS = [
-  { id: 'cuerpo-circulo', cajon: 'cuerpos', nombre: 'CUERPO REDONDO', ratio: 1, tam: 4, color: null, partes: [circulo(0, 0, 1)], marcas: [] },
-  { id: 'cuerpo-cuadrado', cajon: 'cuerpos', nombre: 'CUERPO CUADRADO', ratio: 1, tam: 4, color: null, partes: [{ forma: 'cuadrado', x: 0, y: 0, w: 1, h: 1 }], marcas: [] },
-  { id: 'cuerpo-triangulo', cajon: 'cuerpos', nombre: 'CUERPO TRIANGULAR', ratio: 1, tam: 4, color: null, partes: [{ forma: 'triangulo', x: 0, y: 0, w: 1, h: 1 }], marcas: [] },
+  { id: 'cuerpo-circulo', cajon: 'cuerpos', nombre: 'CUERPO REDONDO', ratio: 1, tam: 3, color: null, partes: [circulo(0, 0, 1)], marcas: [] },
+  { id: 'cuerpo-cuadrado', cajon: 'cuerpos', nombre: 'CUERPO CUADRADO', ratio: 1, tam: 3, color: null, partes: [{ forma: 'cuadrado', x: 0, y: 0, w: 1, h: 1 }], marcas: [] },
+  { id: 'cuerpo-triangulo', cajon: 'cuerpos', nombre: 'CUERPO TRIANGULAR', ratio: 1, tam: 3, color: null, partes: [{ forma: 'triangulo', x: 0, y: 0, w: 1, h: 1 }], marcas: [] },
   {
     id: 'ojos-dos', cajon: 'ojos', nombre: 'DOS OJOS', ratio: 0.44, tam: 2, color: 'papel',
     partes: [circulo(0, 0, 0.44), circulo(0.56, 0, 0.44)],
@@ -71,7 +71,7 @@ export const PIEZAS = [
   { id: 'cuerpo-semicirculo', cajon: 'cuerpos', nombre: 'SEMICÍRCULO', ratio: 0.5, tam: 2, color: null, partes: [{ forma: 'semicirculo', x: 0, y: 0, w: 1, h: 0.5 }], marcas: [] },
   { id: 'cuerpo-palo', cajon: 'cuerpos', nombre: 'PALO', ratio: 0.22, tam: 2, color: null, partes: [{ forma: 'cuadrado', x: 0, y: 0, w: 1, h: 0.22 }], marcas: [] },
   { id: 'cuerpo-arco', cajon: 'cuerpos', nombre: 'ARCO', ratio: 0.5, tam: 2, color: null, partes: [{ forma: arco, x: 0, y: 0, w: 1, h: 0.5 }], marcas: [] },
-  { id: 'cuerpo-blandito', cajon: 'cuerpos', nombre: 'CUERPO BLANDITO', ratio: 1, tam: 4, color: null, partes: [{ forma: blandito, x: 0, y: 0, w: 1, h: 1 }], marcas: [] },
+  { id: 'cuerpo-blandito', cajon: 'cuerpos', nombre: 'CUERPO BLANDITO', ratio: 1, tam: 3, color: null, partes: [{ forma: blandito, x: 0, y: 0, w: 1, h: 1 }], marcas: [] },
   {
     id: 'ojos-medio-cerrados', cajon: 'ojos', nombre: 'OJOS MEDIO CERRADOS', ratio: 0.22, tam: 2, color: 'papel',
     partes: [{ forma: 'semicirculo', giro: 180, x: 0, y: 0, w: 0.44, h: 0.22 }, { forma: 'semicirculo', giro: 180, x: 0.56, y: 0, w: 0.44, h: 0.22 }],
@@ -156,13 +156,34 @@ function marcasDe(def, ancho, alto, giro) {
   }).join('');
 }
 
-// SVG de una pieza: `lado` es el ancho de su caja. `color` solo cuenta en los cuerpos.
-export function fichaPieza({ pieza, lado, giro = 0, color, estado = 'reposo', fondo = 'papel', seleccion = false }) {
+// Los contornos de la cara de una pieza (puntos { x, y } desde la esquina de su caja), para recortar lo que se pinta encima.
+export function contornosDe({ pieza, lado, giro = 0 }) {
+  const def = porId.get(pieza);
+  return recorteDe(def, lado, Math.round(lado * def.ratio), giro).contornos;
+}
+
+// La pintura de un cuerpo (ver pintura.js): trazos gordos y redondos dentro de la cara, antes de las marcas.
+// Los puntos están en fracciones del lado y en el marco de la pieza sin girar: se giran con ella aquí.
+// El id del recorte sale de la pieza, el lado y el giro: igual si son iguales (mismo dibujo), distinto si no.
+const dec = (v) => Math.round(v * 10) / 10;
+function pinturaSvg(pintura, recorte, { pieza, lado, alto, giro }) {
+  const id = `pintura-${pieza}-${dec(lado)}-${giro}`;
+  const trazos = pintura.map(({ color, grosor, puntos }) => {
+    const pts = puntos.length > 1 ? puntos : [puntos[0], [puntos[0][0] + 0.0005, puntos[0][1]]]; // un toque suelto: un punto redondo
+    return `<path d="M${pts.map(([x, y]) => `${dec(x * lado)} ${dec(y * lado)}`).join('L')}" fill="none" stroke="${PALETA[color][0]}" stroke-width="${dec(grosor * lado)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }).join('');
+  return `<clipPath id="${id}" clip-rule="evenodd">${pegatina({ recorte, color: 'carbon' })}</clipPath>`
+    + `<g clip-path="url(#${id})"><g transform="rotate(${giro} ${lado / 2} ${alto / 2})">${trazos}</g></g>`;
+}
+
+// SVG de una pieza: `lado` es el ancho de su caja. `color` solo cuenta en los cuerpos. `pintura`: los trazos de un cuerpo.
+export function fichaPieza({ pieza, lado, giro = 0, color, pintura, estado = 'reposo', fondo = 'papel', seleccion = false }) {
   const def = porId.get(pieza);
   const alto = Math.round(lado * def.ratio);
+  const recorte = recorteDe(def, lado, alto, giro);
   return ficha({
-    recorte: recorteDe(def, lado, alto, giro), color: def.color ?? color, estado, fondo, seleccion,
-    pegatinas: marcasDe(def, lado, alto, giro),
+    recorte, color: def.color ?? color, estado, fondo, seleccion,
+    pegatinas: (pintura?.length ? pinturaSvg(pintura, recorte, { pieza, lado, alto, giro }) : '') + marcasDe(def, lado, alto, giro),
   });
 }
 
@@ -183,7 +204,7 @@ export function miniatura({ contenido, lienzo }, ancho, alto, { suelta = false }
     const caja = dimensiones({ pieza: p.pieza, tam: p.tam });
     const x = (ancho - w) / 2 + p.x * w - lado / 2;
     const y = (alto - h) / 2 + p.y * h - (lado * caja.alto) / (2 * caja.ancho);
-    return `<div class="pieza" style="left:${x}px;top:${y}px">${fichaPieza({ pieza: p.pieza, lado, giro: p.giro, color: p.color })}</div>`;
+    return `<div class="pieza" style="left:${x}px;top:${y}px">${fichaPieza({ pieza: p.pieza, lado, giro: p.giro, color: p.color, pintura: p.pintura })}</div>`;
   }).join('');
   return el;
 }
