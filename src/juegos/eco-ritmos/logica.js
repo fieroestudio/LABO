@@ -8,8 +8,8 @@
 import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { entero } from '../../datos/azar.js';
 import { fuePista, hayPista, pistasTrasReto } from '../../interfaz/pista.js';
+import { nuevaSecuencia } from '../../interfaz/secuencia.js';
 
-export const PADS = 4;
 export const CONSIGNA = 'ESCUCHA Y REPITE';
 // Largo de la secuencia de cada reto, según el nivel (ajuste del rincón) y los retos de la tanda: de fácil a difícil.
 export const REPARTO = {
@@ -27,21 +27,6 @@ export const PROPUESTAS = [
   'BUSCA ALGO\nEN CASA QUE\nSUENE COMO\nUN TAMBOR',
   'CANTA UNA\nCANCIÓN CON\nALGUIEN DE\nTU CASA',
 ];
-
-// Pads al azar, sin repetir uno tres veces seguidas y distinta de `anterior` (la secuencia del reto previo).
-export function nuevaSecuencia(largo, anterior = [], azar = Math.random) {
-  for (;;) {
-    const secuencia = [];
-    while (secuencia.length < largo) {
-      const n = secuencia.length;
-      const prohibido = n >= 2 && secuencia[n - 1] === secuencia[n - 2] ? secuencia[n - 1] : -1;
-      let pad = entero(PADS - (prohibido < 0 ? 0 : 1), azar);
-      if (prohibido >= 0 && pad >= prohibido) pad++;
-      secuencia.push(pad);
-    }
-    if (secuencia.join() !== anterior.join()) return secuencia;
-  }
-}
 
 const nuevoReto = (largo, anterior, azar) => ({ secuencia: nuevaSecuencia(largo, anterior, azar), hechas: 0, escuchado: false, fallos: 0 });
 

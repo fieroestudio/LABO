@@ -9,7 +9,7 @@ import { div, esApaisado, esBajo } from '../interfaz/dom.js';
 import { guardarAjuste, siguienteValor } from '../datos/ajustes.js';
 import { guardarProgreso, JUEGOS, NIVELES, siguienteConfiguracion } from '../datos/progreso.js';
 import { ALTO, HUECO } from './rincon-dentro.js';
-import { CAMINO, NIVEL, NOMBRE, parrafosJuego, RETOS, TITULO } from './rincon-explicaciones.js';
+import { EXTRA, NIVEL, NOMBRE, parrafosJuego, RETOS, TITULO } from './rincon-explicaciones.js';
 
 // Un botón por juego: automático (sube y baja solo; con un mínimo si se quiere) o un nivel fijo.
 const etiquetaNivel = (juego, { modo, minimo, nivel }) => {
@@ -54,12 +54,13 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
     ...Object.fromEntries(JUEGOS.map((juego) => [juego, etiquetaNivel(juego, ajustes.progreso[juego])])),
   };
 
+  pantalla.classList.toggle('lista-ajustes', !estado.ajuste); // la lista se desplaza dentro de la pantalla (rincon.css)
   if (estado.ajuste) { // la pantalla de un ajuste: su explicación y el botón que lo cambia
     const clave = estado.ajuste;
-    const conCamino = clave === 'robot';
+    const extra = EXTRA[clave]; // el segundo ajuste de este juego, si tiene
     // Con dos botones, en un móvil bajo no cabe la línea del modo (el botón ya dice AUTO / DESDE / SOLO).
-    const parrafos = clave === 'retos' ? RETOS.map((texto) => ({ texto })) : parrafosJuego(clave, ajustes.progreso[clave], { sinModo: conCamino && esBajo() });
-    if (conCamino) parrafos.push({ texto: CAMINO.texto });
+    const parrafos = clave === 'retos' ? RETOS.map((texto) => ({ texto })) : parrafosJuego(clave, ajustes.progreso[clave], { sinModo: extra && esBajo() });
+    if (extra) parrafos.push({ texto: extra.texto });
     const texto = div('rincon-texto explicacion');
     if (estado.aviso) parrafos.push({ texto: estado.aviso });
     for (const { texto: frase, actual } of parrafos) {
@@ -73,7 +74,7 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
     const cambiar = clave === 'retos' ? () => cambiarAjuste('retos') : () => cambiarNivel(clave);
     const botones = div('rincon-botones');
     botones.append(nuevo(etiquetas[clave], cambiar, anchoCambiar));
-    if (conCamino) botones.append(nuevo(CAMINO.etiqueta(ajustes.robotCamino), () => cambiarAjuste('robotCamino'), anchoCambiar));
+    if (extra) botones.append(nuevo(extra.etiqueta(ajustes[extra.ajuste]), () => cambiarAjuste(extra.ajuste), anchoCambiar));
     pantalla.replaceChildren(cabecera({ titulo: TITULO[clave], alVolver: volver }), botones, texto);
     return;
   }

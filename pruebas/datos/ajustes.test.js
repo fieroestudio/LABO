@@ -79,3 +79,14 @@ test('ajustes: "ver el camino" del Robot está apagado por defecto, se guarda y 
   assert.equal((await leerAjustes(m, 'principal')).robotCamino, 'si');
   assert.equal(siguienteValor('robotCamino', 'si'), 'no');
 });
+
+test('ajustes: la cadena del Collar es "una por reto" por defecto, se guarda, alterna y un valor raro no entra', async () => {
+  const m = crearMemoria();
+  assert.equal((await leerAjustes(m, 'principal')).collarCadena, 'pasos');
+  await guardarAjuste(m, 'principal', 'collarCadena', siguienteValor('collarCadena', 'pasos'));
+  assert.equal((await leerAjustes(m, 'principal')).collarCadena, 'entera');
+  assert.equal(siguienteValor('collarCadena', 'entera'), 'pasos');
+  await assert.rejects(() => guardarAjuste(m, 'principal', 'collarCadena', 'rara'));
+  await m.put('ajustes/juegos/principal', { valores: { collarCadena: 'rara' } });
+  assert.equal((await leerAjustes(m, 'principal')).collarCadena, 'pasos');
+});

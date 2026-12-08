@@ -68,25 +68,21 @@ export function crearSonidos(crearContexto = () => (globalThis.AudioContext ?? g
     n.stop(t + ataque + caida + 0.05);
   };
 
-  // Un seno cuya frecuencia baja de f0 a f1 en `dur` segundos.
-  const barrido = (d, t, f0, f1, dur, vol) => {
+  // Un seno cuya frecuencia baja de f0 a f1 en `dur` segundos y que se apaga en `caida` (por defecto, lo mismo).
+  const barrido = (d, t, f0, f1, dur, vol, caida = dur) => {
     const o = ctx.createOscillator();
     o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    o.connect(env(t, vol, 0.002, dur, d));
+    o.connect(env(t, vol, 0.002, caida, d));
     o.start(t);
-    o.stop(t + dur + 0.05);
+    o.stop(t + Math.max(dur, caida) + 0.1);
   };
 
   const INSTRUMENTOS = {
-    tambor: (d, t) => {
-      const o = ctx.createOscillator();
-      o.frequency.setValueAtTime(170, t);
-      o.frequency.exponentialRampToValueAtTime(70, t + 0.18);
-      o.connect(env(t, 0.9, 0.002, 0.35, d));
-      o.start(t);
-      o.stop(t + 0.45);
-      soplo(d, t, { f: 900, tipo: 'lowpass', vol: 0.35, caida: 0.05 });
+    tambor: (d, t) => { // con cuerpo (elegido el 07/12): el golpe grave y, encima, un tono más agudo que el altavoz de un móvil sí da
+      barrido(d, t, 170, 70, 0.18, 0.8, 0.35);
+      barrido(d, t, 360, 170, 0.14, 0.65, 0.25);
+      soplo(d, t, { f: 1200, q: 1.5, vol: 0.4, caida: 0.04 });
     },
     cajaChina: (d, t) => {
       seno(d, t, 1050, 0.5, 0.001, 0.07);

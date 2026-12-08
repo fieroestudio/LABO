@@ -62,6 +62,13 @@ const PANTALLAS = [
   { nombre: 'eco de ritmos: secuencia sonando', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS', 'ESCUCHA', { esperar: 300 }] },
   { nombre: 'eco de ritmos: secuencia oída', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS', 'ESCUCHA', { esperar: 2200 }] },
   { nombre: 'números', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA'] },
+  { nombre: 'collar de sonidos', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS'] },
+  { nombre: 'collar: globo del volumen', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'PROBAR SONIDO'] },
+  { nombre: 'collar: cadena sonando', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'ESCUCHA', { esperar: 300 }] },
+  { nombre: 'collar: cadena oída', pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'ESCUCHA', { esperar: 1600 }] },
+  { nombre: 'collar con 8 retos (tira de 8)', ajustes: { retos: 8, collar: 'larga' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS'] },
+  { nombre: 'collar: cadena de 7 con la tira de 8', montar: 'collar-7', pasos: ['JUGAR'] },
+  { nombre: 'collar: opción entera', ajustes: { collar: 'larga', collarCadena: 'entera' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'COLLAR DE SONIDOS', 'ESCUCHA', { esperar: 800 }] },
   { nombre: 'eco con 8 retos (tira de 8)', ajustes: { retos: 8, eco: 'largas' }, pasos: ['JUGAR', 'MÚSICA', 'SÍ, SE OYE', 'ECO DE RITMOS'] },
   { nombre: 'taller fácil: palabra de 6 letras (8 fichas, 3 filas)', montar: 'taller-6', pasos: ['JUGAR'] },
   { nombre: 'taller difícil: palabra de 6 letras (9 fichas)', montar: 'taller-6-dificil', pasos: ['JUGAR'] },
@@ -117,14 +124,16 @@ const PANTALLAS = [
   { nombre: 'rincón: pregunta (primera vez)', sin: true, hayMonstruo: true, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }] },
   { nombre: 'rincón: dentro', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }] },
   { nombre: 'rincón: dentro con aviso', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'ENSEÑAR LA MANO'] },
-  { nombre: 'rincón: ajustes', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS'] },
+  { nombre: 'rincón: ajustes', permiteScroll: '.rincon-botones.ajustes', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS'] },
   { nombre: 'rincón: ajuste de retos por tanda', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 0 }] },
   { nombre: 'rincón: ajuste de taller', ajustes: { taller: 'dificil' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 1 }] },
   { nombre: 'rincón: ajuste de completa la palabra', ajustes: { completa: 'dos-huecos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 2 }] },
   { nombre: 'rincón: ajuste de eco (la más larga)', ajustes: { eco: 'xilofono' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 3 }] },
-  { nombre: 'rincón: ajuste de robot (la más larga)', ajustes: { robot: 'obstaculos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
-  { nombre: 'rincón: ajuste de robot con ver el camino activado', ajustes: { robot: 'obstaculos', robotCamino: 'si' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
-  { nombre: 'rincón: ajuste de tren', ajustes: { tren: 'decenas' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
+  { nombre: 'rincón: ajuste del collar (la más larga)', ajustes: { collar: 'larga' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
+  { nombre: 'rincón: ajuste del collar con la cadena entera', ajustes: { collar: 'larga', collarCadena: 'entera' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 4 }] },
+  { nombre: 'rincón: ajuste de robot (la más larga)', ajustes: { robot: 'obstaculos' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
+  { nombre: 'rincón: ajuste de robot con ver el camino activado', ajustes: { robot: 'obstaculos', robotCamino: 'si' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
+  { nombre: 'rincón: ajuste de tren', ajustes: { tren: 'decenas' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 6 }] },
   { nombre: 'rincón: papelera', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'rincón: papelera con una escena', permiteScroll: '.nevera-lista', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR', { hold: 'SÍ, TIRAR' }, 'VOLVER', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'] },
   { nombre: 'rincón: empezar de cero', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'EMPEZAR DE CERO'] },
@@ -170,11 +179,11 @@ async function sembrar(pagina, { monstruo, otroMonstruo, pin, ajustes }) {
       await guardarMonstruo(almacen, perfil, { contenido: escena, lienzo: { ancho: 300, alto: 300 } });
     }
     if (pin) await guardarPin(almacen, '1234');
-    const { guardarAjuste } = await import('./src/datos/ajustes.js');
+    const { guardarAjuste, OPCIONES } = await import('./src/datos/ajustes.js');
     const { estadoSolo, guardarProgreso, progresoPorDefecto } = await import('./src/datos/progreso.js');
     const progreso = progresoPorDefecto();
-    for (const [nombre, valor] of Object.entries(ajustes ?? {})) { // `retos` y `robotCamino` son ajustes; lo demás, el nivel fijo de un juego
-      if (nombre === 'retos' || nombre === 'robotCamino') await guardarAjuste(almacen, perfil.id, nombre, valor);
+    for (const [nombre, valor] of Object.entries(ajustes ?? {})) { // `retos`, `robotCamino` y `collarCadena` son ajustes; lo demás, el nivel fijo de un juego
+      if (nombre in OPCIONES) await guardarAjuste(almacen, perfil.id, nombre, valor);
       else progreso[nombre] = estadoSolo(valor);
     }
     await guardarProgreso(almacen, perfil.id, progreso);
@@ -240,6 +249,18 @@ async function montar(cual) {
     for (let i = 0; i < 7; i++) tanda = logica.avanzar(tanda);
     app.replaceChildren();
     eco(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda: logica.escuchado(tanda), vistos: { 'eco-ritmos': Promise.resolve(true) } }, almacen, perfil, ajustes: {} });
+  }
+  if (cual === 'collar-7') { // el último reto de 8 largos: una cadena de 7 notas, ya escuchada, bajo la tira de 8 marcas
+    const { collar } = await import('./src/juegos/collar/pantalla.js');
+    const logica = await import('./src/juegos/collar/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    let tanda = logica.nuevaTanda({ retos: 5, nivel: 'larga' });
+    for (let i = 0; i < 4; i++) tanda = logica.avanzar(tanda);
+    app.replaceChildren();
+    collar(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda: logica.escuchado(tanda), vistos: { collar: Promise.resolve(true) } }, almacen, perfil, ajustes: {} });
   }
   if (cual === 'robot-obst') { // nivel obstáculos con 8 retos: el último, con 3 obstáculos y la tira llena (los primeros bloques de la ayuda)
     const { robot } = await import('./src/juegos/robot/pantalla.js');

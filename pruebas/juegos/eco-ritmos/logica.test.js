@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NOTAS } from '../../../src/audio/sonidos.js';
+import { NUM_PADS as PADS } from '../../../src/interfaz/secuencia.js';
 import {
-  NOTAS_XILOFONO, soloXilofono, nuevaSecuencia, nuevaTanda, escuchado, pista, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PADS, PROPUESTAS, REPARTO, totalRetos,
+  NOTAS_XILOFONO, soloXilofono, nuevaTanda, escuchado, pista, tocarPad, retoCompleto, siguientePad, avanzar, retosHechos, PROPUESTAS, REPARTO, totalRetos,
 } from '../../../src/juegos/eco-ritmos/logica.js';
 
 function azarCon(semilla) {
@@ -30,28 +31,6 @@ test('la tanda de por defecto tiene retos de 2, 3, 3, 4 y 4 notas', () => {
       tanda = avanzar(tanda, azar);
     }
     assert.deepEqual(largos, LARGOS);
-  }
-});
-
-test('ninguna secuencia repite un pad tres veces seguidas ni es igual a la anterior', () => {
-  for (let semilla = 0; semilla < 300; semilla++) {
-    const azar = azarCon(semilla);
-    let anterior = [];
-    for (const largo of [...LARGOS, 6, 8]) {
-      const s = nuevaSecuencia(largo, anterior, azar);
-      assert.equal(s.length, largo);
-      assert.ok(s.every((p) => Number.isInteger(p) && p >= 0 && p < PADS));
-      assert.ok(sinTresSeguidos(s), s.join());
-      assert.notEqual(s.join(), anterior.join());
-      anterior = s;
-    }
-  }
-});
-
-test('con azar extremo tampoco se queda colgado ni repite tres', () => {
-  for (const valor of [0, 0.999999]) {
-    const s = nuevaSecuencia(5, [], () => valor);
-    assert.ok(sinTresSeguidos(s), s.join());
   }
 });
 

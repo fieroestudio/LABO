@@ -87,3 +87,9 @@
 @media (orientation: portrait) and (max-height: 640px) {
   .pantalla.eco, .pantalla.aviso { gap: var(--s1); padding-block: var(--s1); }
 }
+
+/* Collar de sonidos: comparte la composición de Eco (`.pantalla.eco`); las notas son cuentas en un cordón de carbón. */
+.collar .cordon { position: relative; align-self: center; flex-shrink: 0; }
+.collar .cordon-hilo { position: absolute; left: 0; top: 0; display: block; }
+.collar .cuenta { position: absolute; top: 0; }
+.collar .cuenta svg { display: block; }

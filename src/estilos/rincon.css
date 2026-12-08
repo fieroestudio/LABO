@@ -72,10 +72,8 @@
 /* Las acciones del rincón van en rejilla: dos columnas (AJUSTES, el botón más largo, a todo el ancho) o, girado, tres. */
 .rincon-botones.rejilla { display: grid; grid-template-columns: 1fr 1fr; }
 .rincon-botones.rejilla > :nth-child(5) { grid-column: 1 / -1; }
-/* Ajustes en un móvil vertical bajo: seis botones de 72 con 8 de aire no caben en 568; el canto de cada botón ya los separa. */
-@media (orientation: portrait) and (max-height: 700px) {
-  .rincon-botones.ajustes { gap: var(--s-half); }
-}
+/* Ajustes: siete botones de 72 no caben en muchas pantallas y es una pantalla de adultos: la lista se desplaza (girado, en dos columnas). */
+.rincon-botones.ajustes { gap: var(--s-half); flex: 1 1 0; min-height: 0; overflow-y: auto; }
 @media (orientation: landscape) and (max-height: 560px) {
   .rincon-botones { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .rincon-botones.rejilla { grid-template-columns: repeat(3, 1fr); }
@@ -88,7 +86,8 @@
     gap: 0 var(--s1); /* sin aire entre la cabecera y los botones: a 320 de alto no sobra ni un píxel */
   }
   .pantalla.rincon-dentro .cabecera-titulo { display: none; } /* con VOLVER y los botones basta */
-  .pantalla.rincon-dentro > .rincon-botones { grid-column: 1 / -1; }
+  .pantalla.rincon-dentro.lista-ajustes { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .pantalla.rincon-dentro > .rincon-botones { grid-column: 1 / -1; min-height: 0; align-self: stretch; } /* `.pantalla` centra; sin esto la lista no se acota a su fila y no se desplaza */
   .pantalla.rincon-dentro > .rincon-texto { align-self: center; }
 }
 
