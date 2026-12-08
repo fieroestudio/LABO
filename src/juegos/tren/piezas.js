@@ -138,7 +138,8 @@ const locomotora = () => {
 
 export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, cerrando = false, abiertoVisible = true, porFila = 4 } = {}) {
   const elemento = div('tren');
-  const ancho = anchoDeTren(porFila);
+  const sinLlenos = !trenes && !vagonesLlenos;
+  const ancho = sinLlenos ? Math.max(anchoDeTren(porFila), 2 * CAJA_LOCO + ANCHO_ABIERTO) : anchoDeTren(porFila); // sin llenos, el abierto centrado no pisa a la locomotora (que va pegada a la izquierda)
   elemento.style.cssText = `width:${ancho}px;--hueco:${HUECO_VAGONES}px;--via:${VIA}px;--caja-loco:${CAJA_LOCO}px;--ancho-completo:${2 * ANCHO_LLENO + HUECO_VAGONES}px`; // el CSS usa estas medidas
   const llenos = div('tren-llenos');
   const numeros = cuentasDe(vagonesLlenos + 1); // el último es el del vagón que se está cerrando
