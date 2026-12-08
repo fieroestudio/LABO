@@ -1,6 +1,6 @@
 // LABO — Tren de decenas (puerta Números y lógica): cinco tipos de reto con vagones de 10 y pasajeros sueltos.
-// Lógica pura (sin DOM, sin tiempos, sin guardado). Una tanda de 3, 5 u 8 (ajuste del rincón) con un orden fijo (REPARTO): leer, hacer, "uno más" con cambio
-// de decena y "uno más" por encima de 99 (salvo con tope 99). El nivel 'decenas' (el último) cambia "uno más" por "diez más" y el camino de números.
+// Lógica pura (sin DOM, sin tiempos, sin guardado). Una tanda de 3, 5 u 8 (ajuste del rincón) con los tipos en orden aleatorio (`tiposDeTanda`): leer, hacer y 1 o 2
+// "uno más" con cambio de decena (uno por encima de 99, salvo con tope 99). El nivel 'decenas' (el último) añade un "diez más" y el camino de números.
 // Una tanda es { indice, terminada, propuesta, tipos, usados, reto }; `usados` son los números ya vistos (no se repite ninguno).
 // El reto en curso depende de su `tipo`:
 //   'leer'            { tipo, numero, tarjetas, colocada, fallos }: el tren llega con `numero`; se coloca la tarjeta que lo dice.
@@ -15,23 +15,13 @@
 
 import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { NIVELES } from '../../datos/progreso.js';
-import { barajar, elegir } from '../../datos/azar.js';
+import { barajar, elegir, entero } from '../../datos/azar.js';
 import { hayPista, pistasTrasReto } from '../../interfaz/pista.js';
 
 export const ASIENTOS = 10; // asientos de cada vagón (2 filas de 5)
 export const VAGONES = 10;  // vagones llenos que forman un tren completo (100)
-// Los tipos de reto de la tanda según los retos que lleva, de fácil a difícil. Con tope 99 cada 'cien' pasa a ser 'decena'.
-export const REPARTO = {
-  3: ['hacer', 'decena', 'cien'],
-  5: ['hacer', 'leer', 'decena', 'decena', 'cien'],
-  8: ['hacer', 'leer', 'hacer', 'leer', 'decena', 'decena', 'cien', 'cien'],
-};
-// El nivel 'decenas' (después de hasta 99 y hasta 120): sin 'decena' ni 'cien' en las tandas cortas; añade 'diez' y 'camino'.
-const REPARTO_DECENAS = {
-  3: ['diez', 'camino', 'cien'],
-  5: ['leer', 'diez', 'camino', 'diez', 'cien'],
-  8: ['hacer', 'leer', 'diez', 'diez', 'camino', 'camino', 'decena', 'cien'],
-};
+// El orden de la tanda es al azar (`tiposDeTanda`): 1 o 2 "uno más" con cambio de decena, nunca seguidos ni el 'cien' el primero.
+export const TAMANOS = [3, 5, 8]; // retos por tanda (ajuste del rincón)
 const MAX_VAGONES = VAGONES - 1; // nueve: el décimo sería un tren completo
 export const PROPUESTAS = [
   'HAZ MONTONES\nDE 10\nCON PINZAS\nO GARBANZOS',
@@ -41,6 +31,32 @@ export const PROPUESTAS = [
 ];
 
 const PASOS_100 = [99, 100, 109, 119]; // los "uno más" por encima de 99 (los que más cuestan)
+
+// ---------- el orden de la tanda ----------
+
+const RELLENO = ['hacer', 'leer'];                       // lo que ocupa los huecos que no son "uno más" (hasta 120)
+const RELLENO_DECENAS = ['camino', 'leer', 'camino', 'hacer']; // y en el nivel 'decenas' (además de un único 'diez')
+
+// Los tipos de la tanda en orden aleatorio. Siempre 1 o 2 "uno más" (si hay 'cien', uno de ellos; con tope 99 todos son 'decena'), sin dos seguidos
+// y sin 'cien' en el primer puesto (el más difícil). En el nivel 'decenas', un 'diez' como mucho, y 'camino' en cada tanda. Con 3 retos, ese nivel lleva un solo "uno más".
+export function tiposDeTanda(retos, hasta, azar = Math.random) {
+  const decenas = hasta === 'decenas';
+  const n = decenas && retos === 3 ? 1 : elegir([1, 2], azar);
+  const unoMas = (hasta === 99 ? ['decena', 'decena'] : ['cien', 'decena']).slice(0, n);
+  const huecos = retos - n;
+  const inicio = entero(RELLENO.length, azar);
+  const otros = barajar(decenas
+    ? ['diez', ...Array.from({ length: huecos - 1 }, (_, i) => RELLENO_DECENAS[i % RELLENO_DECENAS.length])]
+    : Array.from({ length: huecos }, (_, i) => RELLENO[(i + inicio) % RELLENO.length]), azar);
+  const sitios = []; // dónde puede ir el "uno más": un puesto, o dos con al menos un hueco entre ellos
+  for (let i = 0; i < retos; i++) {
+    if (n === 1 && !(unoMas[0] === 'cien' && i === 0)) sitios.push([i]);
+    for (let j = i + 2; n === 2 && j < retos; j++) sitios.push([i, j]);
+  }
+  const sitio = elegir(sitios, azar);
+  const suyos = n === 2 && sitio[0] === 0 ? [...unoMas].reverse() : barajar(unoMas, azar); // el 'cien' nunca de primero
+  return Array.from({ length: retos }, (_, i) => (sitio.includes(i) ? suyos[sitio.indexOf(i)] : otros.shift()));
+}
 
 // ---------- el número, en palabras y en vagones ----------
 
@@ -119,13 +135,10 @@ export function nuevoReto(tipo, usados = [], azar = Math.random) {
   return { tipo, inicio, subido: false, tarjetas: barajar([inicio + 1, ...equivocadas(inicio)], azar), colocada: false, fallos: 0 };
 }
 
-// Los tipos de reto de la tanda en ese nivel (hasta 99: sin pasar de 100, cada 'cien' es una 'decena').
-const repartoDe = (hasta, retos) => (hasta === 'decenas' ? REPARTO_DECENAS[retos] : REPARTO[retos].map((t) => (hasta === 99 && t === 'cien' ? 'decena' : t)));
-
 // `hasta`: el nivel (99, 120 o 'decenas'; el de `NIVELES.tren`).
 export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, hasta = NIVELES.tren.porDefecto } = {}) {
-  if (!REPARTO[retos] || !NIVELES.tren.lista.includes(hasta)) throw new Error(`Tanda desconocida: ${retos} retos, nivel ${hasta}`);
-  const tipos = repartoDe(hasta, retos);
+  if (!TAMANOS.includes(retos) || !NIVELES.tren.lista.includes(hasta)) throw new Error(`Tanda desconocida: ${retos} retos, nivel ${hasta}`);
+  const tipos = tiposDeTanda(retos, hasta, azar);
   const reto = nuevoReto(tipos[0], [], azar);
   return { indice: 0, terminada: false, conPista: 0, propuesta: elegir(PROPUESTAS, azar), tipos, usados: numerosDe(reto), reto };
 }
