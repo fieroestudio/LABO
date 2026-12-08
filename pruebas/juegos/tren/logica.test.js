@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ASIENTOS, avanzar, colocar, consigna, seVeElAbierto, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, subir, totalRetos, REPARTO,
+  ASIENTOS, avanzar, colocar, consigna, seVeElAbierto, listo, llenaElVagon, nombre, nuevaTanda, nuevoReto, partes, poner, PROPUESTAS, pista, quitar, resultado, retoCompleto, retosHechos, siguienteJugada, sinRotulo100, subir, tiposDeTanda, totalRetos, TAMANOS,
 } from '../../../src/juegos/tren/logica.js';
 
 function azarCon(semilla) {
@@ -50,17 +50,17 @@ test('partes reparte el número en trenes, vagones llenos y pasajeros sueltos', 
   assert.equal(ASIENTOS, 10);
 });
 
-test('la tanda tiene los cinco tipos en orden y ningún número repetido', () => {
+test('cada reto de la tanda cumple su rango y ningún número se repite', () => {
   for (let semilla = 0; semilla < 300; semilla++) {
     const retos = retosDe(semilla);
-    assert.deepEqual(retos.map((r) => r.tipo), ['hacer', 'leer', 'decena', 'decena', 'cien'], `semilla ${semilla}`);
     const numeros = retos.flatMap((r) => (r.inicio === undefined ? [resultado(r)] : [r.inicio, r.inicio + 1]));
     assert.equal(new Set(numeros).size, numeros.length, `semilla ${semilla}: número repetido`);
-    const [armar, leer, d1, d2, cien] = retos;
-    assert.ok(leer.numero >= 21 && leer.numero <= 89 && leer.numero % 10 !== 0 && leer.numero % 10 !== Math.floor(leer.numero / 10));
-    assert.ok(armar.objetivo >= 11 && armar.objetivo <= 59 && armar.objetivo % 10 !== 0);
-    assert.ok([d1, d2].every((r) => r.inicio % 10 === 9 && r.inicio >= 19 && r.inicio <= 89));
-    assert.ok([99, 100, 109, 119].includes(cien.inicio));
+    for (const r of retos) {
+      if (r.tipo === 'leer') assert.ok(r.numero >= 21 && r.numero <= 89 && r.numero % 10 !== 0 && r.numero % 10 !== Math.floor(r.numero / 10));
+      if (r.tipo === 'hacer') assert.ok(r.objetivo >= 11 && r.objetivo <= 59 && r.objetivo % 10 !== 0);
+      if (r.tipo === 'decena') assert.ok(r.inicio % 10 === 9 && r.inicio >= 19 && r.inicio <= 89);
+      if (r.tipo === 'cien') assert.ok([99, 100, 109, 119].includes(r.inicio));
+    }
   }
   assert.equal(totalRetos(nuevaTanda()), 5);
 });
@@ -262,21 +262,65 @@ test('pista en hacer: dos LISTO con el tren mal; vagones si las decenas fallan, 
 
 const numerosDeReto = (r) => (r.tipo === 'decena' || r.tipo === 'cien' ? [r.inicio, r.inicio + 1] : [resultado(r)]);
 
-test('cada tamaño de tanda da su reparto de tipos y no repite ningún número', () => {
-  for (const [retos, tipos] of Object.entries(REPARTO)) {
-    for (let semilla = 0; semilla < 200; semilla++) {
-      const azar = azarCon(semilla);
-      let tanda = nuevaTanda({ azar, retos: Number(retos) });
-      assert.equal(totalRetos(tanda), Number(retos));
-      const vistos = [];
-      const numeros = [];
-      while (!tanda.terminada) {
-        vistos.push(tanda.reto.tipo);
-        numeros.push(...numerosDeReto(tanda.reto));
-        tanda = avanzar(tanda, azar);
+const unoMas = (tipos) => tipos.map((t, i) => (t === 'decena' || t === 'cien' ? i : -1)).filter((i) => i >= 0);
+
+test('el orden de la tanda es aleatorio: 1 o 2 "uno más", nunca seguidos, el cien nunca primero (3, 5 y 8 retos, todos los niveles)', () => {
+  for (const hasta of [99, 120, 'decenas']) {
+    for (const retos of TAMANOS) {
+      const vistos = new Set();
+      const cuantos = new Set();
+      for (let semilla = 0; semilla < 400; semilla++) {
+        const tipos = tiposDeTanda(retos, hasta, azarCon(semilla));
+        vistos.add(tipos.join());
+        const sitios = unoMas(tipos);
+        cuantos.add(sitios.length);
+        const nota = `${hasta}, ${retos} retos, semilla ${semilla}: ${tipos}`;
+        assert.equal(tipos.length, retos, nota);
+        assert.ok(sitios.length >= 1 && sitios.length <= 2, nota);
+        assert.ok(sitios.every((p, i) => i === 0 || p - sitios[i - 1] > 1), `seguidos: ${nota}`);
+        assert.notEqual(tipos[0], 'cien', nota);
+        assert.equal(tipos.filter((t) => t === 'cien').length, hasta === 99 ? 0 : 1, nota);
+        assert.ok(!tipos.includes('diez') || hasta === 'decenas', nota);
+        if (hasta !== 'decenas') assert.ok(tipos.every((t) => ['hacer', 'leer', 'decena', 'cien'].includes(t)), nota);
+        else {
+          assert.equal(tipos.filter((t) => t === 'diez').length, 1, nota);
+          assert.ok(tipos.includes('camino'), nota);
+        }
       }
-      assert.deepEqual(vistos, tipos);
-      assert.equal(new Set(numeros).size, numeros.length, `números repetidos con semilla ${semilla}`);
+      assert.ok(vistos.size > 1, `el orden no cambia: ${hasta}, ${retos}`);
+      assert.deepEqual([...cuantos].sort(), retos === 3 && hasta === 'decenas' ? [1] : [1, 2], `${hasta}, ${retos}`);
+    }
+  }
+});
+
+test('con 5 y 8 retos entran hacer y leer en las tandas de hasta 99 y 120', () => {
+  for (const hasta of [99, 120]) {
+    for (const retos of [5, 8]) {
+      for (let semilla = 0; semilla < 200; semilla++) {
+        const tipos = tiposDeTanda(retos, hasta, azarCon(semilla));
+        assert.ok(tipos.includes('hacer') && tipos.includes('leer'), `${hasta}, ${retos}: ${tipos}`);
+      }
+    }
+  }
+});
+
+test('cada tanda lleva sus tipos en el orden sorteado y no repite ningún número', () => {
+  for (const hasta of [99, 120]) {
+    for (const retos of TAMANOS) {
+      for (let semilla = 0; semilla < 200; semilla++) {
+        const azar = azarCon(semilla);
+        let tanda = nuevaTanda({ azar, retos, hasta });
+        assert.equal(totalRetos(tanda), retos);
+        const vistos = [];
+        const numeros = [];
+        while (!tanda.terminada) {
+          vistos.push(tanda.reto.tipo);
+          numeros.push(...numerosDeReto(tanda.reto));
+          tanda = avanzar(tanda, azar);
+        }
+        assert.deepEqual(vistos, tanda.tipos);
+        assert.equal(new Set(numeros).size, numeros.length, `números repetidos con semilla ${semilla}`);
+      }
     }
   }
 });
@@ -311,17 +355,11 @@ const tandaDecenas = (retos, semilla) => {
   while (!tanda.terminada) { hechos.push(tanda.reto); tanda = avanzar(tanda, azar); }
   return hechos;
 };
-const REPARTO_ESPERADO = {
-  3: ['diez', 'camino', 'cien'],
-  5: ['leer', 'diez', 'camino', 'diez', 'cien'],
-  8: ['hacer', 'leer', 'diez', 'diez', 'camino', 'camino', 'decena', 'cien'],
-};
-
-test('decenas: el reparto de 3, 5 y 8 retos, sin ningún número repetido en la tanda', () => {
+test('decenas: los retos salen en el orden sorteado y sin ningún número repetido en la tanda', () => {
   for (const retos of [3, 5, 8]) {
     for (let semilla = 0; semilla < 1500; semilla++) {
       const hechos = tandaDecenas(retos, semilla);
-      assert.deepEqual(hechos.map((r) => r.tipo), REPARTO_ESPERADO[retos], `${retos} retos, semilla ${semilla}`);
+      assert.equal(hechos.length, retos);
       assert.equal(totalRetos(nuevaTanda({ retos, hasta: 'decenas' })), retos);
       const numeros = hechos.flatMap((r) => {
         if (r.tipo === 'diez') return [r.inicio, r.inicio + 10];
@@ -427,6 +465,33 @@ test('el nivel de la tanda debe existir en la lista de niveles del Tren', () => 
   assert.throws(() => nuevaTanda({ hasta: 'raro' }));
   assert.equal(nuevaTanda({ hasta: 99 }).tipos.includes('cien'), false);
   assert.equal(nuevaTanda({ hasta: 120 }).tipos.includes('cien'), true);
+});
+
+test('antes de subir el pasajero el vagón abierto se ve siempre, también con 100 + 1 (vacío)', () => {
+  assert.equal(seVeElAbierto({ tipo: 'cien', inicio: 100, subido: false }), true);
+  assert.equal(seVeElAbierto({ tipo: 'cien', inicio: 100, subido: true }), true); // 101: lleva uno
+  for (const tipo of ['decena', 'cien']) { // cualquier reto que pueda salir: hay dónde subirlo
+    for (let i = 0; i < 200; i++) {
+      const reto = nuevoReto(tipo, [], () => i / 200);
+      assert.equal(seVeElAbierto(reto), true, `${tipo} ${reto.inicio}`);
+    }
+  }
+  assert.equal(seVeElAbierto({ tipo: 'diez', inicio: 34, subido: false }), true);
+});
+
+test('el rótulo «100» solo se quita con 99 + 1 sin responder', () => {
+  assert.equal(sinRotulo100({ tipo: 'cien', inicio: 99, subido: true }), true);
+  assert.equal(sinRotulo100({ tipo: 'cien', inicio: 99, subido: true, colocada: true }), false);
+  for (const inicio of [100, 109, 119]) assert.equal(sinRotulo100({ tipo: 'cien', inicio, subido: true }), false);
+  assert.equal(sinRotulo100({ tipo: 'leer', numero: 43 }), false);
+});
+
+test('solo "99 + 1" da 100 en el tren (la pantalla le quita la pegatina «100» mientras no se responde)', () => {
+  const reto = (tipo, inicio) => ({ tipo, inicio, subido: true });
+  assert.equal(resultado(reto('cien', 99)), 100);
+  assert.deepEqual(partes(100), { trenes: 1, vagonesLlenos: 0, sueltos: 0 });
+  for (const inicio of [100, 109, 119]) assert.notEqual(resultado(reto('cien', inicio)), 100);
+  for (let inicio = 11; inicio < 90; inicio++) if (inicio % 10) assert.notEqual(resultado(reto('diez', inicio)), 100);
 });
 
 test('el vagón abierto se oculta fuera de "hacer" cuando está vacío y no se llena', () => {
