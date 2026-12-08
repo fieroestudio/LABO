@@ -15,6 +15,7 @@ export const NIVELES = {
   collar: { lista: ['corta', 'media', 'larga'], porDefecto: 'corta' }, // cuántas notas tiene la cadena: de 1 a 4 o 5, de 2 a 5 o 6, de 3 a 6 o 7
   robot: { lista: ['facil', 'normal', 'dificil', 'obstaculos'], porDefecto: 'normal' }, // 'obstaculos': nivel 2 con rocas y vallas
   tren: { lista: [99, 120, 'decenas'], porDefecto: 120 },                // hasta qué número llegan los retos; 'decenas': sube de 10 en 10 y camino de números
+  sumas: { lista: ['hasta-10-poco', 'hasta-10', 'pasar-10', 'hasta-20'], porDefecto: 'hasta-10-poco' }, // Sube y baja: hasta qué total y si hay que pasar de 10
 };
 export const JUEGOS = Object.keys(NIVELES);
 

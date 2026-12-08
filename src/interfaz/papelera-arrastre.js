@@ -14,7 +14,8 @@ export function disposicionPanel(ancho, alto) {
 }
 
 // Se pasa su resultado (alEmpezar, alMoverse, alTerminar) a `arrastrable` de las piezas del escenario.
-export function papeleraArrastre(escenario, inferior) {
+// `colocable` false: la pieza no se recoloca en el escenario, así que el panel se hunde según el puntero (ver `destinoSoltar`).
+export function papeleraArrastre(escenario, inferior, colocable = true) {
   let activa = null; // { capa, rectEscenario, rectZona } mientras dura el arrastre
   const quitar = () => { activa?.capa.remove(); activa = null; };
   return {
@@ -33,7 +34,7 @@ export function papeleraArrastre(escenario, inferior) {
       activa = { capa, rectEscenario: escenario.getBoundingClientRect(), rectZona };
     },
     alMoverse(punto) {
-      if (activa) activa.capa.firstElementChild.classList.toggle('pulsado', destinoSoltar(punto, activa.rectEscenario, activa.rectZona) === 'quitar');
+      if (activa) activa.capa.firstElementChild.classList.toggle('pulsado', destinoSoltar(punto, activa.rectEscenario, activa.rectZona, colocable) === 'quitar');
     },
     alTerminar: quitar,
   };

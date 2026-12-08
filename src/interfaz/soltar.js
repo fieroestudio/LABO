@@ -35,8 +35,10 @@ export function rectQuitar(inferior) {
 // Qué pasaría si se soltara ahora: dentro del escenario (manda el centro del fantasma) se coloca, aunque el dedo ya
 // esté abajo; si no, sobre la zona de abajo (manda el puntero) se quita; en cualquier otro sitio vuelve.
 // La usan tanto el soltar como el encendido del panel de quitar: una sola regla.
-export function destinoSoltar({ x, y, centroX, centroY }, escenario, quitar) {
-  if (dentroDe(escenario, centroX, centroY)) return 'colocar';
+// `colocable` false: lo que se arrastra no se recoloca en el escenario (Robot, Tren, Sube y baja), así que el centro del fantasma
+// —que con dedo va 40 px por encima— no cuenta y manda el puntero: soltar en la parte alta del panel también quita.
+export function destinoSoltar({ x, y, centroX, centroY }, escenario, quitar, colocable = true) {
+  if (colocable && dentroDe(escenario, centroX, centroY)) return 'colocar';
   return quitar && dentroDe(quitar, x, y) ? 'quitar' : 'volver';
 }
 
@@ -45,7 +47,7 @@ export function destinoSoltar({ x, y, centroX, centroY }, escenario, quitar) {
 export function crearSoltar(escenario, inferior) {
   return ({ alColocar, alQuitar }) => (punto) => {
     const e = escenario.getBoundingClientRect();
-    const destino = destinoSoltar(punto, e, rectQuitar(inferior));
+    const destino = destinoSoltar(punto, e, rectQuitar(inferior), Boolean(alColocar));
     if (destino === 'colocar' && alColocar) {
       alColocar((punto.centroX - e.left) / e.width, (punto.centroY - e.top) / e.height);
       return true;

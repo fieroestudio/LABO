@@ -236,6 +236,9 @@ const ICONOS = {
     cuentaEnArco(35, 20),
     hueco(cuentaEnArco(35, 10)),
   ],
+  // el icono de Sube y baja (hoja aprobada, variante B): un más y un menos. Mismos ids de tijera que la hoja (`icono/subeB/…`), para que se vea idéntico.
+  sumas: [{ x: 0, y: 26, w: 32, h: 12 }, { x: 10, y: 16, w: 12, h: 32 }, { x: 36, y: 26, w: 28, h: 12 }]
+    .map((p, i) => ({ ...p, forma: 'cuadrado', exacto: cut('cuadrado', p.w, p.h, { id: `icono/subeB/${i}`, detalle: DETALLE }) })),
   // altavoz: caja con cono y dos ondas en arco
   escuchar: altavozDe(),
   // subir el volumen: altavoz pequeño y flecha hacia arriba

@@ -17,8 +17,9 @@ import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { NIVELES } from '../../datos/progreso.js';
 import { barajar, elegir } from '../../datos/azar.js';
 import { hayPista, pistasTrasReto } from '../../interfaz/pista.js';
+import { ASIENTOS } from '../../interfaz/medidas-vagon.js'; // asientos de cada vagón (2 filas de 5)
 
-export const ASIENTOS = 10; // asientos de cada vagón (2 filas de 5)
+export { ASIENTOS };
 export const VAGONES = 10;  // vagones llenos que forman un tren completo (100)
 // Los tipos de reto de la tanda según los retos que lleva, de fácil a difícil. Con tope 99 cada 'cien' pasa a ser 'decena'.
 export const REPARTO = {
