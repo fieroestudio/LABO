@@ -32,10 +32,11 @@ purgar(almacen).catch((error) => console.error('No se pudo vaciar la papelera', 
 iniciarNavegacion(document.getElementById('app'), { arranque, primeraVez, casa, area, mesa, taller, completa, eco, collar, robot, tren: trenDecenas, sumas: subeYBaja, intruso, monstruo, brocha: brochaGorda, nevera, acciones, tirar, rincon }, 'arranque', { almacen, perfil, ajustes, miniaturas: { mesa: miniaturaMesa, monstruo: miniaturaMonstruo } });
 
 // Tras la carga, para que la caché del service worker no compita con el primer pintado.
+// Con el `await` de arriba el evento `load` ya puede haber pasado: entonces se registra ya.
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch((error) => {
-      console.error('No se pudo registrar el service worker', error);
-    });
+  const registrar = () => navigator.serviceWorker.register('sw.js').catch((error) => {
+    console.error('No se pudo registrar el service worker', error);
   });
+  if (document.readyState === 'complete') registrar();
+  else window.addEventListener('load', registrar);
 }

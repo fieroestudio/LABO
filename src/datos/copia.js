@@ -4,6 +4,7 @@
 // Cargar se valida entero antes de escribir y se JUNTA: no se pisa nada salvo una creación más antigua que la de la copia.
 
 import { ESQUEMA } from './esquema.js';
+import { esAvisoVolumen } from './vistos.js';
 
 export const FORMATO = 1;
 const CLAVE_ULTIMA = 'ajustes/ultima-copia';
@@ -22,9 +23,10 @@ export class ErrorCopia extends Error {}
 const esObjeto = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const esquemaLegible = (v) => Number.isInteger(v) && v >= 1;
 
+// Sin el aviso de volumen: es del dispositivo, no del niño (ni se guarda aquí ni se carga de una copia antigua que lo lleve).
 export async function crearCopia(almacen, ahora = Date.now()) {
   const todo = await almacen.list('');
-  const datos = todo.filter(({ clave }) => Object.keys(CLAVES).some((tipo) => CLAVES[tipo].test(clave)));
+  const datos = todo.filter(({ clave }) => !esAvisoVolumen(clave) && Object.keys(CLAVES).some((tipo) => CLAVES[tipo].test(clave)));
   return { app: 'LABO', formato: FORMATO, versionEsquema: ESQUEMA, fecha: ahora, datos };
 }
 
@@ -69,6 +71,7 @@ const VALIDAR = {
 export async function juntarCopia(almacen, copia) {
   let cambios = 0;
   for (const { clave, valor } of copia.datos) {
+    if (esAvisoVolumen(clave)) continue;
     const propio = await almacen.get(clave);
     let nuevo;
     if (propio === undefined) nuevo = valor;

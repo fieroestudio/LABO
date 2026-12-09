@@ -144,3 +144,16 @@ test('empezar de cero: el almacén queda vacío, PIN incluido, y el perfil como 
   assert.deepEqual(perfil, { versionEsquema: ESQUEMA, id: 'principal' });
   assert.deepEqual(await m.get('perfil/principal'), perfil);
 });
+
+test('copia: el aviso de volumen es del dispositivo; ni se guarda ni se carga de una copia antigua', async () => {
+  const m = await almacenConDatos();
+  const perfil = await perfilPrincipal(m);
+  await marcarVisto(m, perfil.id, 'aviso-volumen');
+  const copia = await crearCopia(m);
+  assert.ok(!copia.datos.some(({ clave }) => clave.endsWith('/aviso-volumen')));
+  assert.ok(copia.datos.some(({ clave }) => clave.endsWith('/taller')), 'las demostraciones sí viajan');
+  copia.datos.push({ clave: `visto/${perfil.id}/aviso-volumen`, valor: true });
+  const otro = crearMemoria();
+  await juntarCopia(otro, leerCopia(JSON.stringify(copia)));
+  assert.equal(await otro.get(`visto/${perfil.id}/aviso-volumen`), undefined);
+});

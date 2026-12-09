@@ -35,6 +35,7 @@ export function cancelarArrastre() {
 //   alSoltar({ x, y, centroX, centroY }) → false si el sitio no vale: el fantasma vuelve deslizándose (suena la vuelta);
 //       QUITADA si la pieza se quita (sin sonido); cualquier otra cosa es colocar, también mover una pieza ya puesta (suena el clac).
 export function arrastrable(origen, { crearFantasma, alToque, alSoltar, alEmpezar, alMoverse, alTerminar }) {
+  origen.style.touchAction = 'none'; // sin esto el dedo desplaza la página y el navegador cancela el arrastre
   origen.addEventListener('pointerdown', (e) => {
     if (activo || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const inicio = { x: e.clientX, y: e.clientY };

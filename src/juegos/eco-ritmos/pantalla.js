@@ -137,13 +137,14 @@ export function eco(contenedor, { ancho, ir, estado, almacen, perfil, ajustes })
     });
     // La demostración enseña la jugada que tocaría ahora; no toca la partida.
     const demostrar = () => {
-      if (completo || sonando) return;
+      const { tanda: ahora } = estado; // la de ahora: los aciertos no redibujan la pantalla
+      if (retoCompleto(ahora) || sonando) return;
       cancelarMano();
-      if (!tanda.reto.escuchado) {
+      if (!ahora.reto.escuchado) {
         quitarMano = manoFantasma({ hasta: centro(botonEscucha) });
         return;
       }
-      const jugada = siguientePad(tanda);
+      const jugada = siguientePad(ahora);
       quitarMano = manoFantasma({ hasta: centro(mesa.pads[jugada]) });
       plazoDemo = setTimeout(() => sonarPad(jugada), DEMO_PULSA);
     };
