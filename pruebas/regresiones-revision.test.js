@@ -39,3 +39,29 @@ test('Mesa y Monstruo: VOLVER no hace nada mientras se guarda', () => {
     assert.match(fuente, /const volver = \(\) => \{[^}]*if \(estado\.guardando\) return;/s, juego);
   }
 });
+
+test('main: el service worker se registra aunque `load` ya haya pasado (tras el await de los datos)', () => {
+  const fuente = leer('src/main.js');
+  assert.match(fuente, /document\.readyState === 'complete'\) registrar\(\)/);
+  assert.ok(fuente.indexOf('await iniciarDatos()') < fuente.indexOf("document.readyState === 'complete'"));
+});
+
+test('Eco: VER CÓMO SE JUEGA señala la jugada de la tanda de ahora, no la de cuando se dibujó la pantalla', () => {
+  const fuente = leer('src/juegos/eco-ritmos/pantalla.js');
+  assert.match(fuente, /const \{ tanda: ahora \} = estado;/);
+  assert.match(fuente, /siguientePad\(ahora\)/);
+});
+
+test('Collar HASTA FALLAR: si no se puede leer el récord, no se guarda uno menor encima', () => {
+  const fuente = leer('src/juegos/collar/pantalla.js');
+  assert.match(fuente, /estado\.masLargo = null;/);
+  assert.match(fuente, /estado\.masLargo !== null && tanda\.cuentas > estado\.masLargo/);
+});
+
+test('Mesa y Monstruos girados a ≤600 px: la ayuda se quita para que LISTO no quede tapado por GIRAR', () => {
+  assert.match(leer('src/estilos/mesa.css'), /max-width: 600px\) \{ \.pantalla\.mesa \.cabecera \[aria-label="VER CÓMO SE JUEGA"\] \{ display: none/);
+});
+
+test('arrastrable(): pone touch-action: none él mismo, sin depender del CSS de cada juego', () => {
+  assert.match(leer('src/interfaz/arrastre.js'), /origen\.style\.touchAction = 'none'/);
+});

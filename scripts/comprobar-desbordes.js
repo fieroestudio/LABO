@@ -5,7 +5,8 @@
 // Recorre cada pantalla con el servidor local, en un navegador sin cabeza, y mide:
 //   - que la página no tenga scroll (la nevera sí puede desplazar su lista: es a propósito),
 //   - que los botones, bandejas y textos queden dentro de la pantalla,
-//   - que cada botón mida al menos 72 × 72 (zona táctil mínima).
+//   - que cada botón mida al menos 72 × 72 (zona táctil mínima),
+//   - que ningún botón esté tapado por otro elemento en su centro.
 // Sale con código 1 si algo falla. No forma parte de `npm test`: necesita un navegador.
 
 import { mkdirSync } from 'node:fs';
@@ -484,8 +485,13 @@ function medir({ tactilMin, permiteScroll }) {
     if (r.left < -0.5 || r.top < -0.5 || r.right > w + 0.5 || r.bottom > h + 0.5) {
       problemas.push(`${nombre(el)} se sale de la pantalla (${Math.round(r.left)},${Math.round(r.top)} → ${Math.round(r.right)},${Math.round(r.bottom)})`);
     }
-    if (el.tagName === 'BUTTON' && !el.disabled && (r.width < tactilMin - 0.5 || r.height < tactilMin - 0.5)) {
+    if (el.tagName !== 'BUTTON' || el.disabled) continue;
+    if (r.width < tactilMin - 0.5 || r.height < tactilMin - 0.5) {
       problemas.push(`${nombre(el)} mide ${Math.round(r.width)} × ${Math.round(r.height)}, menos de ${tactilMin}`);
+    }
+    if (r.left >= 0 && r.top >= 0 && r.right <= w && r.bottom <= h) { // el centro del botón tiene que llegar al botón: si otro lo tapa, un dedo no lo pulsa
+      const encima = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!el.contains(encima)) problemas.push(`${nombre(el)} está tapado por ${encima ? nombre(encima.closest('button') ?? encima) : 'nada'}`);
     }
   }
   return problemas;

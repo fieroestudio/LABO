@@ -40,6 +40,8 @@
   .pantalla.mesa > .cabecera { grid-column: 1; grid-row: 1; }
   /* Con tan poco ancho el título no cabe junto a VOLVER y LISTO: se quita (el escenario ya dice dónde estás). */
   .pantalla.mesa .cabecera-titulo { display: none; }
+  /* Y con menos de ~600 de ancho (568 × 320) VOLVER, la ayuda y LISTO (72 + 88 + 88) tampoco caben en la columna del escenario y LISTO quedaba tapado por GIRAR: la ayuda se quita (la mano sale sola la primera vez). */
+  @media (max-width: 600px) { .pantalla.mesa .cabecera [aria-label="VER CÓMO SE JUEGA"] { display: none; } }
   .pantalla.mesa > .escenario { grid-column: 1; grid-row: 2; min-height: 0; }
   .inferior { display: contents; }
   .inferior > .herramientas { grid-column: 2; grid-row: 1 / -1; align-content: start; width: 152px; }

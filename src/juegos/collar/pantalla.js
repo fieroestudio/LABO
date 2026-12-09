@@ -37,7 +37,7 @@ export function collar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
   estado.tanda ??= nuevaTanda({ retos: ajustes.retos, nivel: ajustes.progreso.collar.nivel, cadena: ajustes.collarCadena });
   const hastaFallar = estado.tanda.cadena === 'hasta-fallar';
   if (hastaFallar) { // el collar más largo de antes: la pantalla final lo espera si aún no ha llegado
-    estado.leyendoMasLargo ??= leerMasLargo(almacen, perfil.id).then((n) => { estado.masLargo ??= n; }, () => { estado.masLargo ??= 0; });
+    estado.leyendoMasLargo ??= leerMasLargo(almacen, perfil.id).then((n) => { estado.masLargo ??= n; }, () => { estado.masLargo = null; }); // null: no se pudo leer
   }
   const plazos = crearPlazos(); // todos se cancelan al salir
   const secuencia = grupo(); // lo que suena de la cadena: cancelarlo no deja sonidos colgados
@@ -82,7 +82,7 @@ export function collar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes
         finalDeTanda();
         if (hastaFallar) { // no cuenta para la dificultad automática
           estado.logro = logroHastaFallar(tanda.cuentas, estado.masLargo ?? 0);
-          if (tanda.cuentas > (estado.masLargo ?? 0)) {
+          if (estado.masLargo !== null && tanda.cuentas > estado.masLargo) { // null: no se pudo leer el de antes; no se pisa
             estado.masLargo = tanda.cuentas;
             guardarMasLargo(almacen, perfil.id, tanda.cuentas).catch((error) => console.error('No se pudo guardar el collar más largo', error));
           }
