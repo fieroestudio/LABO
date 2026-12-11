@@ -4,12 +4,12 @@
 .casa-cabeza { position: relative; align-self: stretch; }
 .casa-cabeza > .mantener { position: absolute; right: 0; top: 0; }
 
-/* Mantener pulsado: la barra queda justo debajo del botón y se llena con transform (nunca ancho). */
+/* Mantener pulsado: la barra queda justo encima del botón (el dedo no la tapa) y se llena con transform (nunca ancho). */
 .mantener { width: max-content; }
 .mantener .boton { touch-action: none; }
-/* El rótulo del botón del rincón: bajo la barra, en posición absoluta (no gasta alto; la caja ya es absoluta). */
-.mantener-rotulo { pointer-events: none; position: absolute; left: 0; right: 0; top: 100%; text-align: center; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--carbon); }
-.mantener-barra { height: var(--s1); margin-top: var(--s-half); background: var(--papel); overflow: hidden; }
+/* El rótulo del botón del rincón: encima de la barra, dentro de la caja. */
+.mantener-rotulo { pointer-events: none; height: 20px; text-align: center; font-size: 16px; line-height: 20px; font-weight: 700; color: var(--carbon); }
+.mantener-barra { height: var(--s1); margin-bottom: var(--s-half); background: var(--papel); overflow: hidden; }
 .mantener-relleno {
   height: 100%;
   background: var(--carbon);

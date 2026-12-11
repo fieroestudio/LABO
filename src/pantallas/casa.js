@@ -19,7 +19,7 @@ const ALTO_PUERTA_UNA_LINEA = 120; // girado, la fila de LETRAS y MÚSICA (una l
 const ANCHO_IZQUIERDA_APAISADO = 248; // monstruo y nevera, a la izquierda de las puertas
 const ANCHO_PUERTA_APAISADO = { min: 120, max: 160 };
 const ALTO_NEVERA = 96;
-const ALTO_MONSTRUO = { min: 96, ideal: 128, max: 136 };
+const ALTO_MONSTRUO = { min: 104, ideal: 128, max: 136 };
 const LADO_RINCON = 72;
 const SEPARACION_RINCON = 8; // el mismo margen que .casa-cabeza > .monstruo-casa en pantallas.css
 const MANTENER_RINCON = 3000; // ms
@@ -66,7 +66,7 @@ export function casa(contenedor, { ancho, alto, ir, estado, almacen, perfil }) {
   const nevera = boton({ etiqueta: 'LA NEVERA', color: 'papel', icono: 'nevera', disposicion: 'fila', ancho: anchoIzquierda, alto: ALTO_NEVERA, alPulsar: () => ir('nevera') });
 
   // Entrada al rincón de mayores: pequeña, arriba a la derecha, y solo cede si se mantiene pulsada.
-  const rotulo = div('mantener-rotulo'); // bajo la barra, sin gastar alto (rincon.css)
+  const rotulo = div('mantener-rotulo'); // encima de la barra (rincon.css)
   rotulo.textContent = 'MAYORES';
   rotulo.setAttribute('aria-hidden', 'true'); // el botón ya se llama RINCÓN DE MAYORES
   let aviso = null;
@@ -82,7 +82,7 @@ export function casa(contenedor, { ancho, alto, ir, estado, almacen, perfil }) {
       },
     },
   );
-  rincon.caja.append(rotulo);
+  rincon.caja.prepend(rotulo);
   const cabeza = div('casa-cabeza'); // el botón va en posición absoluta (rincon.css): no gasta alto en pantallas pequeñas
   cabeza.append(sitio, rincon.caja);
 

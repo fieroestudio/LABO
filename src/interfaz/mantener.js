@@ -21,7 +21,7 @@ export function crearMantener({ duracion, alEmpezar, alCancelar, alCompletar }) 
   };
 }
 
-// Envuelve un botón: devuelve el contenedor, con la barra debajo. `duracion` en ms.
+// Envuelve un botón: devuelve el contenedor, con la barra encima. `duracion` en ms.
 // `alCancelar` (opcional): se soltó antes de tiempo.
 export function conBarra(elemento, { duracion, alCompletar, alCancelar }) {
   const caja = document.createElement('div');
@@ -32,7 +32,7 @@ export function conBarra(elemento, { duracion, alCompletar, alCancelar }) {
   relleno.className = 'mantener-relleno';
   relleno.style.setProperty('--duracion', `${duracion}ms`);
   barra.append(relleno);
-  caja.append(elemento, barra);
+  caja.append(barra, elemento); // la barra encima: el dedo no la tapa
 
   const nucleo = crearMantener({
     duracion,
