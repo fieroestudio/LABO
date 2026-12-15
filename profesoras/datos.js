@@ -48,20 +48,27 @@ const BASE = [
 
 export const JUEGOS = BASE.map((j) => ({ ...j, preguntas: [...j.preguntas, CONSEJO] }));
 
+// Juegos planeados: qué practicaría y cómo se jugaría (aún no existen).
 const IDEAS = [
-  ['Balanza y ábaco', 'Números con equilibrio y cuentas.'],
-  ['Sílabas', 'Formar palabras con sílabas.'],
-  ['Caja de ritmos', 'Componer un ritmo propio.'],
-  ['Escribe y aparece', 'Escribir una palabra y ver su dibujo.'],
-  ['Parejas', 'Unir dibujo con palabra o cantidad con número.'],
-  ['La sombra', 'Componer una figura con piezas.'],
+  { nombre: 'Balanza y ábaco', practica: 'Igualdad, comparar cantidades y sumar con cuentas.',
+    juega: 'Una balanza con pesas numeradas: el niño reparte fichas hasta equilibrarla. El ábaco se mueve cuenta a cuenta.' },
+  { nombre: 'Sílabas', practica: 'Separar y unir sílabas, paso previo a leer y escribir.',
+    juega: 'Se ve un dibujo y el niño arrastra las sílabas en orden para formar la palabra.' },
+  { nombre: 'Caja de ritmos', practica: 'Pulso, ritmo y orden de sonidos.',
+    juega: 'Una rejilla donde el niño coloca sonidos (tambor, palmas…) y los escucha en bucle.' },
+  { nombre: 'Escribe y aparece', practica: 'Escribir palabras con el teclado de letras.',
+    juega: 'El niño escribe una palabra y, si existe, aparece su dibujo.' },
+  { nombre: 'Parejas', practica: 'Relacionar: dibujo con palabra, cantidad con número.',
+    juega: 'Fichas boca arriba: el niño une cada una con su pareja arrastrándola.' },
+  { nombre: 'La sombra', practica: 'Visión espacial y formas.',
+    juega: 'Se muestra la silueta de una figura y el niño la rellena con piezas hasta cubrirla.' },
 ];
 
 export const PLANEADOS = {
   id: 'planeados',
   titulo: 'Ideas planeadas',
   items: IDEAS,
-  preguntas: [{ id: 'utiles', tipo: 'varias', texto: '¿Cuáles os parecen más útiles?', opciones: IDEAS.map(([nombre]) => nombre) }],
+  preguntas: [{ id: 'utiles', tipo: 'varias', texto: '¿Cuáles os parecen más útiles?', opciones: IDEAS.map((idea) => idea.nombre) }],
 };
 
 export const FINAL = {

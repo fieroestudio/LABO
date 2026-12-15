@@ -125,9 +125,9 @@ function pintar() {
         el('li', {}, 'Al terminar, pulsa ', el('strong', {}, 'ENVIAR'), ' (botón amarillo, siempre visible abajo).'))),
     el('a', { class: 'boton', href: '../', target: '_blank', rel: 'noopener' }, 'PRUEBA LABO'));
   const juegos = JUEGOS.map((j) => tarjeta(j, COLORES[j.area], linea('Qué practica', j.practica), linea('Cómo se juega', j.juega)));
-  const lista = el('ul', { class: 'lista' }, ...PLANEADOS.items.map(([nombre, texto]) => el('li', {}, el('strong', {}, `${nombre}: `), texto)));
-  const planeados = el('section', { class: 'tarjeta', style: '--color:var(--papel-canto)' },
-    el('h3', {}, PLANEADOS.titulo), lista, ...PLANEADOS.preguntas.map((p) => pregunta(PLANEADOS, p)));
+  const ideas = PLANEADOS.items.map((idea) => el('div', { class: 'idea' },
+    el('h4', {}, idea.nombre), linea('Qué practicaría', idea.practica), linea('Cómo se jugaría', idea.juega)));
+  const planeados = tarjeta(PLANEADOS, 'var(--papel-canto)', ...ideas);
   pagina.replaceChildren(cabecera, el('h2', {}, 'Juegos que hay'), ...juegos, el('h2', {}, 'Lo que viene'), planeados,
     tarjeta(FINAL, 'var(--carbon)'), avisos, el('div', { class: 'barra' }, barraTexto, botonEnviar));
   pintarBarra();
