@@ -14,10 +14,12 @@ export const PRINCIPIOS = [
   'Los fallos no se penalizan: la ficha vuelve sola a su sitio, sin rojo, sin cruz y sin sonido feo.',
   'No hay puntos, rachas, monedas ni premios.',
   'Partidas cortas, de 3, 5 u 8 retos, con final. Nada arranca solo.',
-  'La ayuda llega solo tras dos fallos seguidos en el mismo reto, nunca por tiempo: señala dónde mirar, no da la respuesta.',
+  'La ayuda solo llega tras dos fallos seguidos, nunca por tiempo.',
   'La dificultad se adapta sola: sube despacio y baja rápido si el niño se atasca.',
   'Sin anuncios, sin cuentas y sin recoger datos: todo queda en el móvil.',
 ];
+
+export const DUDA_AYUDA = 'Aquí tenemos dudas. Además de esa ayuda, cada juego tiene una mano que hace la jugada de demostración cuando el niño la pide, y no sabemos si es la mejor forma de ayudar. ¿Nos echas una mano?';
 
 export const AYUDA = {
   id: 'ayuda',
