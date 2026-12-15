@@ -1,10 +1,10 @@
 // Página para profesoras: pinta las preguntas, guarda lo contestado en el navegador y lo envía.
 // No importa nada de la app (src/) ni lee sus datos.
-import { FORMULARIO, JUEGOS, PLANEADOS, FINAL } from './datos.js';
+import { JUEGOS, PLANEADOS, FINAL, PRINCIPIOS, AYUDA, FORMULARIO } from './datos.js';
 import { secciones, contestadas, construirTexto, nombreDe, crearCodigo, cuerpoFormulario } from './resumen.js';
 
 const CLAVE = 'labo-profesoras-1';
-const SECS = secciones({ juegos: JUEGOS, planeados: PLANEADOS, final: FINAL });
+const SECS = secciones({ ayuda: AYUDA, juegos: JUEGOS, planeados: PLANEADOS, final: FINAL });
 const COLORES = { numeros: 'var(--numeros)', letras: 'var(--letras)', musica: 'var(--musica)', crear: 'var(--crear)' };
 
 function cargar() {
@@ -128,7 +128,8 @@ function pintar() {
   const ideas = PLANEADOS.items.map((idea) => el('div', { class: 'idea' },
     el('h4', {}, idea.nombre), linea('Qué practicaría', idea.practica), linea('Cómo se jugaría', idea.juega)));
   const planeados = tarjeta(PLANEADOS, 'var(--papel-canto)', ...ideas);
-  pagina.replaceChildren(cabecera, el('h2', {}, 'Juegos que hay'), ...juegos, el('h2', {}, 'Lo que viene'), planeados,
+  pagina.replaceChildren(cabecera, el('h2', {}, 'Cómo es LABO'), tarjeta(AYUDA, 'var(--carbon)', el('ul', { class: 'principios' }, ...PRINCIPIOS.map((t) => el('li', {}, t)))),
+    el('h2', {}, 'Juegos que hay'), ...juegos, el('h2', {}, 'Lo que viene'), planeados,
     tarjeta(FINAL, 'var(--carbon)'), avisos, el('div', { class: 'barra' }, barraTexto, botonEnviar));
   pintarBarra();
 }
