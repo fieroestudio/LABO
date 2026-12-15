@@ -127,9 +127,9 @@ export function pintarDentro(ctx) {
       ficha('CARGAR\nCOPIA', selector.abrir, {}, true),
       ficha('CAMBIAR\nPIN', ctx.cambiarPin, {}, true),
       ficha('PAPELERA', ctx.abrirPapelera, {}, true),
-      ficha('AJUSTES DE\nLOS JUEGOS', ctx.abrirAjustes, { ancho: apaisado ? celda : ancho }), // a todo el ancho en vertical (rincon.css)
+      ficha('AJUSTES DE\nLOS JUEGOS', ctx.abrirAjustes, { ancho: apaisado ? celda : ancho, color: 'calendula' }), // lo principal: caléndula, a todo el ancho en vertical (rincon.css)
       ficha('ENSEÑAR\nLA MANO', ensenarLaMano, {}, true),
-      ficha('EMPEZAR\nDE CERO', ctx.abrirBorrar, {}, true),
+      ficha('EMPEZAR\nDE CERO', ctx.abrirBorrar, { color: 'carbon' }, true), // oscuro, como BORRAR TODO: lo que no se deshace
     ),
     selector.el,
   );
