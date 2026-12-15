@@ -1,4 +1,5 @@
-// Construye el texto que se envía: una línea por pregunta contestada. Sin DOM ni guardado.
+// Construye el texto que se envía: una línea por pregunta contestada, cada una con «• » delante
+// (así se distinguen aunque el formulario se coma los saltos de línea). Sin DOM ni guardado.
 
 export function secciones(datos) {
   return [datos.ayuda, ...datos.juegos, datos.planeados, datos.final].filter((sec) => sec.preguntas.length);
@@ -7,7 +8,7 @@ export function secciones(datos) {
 // Respuesta guardada → texto. 'varias' guarda una lista; el resto, un texto.
 function valorLegible(valor) {
   if (Array.isArray(valor)) return valor.join(', ');
-  return String(valor ?? '').trim();
+  return String(valor ?? '').trim().replace(/\s*\n\s*/g, ' / '); // un salto dentro de una respuesta no rompe la línea
 }
 
 export function contestadas(secs, respuestas) {
@@ -20,7 +21,7 @@ export function construirTexto(secs, respuestas) {
   for (const sec of secs) {
     for (const p of sec.preguntas) {
       const valor = valorLegible(respuestas[`${sec.id}.${p.id}`]);
-      if (valor !== '') lineas.push(`${sec.titulo.toUpperCase()} · ${p.texto} → ${valor}`);
+      if (valor !== '') lineas.push(`• ${sec.titulo.toUpperCase()} · ${p.texto} → ${valor}`);
     }
   }
   return lineas.join('\n');
