@@ -1,13 +1,7 @@
 // Construye el texto que se envía: una línea por pregunta contestada. Sin DOM ni guardado.
 
 export function secciones(datos) {
-  return [
-    { id: 'sobre-ti', titulo: 'Sobre ti', preguntas: datos.sobreTi },
-    datos.general,
-    ...datos.juegos,
-    datos.ideas,
-    { id: 'final', titulo: 'Final', preguntas: [datos.final] },
-  ];
+  return [...datos.juegos, datos.planeados, datos.final].filter((sec) => sec.preguntas.length);
 }
 
 // Respuesta guardada → texto. 'varias' guarda una lista; el resto, un texto.
@@ -33,7 +27,7 @@ export function construirTexto(secs, respuestas) {
 }
 
 export function nombreDe(respuestas) {
-  return valorLegible(respuestas['sobre-ti.nombre']);
+  return valorLegible(respuestas['final.nombre']);
 }
 
 export function crearCodigo(azar = Math.random) {

@@ -159,11 +159,20 @@ self.addEventListener('activate', (evento) => {
   );
 });
 
+// Solo la raíz de la app se sirve desde la caché como index.html; otras páginas del mismo sitio
+// (como profesoras/) van a la red.
+function esInicio(url, scope) {
+  const { pathname } = new URL(url);
+  const raiz = new URL(scope).pathname;
+  return pathname === raiz || pathname === `${raiz}index.html`;
+}
+
 self.addEventListener('fetch', (evento) => {
   const peticion = evento.request;
   if (peticion.method !== 'GET' || new URL(peticion.url).origin !== self.location.origin) return;
-  const clave = peticion.mode === 'navigate' ? 'index.html' : peticion;
+  const navegacion = peticion.mode === 'navigate';
+  if (navegacion && !esInicio(peticion.url, self.registration.scope)) return;
   evento.respondWith(
-    caches.match(clave, { ignoreSearch: true }).then((guardada) => guardada || fetch(peticion))
+    caches.match(navegacion ? 'index.html' : peticion, { ignoreSearch: true }).then((guardada) => guardada || fetch(peticion))
   );
 });
