@@ -30,6 +30,7 @@ Ojo: este repositorio irá a GitHub Pages y en la versión gratuita será públi
 - Tests de foto fija del generador: SVG de piezas de referencia guardados; si cambian, el test falla (protege los monstruos guardados).
 - Pruebas en Android sobre GitHub Pages (https): por wifi con http el service worker no funciona.
 - Fuente Bricolage Grotesque alojada en `recursos/fuentes/` (licencia OFL), nunca desde Google Fonts.
+- El service worker solo sirve `index.html` para la raíz de la app; el resto de navegaciones del sitio (como `profesoras/`) van a la red.
 - Rutas siempre relativas: la web vive en una subcarpeta de github.io.
 
 ## Comandos
@@ -51,6 +52,7 @@ src/        main.js, navegacion.js
   interfaz/   piezas reutilizables: ficha, arrastre y encaje, bandeja, herramientas, mano fantasma, tira de tanda, consigna
   pantallas/  arranque, primera vez, casa, área, nevera, tirar, rincón de mayores
   juegos/<juego>/  pantalla.js + logica.js (sin DOM, con test) + niveles o datos
+profesoras/ página para recoger la opinión de profesoras (index.html, datos, resumen.js con test); no es parte de la app ni de su caché
 pruebas/    tests automáticos
 scripts/    servir.js, exportar-recortes.js, version.js
 ```
