@@ -57,13 +57,15 @@ function pregunta(sec, p) {
     pintarQuitar();
   });
   pintarQuitar();
-  return el('fieldset', {}, el('legend', {}, p.texto), opciones, quitar);
+  return el('fieldset', {}, el('legend', {}, p.texto, el('span', { class: 'pista' }, multiple ? ' · toca las que quieras' : ' · toca una')), opciones, quitar);
 }
 
-function tarjeta(sec, texto, color) {
+function tarjeta(sec, color, ...descripcion) {
   return el('section', { class: 'tarjeta', style: `--color:${color}` },
-    el('h3', {}, sec.titulo), texto ? el('p', {}, texto) : '', ...sec.preguntas.map((p) => pregunta(sec, p)));
+    el('h3', {}, sec.titulo), ...descripcion, ...sec.preguntas.map((p) => pregunta(sec, p)));
 }
+
+const linea = (rotulo, texto) => el('p', {}, el('strong', {}, `${rotulo}: `), texto);
 
 const barraTexto = el('p', { 'aria-live': 'polite' });
 const botonEnviar = el('button', { type: 'button', class: 'boton' }, 'ENVIAR');
@@ -114,14 +116,20 @@ function pintar() {
   const cabecera = el('header', {},
     el('h1', {}, 'LABO'),
     el('p', {}, 'LABO es una app de juegos para niños de unos 6 años (1º de primaria), pensada para usarse en casa: sin anuncios, sin puntos y sin premios.'),
-    el('p', {}, 'Aquí tienes los juegos que hay y los que están planeados. Si algo te llama la atención, contesta a su lado; todo es opcional y lleva unos 2 minutos. Las respuestas solo las lee quien creó LABO.'),
+    el('p', {}, 'Aquí tienes los juegos que hay y los que están planeados. Las respuestas solo las lee quien creó LABO.'),
+    el('div', { class: 'como' },
+      el('h2', {}, 'Cómo contestar'),
+      el('ol', {},
+        el('li', {}, 'Lee cada juego y, si quieres, ', el('strong', {}, 'toca una opción'), ' o escribe: se guarda sola y lo elegido se ve en negro con ✓.'),
+        el('li', {}, 'Todo es opcional y lleva unos 2 minutos.'),
+        el('li', {}, 'Al terminar, pulsa ', el('strong', {}, 'ENVIAR'), ' (botón amarillo, siempre visible abajo).'))),
     el('a', { class: 'boton', href: '../', target: '_blank', rel: 'noopener' }, 'PRUEBA LABO'));
-  const juegos = JUEGOS.map((j) => tarjeta(j, j.texto, COLORES[j.area]));
+  const juegos = JUEGOS.map((j) => tarjeta(j, COLORES[j.area], linea('Qué practica', j.practica), linea('Cómo se juega', j.juega)));
   const lista = el('ul', { class: 'lista' }, ...PLANEADOS.items.map(([nombre, texto]) => el('li', {}, el('strong', {}, `${nombre}: `), texto)));
   const planeados = el('section', { class: 'tarjeta', style: '--color:var(--papel-canto)' },
     el('h3', {}, PLANEADOS.titulo), lista, ...PLANEADOS.preguntas.map((p) => pregunta(PLANEADOS, p)));
   pagina.replaceChildren(cabecera, el('h2', {}, 'Juegos que hay'), ...juegos, el('h2', {}, 'Lo que viene'), planeados,
-    tarjeta(FINAL, '', 'var(--carbon)'), avisos, el('div', { class: 'barra' }, barraTexto, botonEnviar));
+    tarjeta(FINAL, 'var(--carbon)'), avisos, el('div', { class: 'barra' }, barraTexto, botonEnviar));
   pintarBarra();
 }
 pintar();
