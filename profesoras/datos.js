@@ -16,6 +16,7 @@ export const PRINCIPIOS = [
   'Partidas cortas, de 3, 5 u 8 retos, con final. Nada arranca solo.',
   'La ayuda solo llega tras dos fallos seguidos, nunca por tiempo.',
   'La dificultad se adapta sola: sube despacio y baja rápido si el niño se atasca.',
+  'En el rincón de mayores, un adulto puede cambiar la dificultad y cuántos retos tiene cada partida.',
   'Sin anuncios, sin cuentas y sin recoger datos: todo queda en el móvil.',
 ];
 
