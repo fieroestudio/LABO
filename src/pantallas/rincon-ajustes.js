@@ -48,7 +48,7 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
   });
 
   const alto = apaisado || esBajo() ? ALTO.apaisado : ALTO.vertical;
-  const nuevo = (etiqueta, alPulsar, ancho = anchoBoton) => boton({ ancho, alto, color: 'papel', etiqueta, alPulsar });
+  const nuevo = (etiqueta, alPulsar, ancho = anchoBoton, color = 'papel') => boton({ ancho, alto, color, etiqueta, alPulsar });
   const etiquetas = {
     retos: `RETOS POR TANDA\n${ajustes.retos}`,
     ...Object.fromEntries(JUEGOS.map((juego) => [juego, etiquetaNivel(juego, ajustes.progreso[juego])])),
@@ -73,8 +73,8 @@ export function pintarAjustes({ pantalla, ancho, estado, almacen, perfil, ajuste
     const anchoCambiar = apaisado ? ancho - LADO_TACTIL - HUECO : ancho;
     const cambiar = clave === 'retos' ? () => cambiarAjuste('retos') : () => cambiarNivel(clave);
     const botones = div('rincon-botones');
-    botones.append(nuevo(etiquetas[clave], cambiar, anchoCambiar));
-    if (extra) botones.append(nuevo(extra.etiqueta(ajustes[extra.ajuste]), () => cambiarAjuste(extra.ajuste), anchoCambiar));
+    botones.append(nuevo(etiquetas[clave], cambiar, anchoCambiar, 'calendula')); // lo que se puede hacer aquí: caléndula
+    if (extra) botones.append(nuevo(extra.etiqueta(ajustes[extra.ajuste]), () => cambiarAjuste(extra.ajuste), anchoCambiar, 'calendula'));
     pantalla.replaceChildren(cabecera({ titulo: TITULO[clave], alVolver: volver }), botones, texto);
     return;
   }
