@@ -10,6 +10,27 @@ export const FORMULARIO = {
   respuestas: 'entry.1805645884',
 };
 
+export const PRINCIPIOS = [
+  'Los fallos no se penalizan: la ficha vuelve sola a su sitio, sin rojo, sin cruz y sin sonido feo.',
+  'No hay puntos, rachas, monedas ni premios.',
+  'Partidas cortas, de 3, 5 u 8 retos, con final. Nada arranca solo.',
+  'La ayuda solo llega tras dos fallos seguidos, nunca por tiempo.',
+  'La dificultad se adapta sola: sube despacio y baja rápido si el niño se atasca.',
+  'Sin anuncios, sin cuentas y sin recoger datos: todo queda en el móvil.',
+];
+
+export const DUDA_AYUDA = 'Aquí tenemos dudas. Además de esa ayuda, cada juego tiene una mano que hace la jugada de demostración cuando el niño la pide, y no sabemos si es la mejor forma de ayudar. ¿Nos echas una mano?';
+
+export const AYUDA = {
+  id: 'ayuda',
+  titulo: 'Cómo es LABO',
+  preguntas: [
+    { id: 'atasca', tipo: 'uno', texto: 'Cuando un niño se atasca, ¿qué ayuda funciona mejor?',
+      opciones: ['Enseñarle la respuesta', 'Darle una pista de dónde mirar', 'Mostrar cómo se juega con otro ejemplo', 'Dejarle probar sin ayuda'] },
+    { id: 'consejo', tipo: 'texto', texto: '¿Algún consejo sobre estas decisiones? (opcional)' },
+  ],
+};
+
 const CONSEJO = { id: 'consejo', tipo: 'texto', texto: '¿Algún consejo sobre este juego? (opcional)' };
 
 // `practica`: qué trabaja el niño. `juega`: cómo se juega.

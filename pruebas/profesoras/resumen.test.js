@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { JUEGOS, PLANEADOS, FINAL, FORMULARIO } from '../../profesoras/datos.js';
+import { JUEGOS, PLANEADOS, FINAL, AYUDA, FORMULARIO } from '../../profesoras/datos.js';
 import { secciones, contestadas, construirTexto, nombreDe, crearCodigo, cuerpoFormulario } from '../../profesoras/resumen.js';
 
-const SECS = secciones({ juegos: JUEGOS, planeados: PLANEADOS, final: FINAL });
+const SECS = secciones({ ayuda: AYUDA, juegos: JUEGOS, planeados: PLANEADOS, final: FINAL });
 
 test('solo hay secciones con preguntas, con ids únicos', () => {
   assert.ok(SECS.every((s) => s.preguntas.length));

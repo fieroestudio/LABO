@@ -1,7 +1,7 @@
 // Construye el texto que se envía: una línea por pregunta contestada. Sin DOM ni guardado.
 
 export function secciones(datos) {
-  return [...datos.juegos, datos.planeados, datos.final].filter((sec) => sec.preguntas.length);
+  return [datos.ayuda, ...datos.juegos, datos.planeados, datos.final].filter((sec) => sec.preguntas.length);
 }
 
 // Respuesta guardada → texto. 'varias' guarda una lista; el resto, un texto.
