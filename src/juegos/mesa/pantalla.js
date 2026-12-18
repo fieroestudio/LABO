@@ -23,7 +23,7 @@ import { crearSoltar } from '../../interfaz/soltar.js';
 import { guardar } from '../../datos/nevera.js';
 import {
   CONSIGNA, FORMAS, COLORES, COLOR_INICIAL, TAM_INICIAL,
-  escenaVacia, anadir, mover, alFrente, alFondo, puedeIrAlFondo, girar, cambiarTam, puedeCambiarTam, pintar, quitar, dimensiones,
+  escenaVacia, anadir, mover, alFrente, alFondo, puedeIrAlFondo, girar, cambiarTam, puedeCambiarTam, pintar, quitar, dimensiones, escalaPapel,
 } from './logica.js';
 
 const LADO_BANDEJA = 64; // lado de las formas en la bandeja
@@ -52,14 +52,17 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const mano = manoUnica();
   const plazos = crearPlazos();
   const papelera = papeleraArrastre(escenario, inferior); // el panel QUITAR sale al arrastrar una pieza puesta
+  let k = 1; // escala del papel (interfaz/escena.js): las piezas crecen con él; lo guardado usa el papel dividido por k
+  const medirPapel = () => { const papel = escenario.getBoundingClientRect(); k = escalaPapel(papel.width, papel.height); return papel; };
+  const medida = (p) => { const d = dimensiones(p); return { ancho: d.ancho * k, alto: d.alto * k }; };
   async function terminar() {
     if (estado.guardando || estado.escena.piezas.length === 0) return;
-    const { width, height } = escenario.getBoundingClientRect();
+    const { width, height } = medirPapel(); // una sola medida para el tamaño y la escala que se guardan
     if (!(width > 0 && height > 0)) return; // sin medidas no hay miniatura posible (y LISTO no queda bloqueado)
     estado.guardando = true;
     try {
       await guardar(almacen, perfil.id, {
-        id: estado.creacion, juego: 'mesa', contenido: estado.escena, lienzo: { ancho: Math.round(width), alto: Math.round(height) },
+        id: estado.creacion, juego: 'mesa', contenido: estado.escena, lienzo: { ancho: Math.round(width / k), alto: Math.round(height / k) },
       });
       ir('nevera');
     } catch (error) {
@@ -99,7 +102,7 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
 
   // Un fantasma de arrastre: la ficha hundida a su tamaño real, centrada donde se agarró.
   const fantasma = (pieza, origenX, origenY) => {
-    const { ancho: w, alto: h } = dimensiones(pieza);
+    const { ancho: w, alto: h } = medida(pieza);
     return fantasmaFicha({ html: fichaForma({ forma: pieza.forma, ancho: w, alto: h, giro: pieza.giro, color: pieza.color, estado: 'arrastrada' }), ancho: w, alto: h, desde: { x: origenX, y: origenY } });
   };
 
@@ -107,7 +110,7 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
 
   // La mano lleva la ficha de esa casilla al centro del papel, sin añadirla: enseña el gesto, no la respuesta.
   function llevarAlPapel(casilla, nueva) {
-    const { ancho: w, alto: h } = dimensiones(nueva);
+    const { ancho: w, alto: h } = medida(nueva);
     mano.mostrar({
       desde: centro(casilla), hasta: centro(escenario),
       pieza: { html: fichaForma({ forma: nueva.forma, ancho: w, alto: h, color: nueva.color, estado: 'arrastrada' }), ancho: w, alto: h },
@@ -119,7 +122,7 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   }
 
   function pintarPieza(pieza) {
-    const { ancho: w, alto: h } = dimensiones(pieza);
+    const { ancho: w, alto: h } = medida(pieza);
     const el = div('pieza');
     el.style.left = `${pieza.x * 100}%`;
     el.style.top = `${pieza.y * 100}%`;
@@ -201,9 +204,10 @@ export function mesa(contenedor, { ancho, ir, estado, almacen, perfil }) {
   function dibujar() {
     cancelarArrastre();
     pantalla.firstElementChild.replaceWith(hacerCabecera());
-    escenario.replaceChildren(...estado.escena.piezas.map(pintarPieza));
     // Abierta, la paleta ocupa el sitio de herramientas y bandeja: nunca tapa el papel.
     inferior.replaceChildren(...(estado.paleta ? [dibujarPaleta()] : [dibujarHerramientas(), dibujarBandeja()]));
+    medirPapel(); // al final: con los controles ya puestos el papel tiene su medida de verdad
+    escenario.replaceChildren(...estado.escena.piezas.map(pintarPieza));
   }
 
   // Tocar el papel vacío quita la selección y cierra la paleta.

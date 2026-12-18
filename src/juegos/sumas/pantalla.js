@@ -20,7 +20,7 @@ import { resumenTanda } from '../../interfaz/pista.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
 import { crearSoltar, dentroDe, MARGEN_SOLTAR } from '../../interfaz/soltar.js';
 import { finDeTanda, tira } from '../../interfaz/tanda.js';
-import { ALTO_TARJETA, ASIENTOS, CAJA_LOCO, HUECO_VAGONES, huecoNumero, LADO_PASAJERO, locomotora, pasajero, tarjeta, VIA, vagonEnVia } from '../../interfaz/vagon.js';
+import { ALTO_TARJETA, ASIENTOS, PANTALLA_ANCHA_Y_ALTA, CAJA_LOCO, HUECO_VAGONES, huecoNumero, LADO_PASAJERO, locomotora, pasajero, tarjeta, VIA, vagonEnVia } from '../../interfaz/vagon.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { registrarTanda } from '../../datos/progreso.js';
 import {
@@ -202,6 +202,14 @@ export function subeYBaja(contenedor, { ancho, ir, estado, almacen, perfil, ajus
     const caja = zona.getBoundingClientRect();
     const escala = Math.max(0.1, Math.min(caja.width / trenEl.offsetWidth, caja.height / trenEl.offsetHeight, ESCALA_MAX));
     trenEl.style.transform = `scale(${escala})`;
+    if (matchMedia(PANTALLA_ANCHA_Y_ALTA).matches) {
+      const [w, h] = [trenEl.offsetWidth * escala, trenEl.offsetHeight * escala];
+      Object.assign(zona.style, { flex: 'none', height: `${h}px`, marginTop: 'auto' });
+      cuentaEl.style.marginBottom = 'auto';
+      Object.assign(anden.style, { alignSelf: 'center', minWidth: `${Math.min(w + 48, caja.width)}px` }); // sin relleno propio: la bandeja ya lleva el suyo y 9 pasajeros llenan el ancho
+      const loco = Math.min(CAJA_LOCO * escala / 2, (caja.width - w) / 2);
+      trenEl.style.transform = `translateX(${-loco}px) scale(${escala})`;
+    }
 
     if (!completo) demostrarLaPrimeraVez({ estado, almacen, perfil, juego: CLAVE_VISTO, pantalla, esperar: plazos.esperar, demostrar });
     return () => {

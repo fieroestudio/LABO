@@ -14,6 +14,10 @@ export const GOMA = 'goma';
 // Lado en px de cada tamaño.
 export const LADOS = [48, 72, 96, 128, 176];
 
+// Escala de las piezas según el lado corto del papel: 1 hasta un móvil (≤ 320 px), y crece con la pantalla hasta 2,5.
+// El papel guardado es el «lógico» (medida real / escala), así lo guardado no depende del dispositivo.
+export const escalaPapel = (ancho, alto) => limitar(Math.min(ancho, alto) / 320, 1, 2.5);
+
 export const escenaVacia = () => ({ piezas: [], siguiente: 1 });
 
 export const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
