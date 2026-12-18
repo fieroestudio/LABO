@@ -6,7 +6,7 @@
 import { COLORES, anadirPieza, pintar as pintarPieza } from '../../interfaz/escena.js';
 import { piezaDe } from '../../interfaz/monstruo.js';
 
-export { COLORES, COLOR_INICIAL, escenaVacia, girar, cambiarTam, puedeCambiarTam, mover, quitar } from '../../interfaz/escena.js';
+export { COLORES, COLOR_INICIAL, escenaVacia, girar, cambiarTam, puedeCambiarTam, mover, quitar, escalaPapel } from '../../interfaz/escena.js';
 export { CAJONES, PIEZAS, piezaDe, piezasDe, dimensiones, capas } from '../../interfaz/monstruo.js';
 
 export const CONSIGNA = 'HAZ TU MONSTRUO';

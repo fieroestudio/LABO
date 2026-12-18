@@ -25,7 +25,7 @@ import { crearSoltar } from '../../interfaz/soltar.js';
 import { guardarMonstruo } from '../../datos/monstruos.js';
 import {
   CAJONES, CONSIGNA, COLORES, COLOR_INICIAL, escenaVacia, anadir, mover, girar, cambiarTam, puedeCambiarTam, pintar, puedePintar, quitar,
-  piezasDe, capas, dimensiones,
+  piezasDe, capas, dimensiones, escalaPapel,
 } from './logica.js';
 
 const LADO_CUERPO_BANDEJA = 64; // lado del cuerpo (o del trozo de cuerpo) en la bandeja
@@ -56,14 +56,17 @@ export function monstruo(contenedor, { ancho, alto, ir, estado, almacen, perfil 
   const mano = manoUnica();
   const plazos = crearPlazos();
   const papelera = papeleraArrastre(escenario, inferior); // el panel QUITAR sale al arrastrar una pieza puesta
+  let k = 1; // escala del papel (interfaz/escena.js): las piezas crecen con él; lo guardado usa el papel dividido por k
+  const medirPapel = () => { const papel = escenario.getBoundingClientRect(); k = escalaPapel(papel.width, papel.height); return papel; };
+  const medida = (p) => { const d = dimensiones(p); return { ancho: d.ancho * k, alto: d.alto * k }; };
   async function terminar() {
     if (estado.guardando || estado.escena.piezas.length === 0) return;
-    const { width, height } = escenario.getBoundingClientRect();
+    const { width, height } = medirPapel(); // una sola medida para el tamaño y la escala que se guardan
     if (!(width > 0 && height > 0)) return; // sin medidas no hay miniatura posible
     estado.guardando = true;
     try {
       await guardarMonstruo(almacen, perfil, {
-        id: estado.creacion, contenido: estado.escena, lienzo: { ancho: Math.round(width), alto: Math.round(height) },
+        id: estado.creacion, contenido: estado.escena, lienzo: { ancho: Math.round(width / k), alto: Math.round(height / k) },
       });
       ir(estado.desde === 'primeraVez' ? 'casa' : 'nevera');
     } catch (error) {
@@ -106,7 +109,7 @@ export function monstruo(contenedor, { ancho, alto, ir, estado, almacen, perfil 
 
   // Un fantasma de arrastre: la ficha hundida a su tamaño real, centrada donde se agarró.
   const fantasma = (pieza, origenX, origenY) => {
-    const { ancho: w, alto: h } = dimensiones(pieza);
+    const { ancho: w, alto: h } = medida(pieza);
     return fantasmaFicha({ html: fichaPieza({ pieza: pieza.pieza, lado: w, giro: pieza.giro, color: pieza.color, pintura: pieza.pintura, estado: 'arrastrada' }), ancho: w, alto: h, desde: { x: origenX, y: origenY } });
   };
 
@@ -114,7 +117,7 @@ export function monstruo(contenedor, { ancho, alto, ir, estado, almacen, perfil 
 
   // La mano lleva la ficha de esa casilla al centro del escenario, sin añadirla: enseña el gesto, no la respuesta.
   function llevarAlEscenario(casilla, nueva) {
-    const { ancho: w, alto: h } = dimensiones(nueva);
+    const { ancho: w, alto: h } = medida(nueva);
     mano.mostrar({
       desde: centro(casilla), hasta: centro(escenario),
       pieza: { html: fichaPieza({ pieza: nueva.pieza, lado: w, color: nueva.color, estado: 'arrastrada' }), ancho: w, alto: h },
@@ -126,7 +129,7 @@ export function monstruo(contenedor, { ancho, alto, ir, estado, almacen, perfil 
   }
 
   function pintarPieza(pieza) {
-    const { ancho: w, alto: h } = dimensiones(pieza);
+    const { ancho: w, alto: h } = medida(pieza);
     const el = div('pieza');
     el.style.left = `${pieza.x * 100}%`;
     el.style.top = `${pieza.y * 100}%`;
@@ -227,12 +230,13 @@ export function monstruo(contenedor, { ancho, alto, ir, estado, almacen, perfil 
   function dibujar() {
     cancelarArrastre();
     pantalla.firstElementChild.replaceWith(hacerCabecera());
-    escenario.replaceChildren(...capas(estado.escena).map(pintarPieza));
     // Abierta, la paleta ocupa el sitio de herramientas y bandeja: nunca tapa el escenario.
     const controles = div('controles');
     controles.append(...dibujarControles());
     columna?.replaceChildren(herramientas({ ancho: LADO_TACTIL, porFila: 1, herramientas: accionesDePieza() }));
     inferior.replaceChildren(...(estado.paleta ? [dibujarPaleta()] : [controles, dibujarBandeja()]));
+    medirPapel(); // al final: con los controles ya puestos el papel tiene su medida de verdad
+    escenario.replaceChildren(...capas(estado.escena).map(pintarPieza));
   }
 
   // Tocar el escenario vacío quita la selección y cierra la paleta.

@@ -5,7 +5,7 @@ import { COLORES, LADOS, anadirPieza } from '../../interfaz/escena.js';
 
 export {
   COLORES, COLOR_INICIAL, GIRO_PASO, LADOS, escenaVacia, alFrente, alFondo, puedeIrAlFondo, mover,
-  puedeCambiarTam, girar, cambiarTam, pintar, quitar,
+  puedeCambiarTam, girar, cambiarTam, pintar, quitar, escalaPapel,
 } from '../../interfaz/escena.js';
 
 export const CONSIGNA = 'HAZ UN DIBUJO CON RECORTES';

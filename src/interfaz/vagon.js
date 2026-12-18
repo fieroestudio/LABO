@@ -19,6 +19,7 @@ export const ANCHO_VAGON = 2 * RELLENO_VAGON + POR_FILA * ASIENTO + (POR_FILA - 
 const ALTO_VAGON = 2 * RELLENO_VAGON + 2 * ASIENTO + HUECO_ASIENTO;
 const LOCOMOTORA = 48;
 export const HUECO_VAGONES = 5;
+export const PANTALLA_ANCHA_Y_ALTA = '(min-width: 768px) and (min-height: 561px)'; // tablet o PC: los dos juegos de tren juntan tren y andén en vez de estirar el tren
 export const CAJA_LOCO = LOCOMOTORA + HUECO_VAGONES; // la locomotora y su vía hasta el primer vagón
 export const VIA = 6;      // grosor de la vía
 export const ALTO_TARJETA = 72; // cara de la tarjeta; con su canto de 8 es la casilla de la bandeja (80)

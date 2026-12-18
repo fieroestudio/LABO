@@ -70,8 +70,9 @@ function trenCompleto(con100) {
 const ABIERTO_DEL_TREN = 0.55; // con filas largas el abierto crece hasta esta parte del ancho del tren: sus pasajeros son lo que mira el niño
 const LLENO_MINIMO = 54; // lo menos que mide un vagón lleno en pantalla para que se vean sus pasajeros y su "10"
 const anchoDeTren = (porFila) => CAJA_LOCO + porFila * ANCHO_LLENO + (porFila - 1) * HUECO_VAGONES;
-// Cuántos vagones caben en una fila sin bajar de LLENO_MINIMO en una pantalla con `anchoUtil` px de ancho (mínimo 3).
-export const vagonesPorFila = (anchoUtil) => Math.max(3, Math.floor((anchoUtil / (LLENO_MINIMO / ANCHO_LLENO) - CAJA_LOCO + HUECO_VAGONES) / (ANCHO_LLENO + HUECO_VAGONES)));
+// Cuántos vagones caben en una fila sin bajar de LLENO_MINIMO en una pantalla con `anchoUtil` px de ancho (mínimo 3, y como mucho `tope`:
+// en un ordenador la fila no crece sin fin, o el vagón abierto se ve enorme y el tren diminuto).
+export const vagonesPorFila = (anchoUtil, tope = Infinity) => Math.min(tope, Math.max(3, Math.floor((anchoUtil / (LLENO_MINIMO / ANCHO_LLENO) - CAJA_LOCO + HUECO_VAGONES) / (ANCHO_LLENO + HUECO_VAGONES))));
 // `sin100`: el tren completo sin su pegatina «100» (si no, delataría la respuesta de «99 + 1»).
 export function trenDe({ trenes, vagonesLlenos, sueltos }, { cuentas = false, cerrando = false, abiertoVisible = true, porFila = 4, sin100 = false } = {}) {
   const elemento = div('tren');

@@ -27,12 +27,13 @@ const TAMANOS = [
   [320, 568], [360, 640], [412, 915], // móviles en vertical
   [568, 320], [640, 360], [915, 412], // girados
   [375, 667], [360, 800], // otros móviles verticales habituales
-  [1280, 720], // ordenador
+  [1280, 720], [1366, 768], [1920, 1080], // ordenador
+  [800, 1280], // tablet en vertical
 ];
 
 // Cada pantalla: cómo llegar desde la casa (o el arranque) con acciones de texto de botón.
 // Pasos: texto de un botón para pulsarlo; { segundo } para pulsar el segundo con ese texto; { hold } para mantenerlo pulsado (3,3 s: vale también para el de 2 s de TIRAR); { teclear } para el teclado de cifras;
-// { ajuste: n } para abrir el ajuste n.º n (desde 0) de la lista de ajustes; { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario; { pintar } para trazar una raya con la brocha por el centro del papel. `montar`: pantalla a la que no se llega
+// { ajuste: n } para abrir el ajuste n.º n (desde 0) de la lista de ajustes; { esperar } para dejar pasar ese tiempo en ms; { arrastrar } para llevar la primera casilla de la bandeja al escenario (con `en: [x, y]`, a esa fracción del papel); { pintar } para trazar una raya con la brocha por el centro del papel. `montar`: pantalla a la que no se llega
 // jugando (el final de tanda, el Robot de nivel 2): se dibuja directamente. `sin`: ejecutar con el perfil vacío (sin monstruo ni PIN).
 const PANTALLAS = [
   { nombre: 'arranque', sin: true, pasos: [] },
@@ -45,6 +46,8 @@ const PANTALLAS = [
   { nombre: 'mesa con paleta', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', 'COLOR'] },
   { nombre: 'editor de monstruo', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS'] },
   { nombre: 'editor: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS', { arrastrar: true }, 'VOLVER'] },
+  { nombre: 'editor con un monstruo (cuerpo, ojos y boca)', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS', { arrastrar: true }, 'OJOS', { arrastrar: true, en: [0.4, 0.4] }, 'BOCAS', { arrastrar: true, en: [0.5, 0.65] }] },
+  { nombre: 'mesa con varias formas puestas', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', { arrastrar: true, en: [0.25, 0.3] }, { arrastrar: true, en: [0.7, 0.35] }, { arrastrar: true, en: [0.5, 0.7] }] },
   { nombre: 'mesa: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', { arrastrar: true }, 'VOLVER'] },
   { nombre: 'brocha gorda', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA'] },
   { nombre: 'brocha gorda con paleta', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'COLOR'] },
@@ -254,7 +257,8 @@ async function ejecutarPaso(pagina, paso) {
     const hasta = await pagina.locator('.escenario').boundingBox();
     await pagina.mouse.move(desde.x + desde.width / 2, desde.y + desde.height / 2);
     await pagina.mouse.down();
-    await pagina.mouse.move(hasta.x + hasta.width / 2, hasta.y + hasta.height / 2, { steps: 5 });
+    const [fx, fy] = paso.en ?? [0.5, 0.5];
+    await pagina.mouse.move(hasta.x + hasta.width * fx, hasta.y + hasta.height * fy, { steps: 5 });
     await pagina.mouse.up();
   } else for (const cifra of paso.teclear) await boton(pagina, cifra).click();
   await pagina.waitForTimeout(150);
