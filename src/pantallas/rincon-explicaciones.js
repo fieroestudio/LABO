@@ -13,8 +13,9 @@ export const NIVEL = {
   tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
   sumas: { 'hasta-10-poco': '10 FÁCIL', 'hasta-10': 'HASTA 10', 'pasar-10': 'PASAR 10', 'hasta-20': 'HASTA 20' },
   intruso: { parejas: 'PAREJAS', pares: 'PARES', decenas: 'DECENAS', cien: 'PASAR 100', mezcla: 'MEZCLA' },
+  mayor: { vagones: 'CON VAGONES', 'hasta-29': 'HASTA 29', decenas: 'DECENAS', cien: 'PASAR 100' },
 };
-export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', collar: 'COLLAR', robot: 'ROBOT', tren: 'TREN', sumas: 'SUBE Y BAJA', intruso: 'INTRUSO' };
+export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', collar: 'COLLAR', robot: 'ROBOT', tren: 'TREN', sumas: 'SUBE Y BAJA', intruso: 'INTRUSO', mayor: 'MAYOR O MENOR' };
 
 export const TITULO = {
   retos: 'Retos por tanda',
@@ -26,10 +27,11 @@ export const TITULO = {
   tren: 'Tren de decenas',
   sumas: 'Sube y baja',
   intruso: 'El intruso',
+  mayor: 'Mayor o menor',
 };
 
 export const RETOS = [
-  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Collar, Robot, Tren, Sube y baja y El intruso. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
+  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Collar, Robot, Tren, Sube y baja, El intruso y Mayor o menor. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
   '3: corta. 5: normal. 8: larga.',
   'Mesa de recortes y Monstruos no tienen retos: son libres.',
   `AUTO en cada juego: el nivel cambia al acabar una tanda. Sube tras ${SUBE_TRAS} tandas sin atascarse y baja si se atasca en la mitad de los retos. Atascarse es fallar 2 veces el mismo reto.`,
@@ -112,6 +114,15 @@ export const JUEGO = {
       decenas: 'del 10 al 99; trampas como el 29 entre los treinta.',
       cien: 'de 90 a 120; el intruso es el 99 o el 110, por ejemplo.',
       mezcla: 'par o impar, y decenas, mezclados.',
+    },
+  },
+  mayor: {
+    intro: 'Dos números: se arrastra al hueco el signo mayor, menor o igual.',
+    niveles: {
+      vagones: 'del 0 al 10, con un vagón de pasajeros sobre cada número y puntos que guían el signo.',
+      'hasta-29': 'del 0 al 29, solo cifras.',
+      decenas: 'del 10 al 99; trampas como 29 y 31, donde las unidades engañan.',
+      cien: 'de 90 a 120: 99 y 101, 110 y 101.',
     },
   },
 };

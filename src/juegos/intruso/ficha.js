@@ -2,6 +2,7 @@
 // `marca` pega una pegatina caléndula detrás de lo que enseña la familia: cada pareja, la última cifra o la primera (o las dos primeras pasado 100).
 
 import { PALETA, cut, ficha, pegatina } from '../../recortes/recortes.js';
+import { AIRE_MARCA, marcarCifras as pegarMarca } from '../../interfaz/marca-cifras.js';
 import { letra } from '../../interfaz/vagon.js';
 
 const TINTA = PALETA.carbon[0];
@@ -9,8 +10,6 @@ const RELLENO = 6; // aire entre el borde de la tarjeta y su contenido
 const HUECO_COLUMNA = 6; // entre columnas de pasajeros: deja ver cada pareja marcada por separado
 const HUECO_FILA = 3;
 const LADO_PASAJERO_MAX = 14;
-const ALTO_CIFRA = 0.72; // lo que sube una cifra de Bricolage sobre la línea de base, en cuerpos
-const AIRE_MARCA = 2; // lo que sobresale la pegatina caléndula alrededor de lo que marca
 
 // Cuántas cifras (de la izquierda) tiene la decena: la primera cifra, o las dos primeras pasado 100.
 const cifrasDecena = (valor) => (valor >= 100 ? 2 : 1);
@@ -64,19 +63,7 @@ export function cifrasMarcadas(valor, marca) {
 }
 
 // Pega la pegatina caléndula detrás de las cifras marcadas de cada ficha de `contenedor` (que ya está en la página: hay que medir el texto).
-export function marcarCifras(contenedor, marca) {
-  if (marca !== 'ultima' && marca !== 'decena') return;
-  contenedor.querySelectorAll('.intruso-numero').forEach((texto, n) => {
-    const cajas = cifrasMarcadas(Number(texto.textContent), marca).map((i) => texto.getExtentOfChar(i));
-    if (cajas.some((c) => !c.width)) return; // aún sin medir (pantalla oculta): sin marca antes que mal puesta
-    const [tamano, base] = [Number(texto.getAttribute('font-size')), Number(texto.getAttribute('y'))];
-    const izquierda = Math.min(...cajas.map((c) => c.x)) - AIRE_MARCA;
-    const arriba = base - ALTO_CIFRA * tamano - AIRE_MARCA;
-    const ancho = Math.round(Math.max(...cajas.map((c) => c.x + c.width)) - izquierda + AIRE_MARCA);
-    const alto = Math.round((ALTO_CIFRA + 0.05) * tamano + 2 * AIRE_MARCA);
-    texto.insertAdjacentHTML('beforebegin', pegatina({ recorte: cut('cuadrado', ancho, alto, { id: `intruso/cifra/${n}` }), color: 'calendula', x: izquierda, y: arriba }));
-  });
-}
+export const marcarCifras = (contenedor, marca) => pegarMarca(contenedor, { selector: '.intruso-numero', id: 'intruso/cifra', cifras: (valor) => cifrasMarcadas(valor, marca) });
 
 // ---------- la rejilla de fichas ----------
 
