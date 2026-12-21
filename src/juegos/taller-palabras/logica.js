@@ -1,6 +1,6 @@
 // LABO — Taller de palabras: la tanda y sus retos. Lógica pura (sin DOM ni guardado).
 // Una tanda es { nivel, palabras, indice, reto, propuesta, terminada } (y, en COMPLETA LA PALABRA, `abiertos`: por palabra, los
-// huecos que se dejan; el resto de letras ya está puesto). El reto en curso es
+// huecos que se dejan; el resto de letras ya está puesto; en LA PRIMERA LETRA, `palabras` son las claves sin tildes y el único hueco es la primera letra). El reto en curso es
 // { huecos, bandeja, fallos }: huecos[i] es la letra encajada (o null), la bandeja son las fichas
 // que quedan, { id, letra }, y `fallos` las letras soltadas en un hueco donde no valían (a 2 se enciende la pista). Todas las operaciones devuelven una tanda nueva; la que reciben no se toca.
 // `azar` es una función () => número en [0, 1): se inyecta para poder probar.
@@ -10,9 +10,11 @@ import { barajar, elegir } from '../../datos/azar.js';
 import { fuePista, hayPista, pistasTrasReto } from '../../interfaz/pista.js';
 import { COMPLETA } from './completa.js';
 import { delGrupo, GRUPOS } from './palabras.js';
+import { PRIMERA, trampasDe } from './primera.js';
 
 export const CONSIGNA = 'ESCRIBE LO QUE VES';
 export const CONSIGNA_COMPLETA = 'COMPLETA LA PALABRA';
+export const CONSIGNA_PRIMERA = '¿CON QUÉ LETRA EMPIEZA?';
 // Fichas en la bandeja según el nivel: 2 filas o 3 filas de 3 columnas. Una palabra de 6 letras en el nivel fácil lleva 2 de relleno (8 fichas), para que no sea solo ordenar.
 export const FICHAS_POR_NIVEL = { facil: 6, medio: 9, dificil: 9 };
 const RETOS_MAXIMOS = Math.max(...OPCIONES.retos.valores); // la tanda más larga: las últimas vistas que no se repiten al empezar otra vuelta
@@ -41,6 +43,12 @@ export const PROPUESTAS_COMPLETA = [
   'BUSCA UN CARTEL\nY LEE SUS LETRAS\nEN VOZ ALTA',
   'ESCRIBE TU NOMBRE\nEN UN PAPEL\nSIN UNA LETRA',
   'ENSEÑA UNA\nPALABRA A ALGUIEN\nDE TU CASA',
+];
+
+export const PROPUESTAS_PRIMERA = [
+  'BUSCA 3 COSAS\nQUE EMPIECEN\nPOR LA LETRA E',
+  'DI 3 PALABRAS\nQUE EMPIECEN\nCOMO TU NOMBRE',
+  'JUGAD A VEO VEO\nCON LETRAS',
 ];
 
 // Las fichas de un reto: ids para distinguir las repetidas, y barajadas.
@@ -96,6 +104,25 @@ export function nuevoRetoCompleta(texto, { posiciones, relleno }, azar) {
   const huecos = [...texto].map((l, i) => (posiciones.includes(i) ? null : l));
   const letras = [...posiciones.map((i) => texto[i]), ...barajar(relleno, azar).slice(0, FICHAS_COMPLETA - posiciones.length)];
   return { huecos, fallos: 0, bandeja: bandejaDe(letras, azar) };
+}
+
+const CANDIDATAS_PRIMERA = PRIMERA.map(({ clave }) => ({ texto: clave })); // `elegirPalabras` pide objetos con `texto`: aquí es la clave
+
+// Un reto de LA PRIMERA LETRA: un hueco y tres letras, la buena y dos trampas (ver `trampasDe`), barajadas.
+export function nuevoRetoPrimera(clave, nivel, azar) {
+  const palabra = PRIMERA.find((p) => p.clave === clave);
+  return { huecos: [null], fallos: 0, bandeja: bandejaDe([clave[0], ...trampasDe(palabra, nivel, azar)], azar) };
+}
+
+// Una tanda de LA PRIMERA LETRA: palabras distintas (sus claves) sacadas del mazo de vistas. Las dos dificultades usan las mismas palabras.
+export function nuevaTandaPrimera({ nivel = 'facil', azar = Math.random, retos = RETOS_POR_DEFECTO, vistas = [] } = {}) {
+  const elegidas = elegirPalabras(CANDIDATAS_PRIMERA, vistas, retos, azar);
+  const claves = elegidas.palabras.map((p) => p.texto);
+  return {
+    nivel, modo: 'primera', palabras: claves, indice: 0, terminada: false, conPista: 0, vistas: elegidas.vistas,
+    reto: nuevoRetoPrimera(claves[0], nivel, azar),
+    propuesta: elegir(PROPUESTAS_PRIMERA, azar),
+  };
 }
 
 // Una tanda de COMPLETA: palabras distintas con huecos elegidos al azar (las que no admiten el nivel, no salen).
@@ -175,9 +202,11 @@ export function avanzar(tanda, azar = Math.random) {
   const conPista = pistasTrasReto(tanda);
   if (tanda.indice + 1 >= tanda.palabras.length) return { ...tanda, conPista, terminada: true };
   const indice = tanda.indice + 1;
-  const reto = tanda.modo === 'completa'
-    ? nuevoRetoCompleta(tanda.palabras[indice], tanda.abiertos[indice], azar)
-    : nuevoReto(tanda.palabras[indice], tanda.nivel, azar);
+  const palabra = tanda.palabras[indice];
+  let reto;
+  if (tanda.modo === 'completa') reto = nuevoRetoCompleta(palabra, tanda.abiertos[indice], azar);
+  else if (tanda.modo === 'primera') reto = nuevoRetoPrimera(palabra, tanda.nivel, azar);
+  else reto = nuevoReto(palabra, tanda.nivel, azar);
   return { ...tanda, conPista, indice, reto };
 }
 

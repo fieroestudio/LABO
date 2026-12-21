@@ -14,8 +14,9 @@ export const NIVEL = {
   sumas: { 'hasta-10-poco': '10 FÁCIL', 'hasta-10': 'HASTA 10', 'pasar-10': 'PASAR 10', 'hasta-20': 'HASTA 20' },
   intruso: { parejas: 'PAREJAS', pares: 'PARES', decenas: 'DECENAS', cien: 'PASAR 100', mezcla: 'MEZCLA' },
   mayor: { vagones: 'CON VAGONES', 'hasta-29': 'HASTA 29', decenas: 'DECENAS', cien: 'PASAR 100' },
+  primera: { facil: 'FÁCIL', dificil: 'DIFÍCIL' },
 };
-export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', collar: 'COLLAR', robot: 'ROBOT', tren: 'TREN', sumas: 'SUBE Y BAJA', intruso: 'INTRUSO', mayor: 'MAYOR O MENOR' };
+export const NOMBRE = { taller: 'TALLER', completa: 'COMPLETA', eco: 'ECO', collar: 'COLLAR', robot: 'ROBOT', tren: 'TREN', sumas: 'SUBE Y BAJA', intruso: 'INTRUSO', mayor: 'MAYOR O MENOR', primera: 'PRIMERA LETRA' };
 
 export const TITULO = {
   retos: 'Retos por tanda',
@@ -28,10 +29,11 @@ export const TITULO = {
   sumas: 'Sube y baja',
   intruso: 'El intruso',
   mayor: 'Mayor o menor',
+  primera: 'La primera letra',
 };
 
 export const RETOS = [
-  'Cuántos retos tiene cada tanda en Taller, Completa, Eco, Collar, Robot, Tren, Sube y baja, El intruso y Mayor o menor. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
+  'Cuántos retos tiene cada tanda en Taller, Completa, La primera letra, Eco, Collar, Robot, Tren, Sube y baja, El intruso y Mayor o menor. Al acabar, el juego propone algo para hacer lejos de la pantalla.',
   '3: corta. 5: normal. 8: larga.',
   'Mesa de recortes y Monstruos no tienen retos: son libres.',
   `AUTO en cada juego: el nivel cambia al acabar una tanda. Sube tras ${SUBE_TRAS} tandas sin atascarse y baja si se atasca en la mitad de los retos. Atascarse es fallar 2 veces el mismo reto.`,
@@ -123,6 +125,13 @@ export const JUEGO = {
       'hasta-29': 'del 0 al 29, solo cifras.',
       decenas: 'del 10 al 99; trampas como 29 y 31, donde las unidades engañan.',
       cien: 'de 90 a 120: 99 y 101, 110 y 101.',
+    },
+  },
+  primera: {
+    intro: 'Ve un dibujo, puede oír la palabra y arrastra la letra por la que empieza.',
+    niveles: {
+      facil: 'una de las letras se le parece al oído (E e I) y la otra no se parece en nada.',
+      dificil: 'una se le parece al oído y otra de forma (B y D).',
     },
   },
 };

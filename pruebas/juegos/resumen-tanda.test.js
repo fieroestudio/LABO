@@ -1,4 +1,4 @@
-// Los cuatro juegos con retos cuentan los retos que llegaron a tener pista, para la dificultad automática (`datos/progreso.js`).
+// Los juegos con retos cuentan los retos que llegaron a tener pista, para la dificultad automática (`datos/progreso.js`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resumenTanda } from '../../src/interfaz/pista.js';
@@ -12,6 +12,7 @@ const JUEGOS = {
   robot: { logica: robot, tanda: (retos) => robot.nuevaTanda({ retos, dificultad: 'normal' }) },
   taller: { logica: taller, tanda: (retos) => taller.nuevaTanda({ retos }) },
   completa: { logica: taller, tanda: (retos) => taller.nuevaTandaCompleta({ retos }) },
+  primera: { logica: taller, tanda: (retos) => taller.nuevaTandaPrimera({ retos }) },
   tren: { logica: tren, tanda: (retos) => tren.nuevaTanda({ retos }) },
 };
 const conFallos = (tanda, fallos) => ({ ...tanda, reto: { ...tanda.reto, fallos } });

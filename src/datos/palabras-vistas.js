@@ -1,11 +1,11 @@
-// LABO — palabras ya vistas por juego (Taller y Completa): el mazo de `elegirPalabras` no repite hasta haberlas visto todas.
-// Se guardan por perfil en `ajustes/vistas/<perfil>` como `{ taller: [...], completa: [...] }` (los textos de las palabras):
+// LABO — palabras ya vistas por juego (Taller, Completa y La primera letra): el mazo de `elegirPalabras` no repite hasta haberlas visto todas.
+// Se guardan por perfil en `ajustes/vistas/<perfil>` como `{ taller: [...], completa: [...], primera: [...] }` (los textos de las palabras):
 // fuera de la copia de seguridad (no lleva nada de `ajustes/`) y `empezar de cero` las borra con el resto.
 // Como el progreso, la app las lee al arrancar en `ajustes.vistas`, el objeto vivo que reciben las pantallas.
 
 import { ESQUEMA } from './esquema.js';
 
-const JUEGOS = ['taller', 'completa'];
+const JUEGOS = ['taller', 'completa', 'primera'];
 const clave = (perfilId) => `ajustes/vistas/${perfilId}`;
 
 export const vistasPorDefecto = () => Object.fromEntries(JUEGOS.map((juego) => [juego, []]));

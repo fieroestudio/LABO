@@ -30,6 +30,7 @@ const AREAS = {
     juegos: [
       { etiqueta: 'TALLER DE\nPALABRAS', icono: 'letras', pantalla: 'taller' },
       { etiqueta: 'COMPLETA LA\nPALABRA', icono: 'completa', pantalla: 'completa' },
+      { etiqueta: 'PRIMERA\nLETRA', icono: 'primera', pantalla: 'primera' },
     ],
   },
   numeros: {

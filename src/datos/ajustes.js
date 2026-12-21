@@ -21,7 +21,7 @@ const clave = (perfilId) => `ajustes/juegos/${perfilId}`;
 const valoresGuardados = async (almacen, perfilId) => (await almacen.get(clave(perfilId)))?.valores ?? {};
 
 // `progreso`: el estado de nivel de cada juego (`{ modo, minimo, nivel, limpias }`); los juegos leen `ajustes.progreso.<juego>.nivel`.
-// `vistas`: las palabras ya vistas del Taller y de Completa (`palabras-vistas.js`).
+// `vistas`: las palabras ya vistas del Taller, de Completa y de La primera letra (`palabras-vistas.js`).
 export const ajustesPorDefecto = () => ({
   ...Object.fromEntries(Object.entries(OPCIONES).map(([nombre, { porDefecto }]) => [nombre, porDefecto])),
   progreso: progresoPorDefecto(),

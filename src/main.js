@@ -10,7 +10,7 @@ import { primeraVez } from './pantallas/primera-vez.js';
 import { rincon } from './pantallas/rincon.js';
 import { tirar } from './pantallas/tirar.js';
 import { mesa } from './juegos/mesa/pantalla.js';
-import { completa, taller } from './juegos/taller-palabras/pantalla.js';
+import { completa, primera, taller } from './juegos/taller-palabras/pantalla.js';
 import { collar } from './juegos/collar/pantalla.js';
 import { eco } from './juegos/eco-ritmos/pantalla.js';
 import { robot } from './juegos/robot/pantalla.js';
@@ -30,7 +30,7 @@ navigator.storage?.persist?.();
 
 const { almacen, perfil, ajustes } = await iniciarDatos();
 purgar(almacen).catch((error) => console.error('No se pudo vaciar la papelera', error)); // vacía lo tirado hace más de 30 días, sin retrasar el arranque
-iniciarNavegacion(document.getElementById('app'), { arranque, primeraVez, casa, area, mesa, taller, completa, eco, collar, robot, tren: trenDecenas, sumas: subeYBaja, intruso, mayor, monstruo, brocha: brochaGorda, nevera, acciones, tirar, rincon }, 'arranque', { almacen, perfil, ajustes, miniaturas: { mesa: miniaturaMesa, monstruo: miniaturaMonstruo } });
+iniciarNavegacion(document.getElementById('app'), { arranque, primeraVez, casa, area, mesa, taller, completa, primera, eco, collar, robot, tren: trenDecenas, sumas: subeYBaja, intruso, mayor, monstruo, brocha: brochaGorda, nevera, acciones, tirar, rincon }, 'arranque', { almacen, perfil, ajustes, miniaturas: { mesa: miniaturaMesa, monstruo: miniaturaMonstruo } });
 
 // Tras la carga, para que la caché del service worker no compita con el primer pintado.
 // Con el `await` de arriba el evento `load` ya puede haber pasado: entonces se registra ya.
