@@ -58,6 +58,12 @@ const PANTALLAS = [
   { nombre: 'brocha gorda sin monstruo', montar: 'brocha-sin-monstruo', pasos: ['JUGAR'] },
   { nombre: 'letras', pasos: ['JUGAR', 'LETRAS'] },
   { nombre: 'taller', pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
+  { nombre: 'primera letra', pasos: ['JUGAR', 'LETRAS', 'PRIMERA LETRA'] },
+  { nombre: 'primera letra difícil y 8 retos (entrando)', ajustes: { retos: 8, primera: 'dificil' }, pasos: ['JUGAR', 'LETRAS', 'PRIMERA LETRA'] },
+  { nombre: 'primera letra: DINOSAURIO', montar: 'primera-dinosaurio', pasos: ['JUGAR'] },
+  { nombre: 'primera letra: con la pista (tras 2 fallos)', montar: 'primera-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'primera letra: DINOSAURIO acertado (la palabra entera)', montar: 'primera-dinosaurio-completo', pasos: ['JUGAR'] },
+  { nombre: 'primera letra: ÁRBOL acertado (con tilde)', montar: 'primera-arbol-completo', pasos: ['JUGAR'] },
   { nombre: 'completa la palabra', pasos: ['JUGAR', 'LETRAS', 'COMPLETA LA PALABRA'] },
   { nombre: 'completa la palabra: dos huecos y 8 retos', ajustes: { retos: 8, completa: 'dos-huecos' }, pasos: ['JUGAR', 'LETRAS', 'COMPLETA LA PALABRA'] },
   { nombre: 'música: aviso de volumen', pasos: ['JUGAR', 'MÚSICA'] },
@@ -192,6 +198,7 @@ const PANTALLAS = [
   { nombre: 'rincón: ajuste de sube y baja', ajustes: { sumas: 'pasar-10' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 7 }] },
   { nombre: 'rincón: ajuste de el intruso', ajustes: { intruso: 'mezcla' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 8 }] },
   { nombre: 'rincón: ajuste de mayor o menor', ajustes: { mayor: 'cien' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 9 }] },
+  { nombre: 'rincón: ajuste de la primera letra', ajustes: { primera: 'dificil' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 10 }] },
   { nombre: 'rincón: papelera', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'rincón: papelera con una escena', permiteScroll: '.nevera-lista', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR', { hold: 'SÍ, TIRAR' }, 'VOLVER', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'] },
   { nombre: 'rincón: empezar de cero', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'EMPEZAR DE CERO'] },
@@ -296,6 +303,22 @@ async function montar(cual) {
     const tanda = { ...logica.nuevaTanda({ retos: 3, nivel }), palabras, reto: logica.nuevoReto(palabras[0], nivel, Math.random) };
     app.replaceChildren();
     taller(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { 'taller-palabras': Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 3, progreso: { taller: { nivel } }, vistas: { taller: [], completa: [] } } });
+  }
+  if (cual.startsWith('primera-')) { // La primera letra se monta con una tanda ya en la palabra que interesa (la más larga y una con tilde)
+    const { primera } = await import('./src/juegos/taller-palabras/pantalla.js');
+    const logica = await import('./src/juegos/taller-palabras/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    const clave = cual.startsWith('primera-arbol') ? 'ARBOL' : 'DINOSAURIO';
+    const base = logica.nuevaTandaPrimera({ retos: 3, nivel: 'dificil' });
+    const reto = logica.nuevoRetoPrimera(clave, 'dificil', Math.random);
+    const conFallos = { ...reto, fallos: 2 };
+    let tanda = { ...base, palabras: [clave, ...base.palabras.slice(1)], reto: cual.endsWith('-ayuda') ? conFallos : reto };
+    if (cual.endsWith('-completo')) tanda = logica.colocar(tanda, reto.bandeja.find((f) => f.letra === clave[0]).id, 0).tanda;
+    app.replaceChildren();
+    primera(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { 'primera-letra': Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 3, progreso: { primera: { nivel: 'dificil' } }, vistas: { primera: [] } } });
   }
   if (cual === 'eco-6') { // el último reto de 8 largos: 6 notas bajo la tira de 8 marcas
     const { eco } = await import('./src/juegos/eco-ritmos/pantalla.js');

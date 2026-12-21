@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GRUPOS, PALABRAS, delGrupo } from '../../../src/juegos/taller-palabras/palabras.js';
+import { PRIMERA } from '../../../src/juegos/taller-palabras/primera.js';
 import { aislarIds, CAJA_DIBUJO, dibujoSvg, palabrasConDibujo } from '../../../src/juegos/taller-palabras/dibujos/index.js';
 import { C } from '../../../src/juegos/taller-palabras/dibujos/estilo.js';
 
@@ -36,14 +37,16 @@ test('las trabadas llevan dos consonantes seguidas (consonante + L o R) y las di
   }
 });
 
-test('cada palabra tiene su dibujo y cada dibujo su palabra', () => {
-  assert.deepEqual([...palabrasConDibujo()].sort(), PALABRAS.map((p) => p.texto).sort());
+test('cada palabra tiene su dibujo y cada dibujo su palabra (las 71 del Taller y las 15 nuevas de LA PRIMERA LETRA)', () => {
+  const nuevas = PRIMERA.filter((p) => !PALABRAS.some((q) => q.texto === p.clave)).map((p) => p.clave);
+  assert.equal(nuevas.length, 15);
+  assert.deepEqual([...palabrasConDibujo()].sort(), [...PALABRAS.map((p) => p.texto), ...nuevas].sort());
   assert.throws(() => dibujoSvg('NOEXISTE'));
 });
 
 test('los dibujos: un svg de 200 × 150, sin rojo ni tomate y con los id de sus recortes propios de cada palabra', () => {
   const ids = new Map();
-  for (const { texto } of PALABRAS) {
+  for (const texto of palabrasConDibujo()) {
     const svg = dibujoSvg(texto);
     assert.ok(svg.startsWith(`<svg viewBox="0 0 ${CAJA_DIBUJO.ancho} ${CAJA_DIBUJO.alto}"`), texto);
     assert.ok(svg.length > 400, `${texto}: dibujo vacío`);

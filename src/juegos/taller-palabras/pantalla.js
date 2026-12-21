@@ -3,6 +3,7 @@
 // Tras dos fallos en el reto, el hueco que toca se rodea de caléndula (nunca por tiempo ni se resuelve solo).
 // Todo lo que importa vive en `estado` (la tanda): girar el móvil redibuja desde él.
 // Con `modo: 'completa'` es COMPLETA LA PALABRA: sin dibujo ni ESCUCHAR, la palabra con huecos y las letras que faltan en la bandeja.
+// Con `modo: 'primera'` es LA PRIMERA LETRA: el dibujo con ESCUCHAR, un solo hueco y tres letras; al acertar aparece la palabra entera escrita.
 // La mano fantasma sale sola la primera vez que el perfil entra y después con el botón de la mano.
 
 import { bandeja } from '../../interfaz/bandeja.js';
@@ -25,13 +26,15 @@ import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
 import { CAJA_DIBUJO } from './dibujos/index.js';
 import {
-  avanzar, colocar, CONSIGNA, CONSIGNA_COMPLETA, FICHAS_COMPLETA, nuevaTanda, nuevaTandaCompleta, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, totalRetos,
+  avanzar, colocar, CONSIGNA, CONSIGNA_COMPLETA, CONSIGNA_PRIMERA, FICHAS_COMPLETA, nuevaTanda, nuevaTandaCompleta, nuevaTandaPrimera, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, totalRetos,
 } from './logica.js';
+import { textoDe } from './primera.js';
 
-// Lo que cambia entre los dos juegos: dónde se vive, cómo se llama, qué se anota como visto y de dónde sale la tanda.
+// Lo que cambia entre los tres juegos: dónde se vive, cómo se llama, qué se anota como visto y de dónde sale la tanda.
 const MODOS = {
   dibujo: { ruta: 'taller', conDibujo: true, titulo: 'TALLER DE\nPALABRAS', consigna: CONSIGNA, juego: 'taller-palabras', ajuste: 'taller', tanda: nuevaTanda },
   completa: { ruta: 'completa', conDibujo: false, titulo: 'COMPLETA\nPALABRA', consigna: CONSIGNA_COMPLETA, juego: 'completa-palabra', ajuste: 'completa', tanda: nuevaTandaCompleta },
+  primera: { ruta: 'primera', conDibujo: true, titulo: 'PRIMERA\nLETRA', consigna: CONSIGNA_PRIMERA, juego: 'primera-letra', ajuste: 'primera', tanda: nuevaTandaPrimera },
 };
 const LADO_LETRA = 64;        // cara de la letra en la bandeja y en el aire
 const ANCHO_CASILLA = 72;     // zona táctil de cada casilla de la bandeja
@@ -45,8 +48,21 @@ const APAISADO = '(orientation: landscape) and (max-height: 560px)'; // el mismo
 
 const letraEn = (letra, estado, lado = LADO_LETRA) => fichaLetra({ letra, lado, estado, fondo: estado === 'reposo' ? 'papel' : 'kraft' });
 
+const FS_RESTO_MAX = 40;      // el resto de la palabra, en texto: lo más grande que cabe a la altura de la ficha
+const ANCHO_LETRA_TEXTO = 0.75; // lo que ocupa una letra mayúscula de Bricolage, en veces su tamaño (con margen)
+
+// El resto de la palabra tras la primera letra, escrito en carbón; se encoge para caber en `disponible`.
+function restoDeLaPalabra(palabra, disponible) {
+  const resto = palabra.slice(1);
+  const el = div('palabra-resto');
+  el.textContent = resto;
+  el.style.fontSize = `${Math.max(16, Math.min(FS_RESTO_MAX, Math.floor(disponible / (resto.length * ANCHO_LETRA_TEXTO))))}px`;
+  return el;
+}
+
 export const taller = (contenedor, contexto) => jugar(contenedor, contexto, MODOS.dibujo);
 export const completa = (contenedor, contexto) => jugar(contenedor, contexto, MODOS.completa);
+export const primera = (contenedor, contexto) => jugar(contenedor, contexto, MODOS.primera);
 
 function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ruta, conDibujo, titulo, consigna: textoConsigna, juego, ajuste, tanda: crearTanda }) {
   // Las palabras de la tanda se apuntan como vistas al empezarla: aunque salga a medias, la próxima no empieza por las mismas.
@@ -85,12 +101,17 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
 
     const apaisado = matchMedia(APAISADO).matches;
     const anchoIzquierda = apaisado ? ancho - ANCHO_BANDEJA_APAISADO - HUECO_ENTRE : ancho;
+    const esPrimera = tanda.modo === 'primera';
     const texto = palabraActual(tanda);
+    const dicha = esPrimera ? textoDe(texto) : texto; // en LA PRIMERA LETRA `texto` es la clave sin tildes: la que se lee y se dice lleva tilde
     const habiaVoz = conDibujo && hayVoz(); // sin dibujo no hay ESCUCHAR
     const encajado = estado.encajado; // solo anima en el dibujo que sigue al acierto
     estado.encajado = null;
     const completo = retoCompleto(tanda);
     const pistaEn = pista(tanda);
+    // La pista de LA PRIMERA LETRA rodea ESCUCHAR (dónde mirar: cómo suena); sin voz, el hueco, como en el Taller. Nunca la letra.
+    const botonEscuchar = (ayuda) => boton({ ancho: ANCHO_CASILLA, alto: ANCHO_CASILLA, color: 'kraft', fondo: 'papel', etiqueta: 'ESCUCHAR', icono: 'escuchar', disposicion: 'solo', ayuda, alPulsar: () => decir(dicha) });
+    let escuchar = null;
     const jugada = siguienteJugada(tanda);
     const mano = manoUnica();
     const fichaLetra = (letra) => ({ html: letraEn(letra, 'arrastrada'), ancho: LADO_LETRA, alto: LADO_LETRA });
@@ -98,19 +119,19 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
     const arrastres = fantasmasDeBandeja();
 
     // Huecos: uno por letra, todos caben en una fila (la palabra más larga tiene 6).
-    const lado = Math.min(LADO_LETRA, Math.floor((anchoIzquierda - (texto.length - 1) * HUECO_ENTRE) / texto.length));
+    const lado = Math.min(LADO_LETRA, Math.floor((anchoIzquierda - (tanda.reto.huecos.length - 1) * HUECO_ENTRE) / tanda.reto.huecos.length));
     const huecos = div('huecos');
     huecos.style.gap = `${HUECO_ENTRE}px`;
-    const elementosHueco = [...texto].map((_, i) => {
+    const elementosHueco = tanda.reto.huecos.map((letra, i) => {
       const el = div('hueco');
-      const letra = tanda.reto.huecos[i];
       el.innerHTML = letra
-        ? letraEn(letra, 'encajada', lado)
-        : huecoLetra({ lado, ayuda: pistaEn === i });
+        ? letraEn(esPrimera ? dicha[0] : letra, 'encajada', lado)
+        : huecoLetra({ lado, ayuda: pistaEn === i && !(esPrimera && habiaVoz) });
       if (letra && encajado === i) el.classList.add('encaja');
       return el;
     });
     huecos.append(...elementosHueco);
+    if (esPrimera && completo) huecos.append(restoDeLaPalabra(dicha, anchoIzquierda - LADO_LETRA - HUECO_ENTRE));
 
     // Un fallo no se anota: la ficha vuelve deslizándose y, al llegar, rebota un poco.
     const fichas = tanda.reto.bandeja.map(({ id, letra }) => ({
@@ -133,7 +154,10 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
         if (!acierto) {
           if (hueco >= 0) { // un fallo real: puede encender la pista, sin redibujar (la ficha está volviendo)
             const ahora = pista(nueva);
-            if (ahora !== null && ahora !== pista(estado.tanda)) elementosHueco[ahora].innerHTML = huecoLetra({ lado, ayuda: true }); // solo al encenderse
+            if (ahora !== null && ahora !== pista(estado.tanda)) { // solo al encenderse
+              if (esPrimera && habiaVoz) { const nuevo = botonEscuchar(true); escuchar.replaceWith(nuevo); escuchar = nuevo; }
+              else elementosHueco[ahora].innerHTML = huecoLetra({ lado, ayuda: true });
+            }
             estado.tanda = nueva;
           }
           return arrastres.fallar();
@@ -156,7 +180,7 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
       figura = dibujo(texto);
       zona.append(figura);
       tarjeta.append(zona);
-      if (habiaVoz) tarjeta.append(boton({ ancho: ANCHO_CASILLA, alto: ANCHO_CASILLA, color: 'kraft', fondo: 'papel', etiqueta: 'ESCUCHAR', icono: 'escuchar', disposicion: 'solo', alPulsar: () => decir(texto) }));
+      if (habiaVoz) { escuchar = botonEscuchar(esPrimera && pistaEn !== null); tarjeta.append(escuchar); }
     } else huecos.classList.add('huecos-solos');
 
     const contenido = completo

@@ -11,7 +11,7 @@ const DETALLE = 2;
 // El signo > (polígono en caja de 64, ningún ángulo de menos de 53°): lo usan el icono de Mayor o menor y las fichas del juego. El < es este mismo dado la vuelta. Cortar con detalle 2: con 1 sale mellado.
 export const SIGNO_MAYOR = [[8, 6], [58, 32], [8, 58], [8, 40], [24, 32], [8, 24]];
 // Los iconos que necesitan más ancho que 64 lo dicen aquí.
-const ANCHOS = { letras: 132, completa: 132 };
+const ANCHOS = { letras: 132, completa: 132, primera: 132 };
 export const anchoIcono = (nombre) => ANCHOS[nombre] ?? TAMANO_ICONO;
 
 // Una pieza de trazado que ocupa toda la caja: rectas y arcos (ver trazos.js).
@@ -117,6 +117,12 @@ const ICONOS = {
   completa: [
     { exacto: exacto(LOGO.a, -31.22788203753351, 3.729758713136729) },
     { forma: 'cuadrado', color: 'papel', x: 52, y: 12, w: 28, h: 40 },
+    { forma: 'letraC', x: 76, y: 4, w: 56, h: 56 },
+  ],
+  // LA PRIMERA LETRA: un hueco de papel delante de la B y la C de Letras (la letra que falta es la primera)
+  primera: [
+    { forma: 'cuadrado', color: 'papel', x: 4, y: 12, w: 28, h: 40 },
+    { exacto: exacto(LOGO.b, -30.863270777479883, 2.8739946380697052) },
     { forma: 'letraC', x: 76, y: 4, w: 56, h: 56 },
   ],
   // dos cajones con tirador

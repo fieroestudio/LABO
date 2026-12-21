@@ -23,6 +23,8 @@
 .huecos { display: flex; justify-content: center; }
 /* COMPLETA LA PALABRA: sin tarjeta, la palabra ocupa el sitio del dibujo y queda en el centro. */
 .huecos.huecos-solos { flex: 1; align-items: center; }
+/* LA PRIMERA LETRA: la palabra entera junto a la letra encajada (el tamaño lo pone pantalla.js para que quepa). */
+.palabra-resto { align-self: center; font-weight: 800; line-height: 1; white-space: nowrap; color: var(--carbon); }
 .hueco.encaja { animation: encaja var(--t-encajar) var(--ease-out); }
 @keyframes encaja {
   from { transform: translateY(calc(-1 * var(--s-half))); }

@@ -18,6 +18,7 @@ export const NIVELES = {
   sumas: { lista: ['hasta-10-poco', 'hasta-10', 'pasar-10', 'hasta-20'], porDefecto: 'hasta-10-poco' }, // Sube y baja: hasta qué total y si hay que pasar de 10
   intruso: { lista: ['parejas', 'pares', 'decenas', 'cien', 'mezcla'], porDefecto: 'parejas' }, // El intruso: parejas del 1 al 10, pares e impares, decenas, de 90 a 120 y mezcla
   mayor: { lista: ['vagones', 'hasta-29', 'decenas', 'cien'], porDefecto: 'vagones' }, // Mayor o menor: del 0 al 10 con vagones, hasta 29, decenas con trampa y de 90 a 120
+  primera: { lista: ['facil', 'dificil'], porDefecto: 'facil' }, // La primera letra: una trampa de sonido parecido y una lejana (fácil) o de forma parecida (difícil)
 };
 export const JUEGOS = Object.keys(NIVELES);
 
