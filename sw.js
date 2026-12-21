@@ -3,7 +3,7 @@
 // Sin skipWaiting: la versión nueva entra al cerrar la app, nunca a mitad de un reto.
 
 // <generado>
-const VERSION = '2c098595bf';
+const VERSION = 'de28d344c4';
 const ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
@@ -40,6 +40,7 @@ const ARCHIVOS = [
   "src/estilos/fichas.css",
   "src/estilos/interfaz.css",
   "src/estilos/intruso.css",
+  "src/estilos/mayor.css",
   "src/estilos/mesa.css",
   "src/estilos/musica.css",
   "src/estilos/pantallas.css",
@@ -64,9 +65,11 @@ const ARCHIVOS = [
   "src/interfaz/forma.js",
   "src/interfaz/herramientas.js",
   "src/interfaz/iconos.js",
+  "src/interfaz/lista-juegos.js",
   "src/interfaz/logo.js",
   "src/interfaz/mano.js",
   "src/interfaz/mantener.js",
+  "src/interfaz/marca-cifras.js",
   "src/interfaz/medidas-vagon.js",
   "src/interfaz/monstruo.js",
   "src/interfaz/pad.js",
@@ -95,6 +98,9 @@ const ARCHIVOS = [
   "src/juegos/intruso/ficha.js",
   "src/juegos/intruso/logica.js",
   "src/juegos/intruso/pantalla.js",
+  "src/juegos/mayor/ficha.js",
+  "src/juegos/mayor/logica.js",
+  "src/juegos/mayor/pantalla.js",
   "src/juegos/mesa/logica.js",
   "src/juegos/mesa/miniatura.js",
   "src/juegos/mesa/pantalla.js",

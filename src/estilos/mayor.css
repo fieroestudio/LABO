@@ -1,0 +1,44 @@
+/* LABO — Mayor o menor (puerta Números y lógica): las dos tarjetas con el hueco entre ellas y, debajo, los tres signos (o SIGUIENTE al acertar). */
+
+.pantalla.mayor-pantalla { justify-content: flex-start; gap: var(--s2); min-height: 0; }
+.mayor-pantalla .tira { align-self: center; }
+
+.mayor-comparacion { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: calc(1.5 * var(--s1)); padding-bottom: var(--s2); }
+.mayor-columna { display: flex; flex-direction: column; align-items: center; gap: var(--s1); }
+.mayor-comparacion svg { display: block; }
+.mayor-hueco { margin-bottom: var(--s1); }
+.mayor-hueco.encaja { animation: mayor-encaja var(--t-encajar) var(--ease-out); }
+@keyframes mayor-encaja {
+  from { transform: translateY(calc(-1 * var(--s-half))); }
+  to { transform: none; }
+}
+/* La pista: los pasajeros que sobran. El trazo lo calcula el JS (--trazo-pista) para que, con el vagón encogido, se vea de 4 px. */
+.mayor-pista { outline: var(--trazo-pista) solid var(--calendula); }
+
+/* Abajo: los tres signos o SIGUIENTE. Siempre del alto de SIGUIENTE, para que lo de arriba no cambie de tamaño. */
+.mayor-abajo { align-self: stretch; min-height: 96px; display: flex; align-items: center; justify-content: center; }
+.mayor-abajo .bandeja-casilla.arrastrando { visibility: hidden; }
+.mayor-abajo .bandeja-casilla.rebota { animation: rebota calc(2 * var(--t-rebote)) var(--ease-out) var(--t-volver); } /* rebota: tanda.css */
+@media (max-height: 700px) {
+  .pantalla.mayor-pantalla { gap: var(--s1); }
+}
+
+/* Móvil girado (mismo criterio que intruso.css): a la izquierda la tira, la consigna y los números; a la derecha la cabecera y los tres signos en columna. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla.mayor-pantalla {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) 184px; /* 184: la cabecera sin título (VOLVER y la mano) y la columna de signos */
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: var(--s1);
+    row-gap: var(--s1);
+    align-items: start;
+  }
+  .pantalla.mayor-pantalla .cabecera-titulo { display: none; }
+  .pantalla.mayor-pantalla > .cabecera { grid-column: 2; grid-row: 1; justify-content: space-between; }
+  .pantalla.mayor-pantalla > .tira { grid-column: 1; grid-row: 1; }
+  .pantalla.mayor-pantalla > .consigna { grid-column: 1; grid-row: 2; }
+  .pantalla.mayor-pantalla > .mayor-comparacion { grid-column: 1; grid-row: 3; align-self: stretch; padding-bottom: 0; }
+  .pantalla.mayor-pantalla > .mayor-abajo { grid-column: 2; grid-row: 2 / 4; align-self: start; min-height: 0; }
+  .mayor-abajo .bandeja { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: var(--s-half); padding-block: 0; width: 100%; --alto-casilla: 72px; } /* 3 × 72 + 2 × 4 = 224: lo que queda bajo la cabecera a 320 de alto */
+}

@@ -142,6 +142,21 @@ const PANTALLAS = [
   { nombre: 'el intruso: cien, 99 entre los cien', montar: 'intruso-cien', pasos: ['JUGAR'] },
   { nombre: 'el intruso: cien con la pista (dos primeras cifras)', montar: 'intruso-cien-ayuda', pasos: ['JUGAR'] },
   { nombre: 'el intruso: cien, acierto con el por qué', montar: 'intruso-cien-completo', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor con 8 retos en decenas (entrando)', ajustes: { retos: 8, mayor: 'decenas' }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'MAYOR O MENOR'] },
+  { nombre: 'mayor o menor: con vagones 7 y 4 (signos con puntos)', montar: 'mayor-vagones', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: con vagones 10 y 3 (el vagón más lleno)', montar: 'mayor-vagones-10', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: con vagones, la pista (pasajeros que sobran)', montar: 'mayor-vagones-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: con vagones, iguales con la pista (todos marcados)', montar: 'mayor-vagones-iguales-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: con vagones, acierto con el por qué', montar: 'mayor-vagones-completo', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: hasta 29, 9 y 15', montar: 'mayor-hasta29', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: hasta 29, la pista (una cifra contra dos)', montar: 'mayor-hasta29-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: decenas, 29 y 31', montar: 'mayor-decenas', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: decenas con la pista (primera cifra)', montar: 'mayor-decenas-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: decenas, acierto con el por qué', montar: 'mayor-decenas-completo', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: decenas iguales con el por qué (todas las cifras)', montar: 'mayor-decenas-iguales-completo', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: cien, 99 y 101', montar: 'mayor-cien', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: cien con la pista (la cifra que sobra)', montar: 'mayor-cien-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: cien, 110 y 101, acierto con el por qué', montar: 'mayor-cien-completo', pasos: ['JUGAR'] },
   { nombre: 'sube y baja: suma 7 + 4 (esperan 4)', montar: 'sumas-suma', pasos: ['JUGAR'] },
   { nombre: 'sube y baja: suma 7 + 4, ya sube el tercero (el primer vagón se llena)', montar: 'sumas-llena', pasos: ['JUGAR'] },
   { nombre: 'sube y baja: suma 11 + 9 (dos vagones y esperan 9)', montar: 'sumas-suma-20', pasos: ['JUGAR'] },
@@ -176,6 +191,7 @@ const PANTALLAS = [
   { nombre: 'rincón: ajuste de tren', ajustes: { tren: 'decenas' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 6 }] },
   { nombre: 'rincón: ajuste de sube y baja', ajustes: { sumas: 'pasar-10' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 7 }] },
   { nombre: 'rincón: ajuste de el intruso', ajustes: { intruso: 'mezcla' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 8 }] },
+  { nombre: 'rincón: ajuste de mayor o menor', ajustes: { mayor: 'cien' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 9 }] },
   { nombre: 'rincón: papelera', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'], permiteScroll: '.nevera-lista' },
   { nombre: 'rincón: papelera con una escena', permiteScroll: '.nevera-lista', pasos: ['JUGAR', 'LA NEVERA', { segundo: 'ABRIR' }, 'TIRAR', { hold: 'SÍ, TIRAR' }, 'VOLVER', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'] },
   { nombre: 'rincón: empezar de cero', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'EMPEZAR DE CERO'] },
@@ -455,6 +471,25 @@ async function montar(cual) {
     const tanda = { indice: 1, terminada: false, conPista: 0, propuesta: logica.PROPUESTAS[0], nivel: forma, formas: logica.REPARTO[forma][8], usados: [], reto: { ...base, ...extra } };
     app.replaceChildren();
     intruso(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { intruso: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { intruso: { nivel: forma } } } });
+  }
+  if (cual.startsWith('mayor-')) { // Mayor o menor se monta con una tanda ya en el reto que interesa
+    const { mayor } = await import('./src/juegos/mayor/pantalla.js');
+    const logica = await import('./src/juegos/mayor/logica.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
+    const casos = { // nombre del caso → nivel y números
+      vagones: ['vagones', 7, 4], 'vagones-10': ['vagones', 10, 3], 'vagones-iguales': ['vagones', 5, 5], hasta29: ['hasta-29', 9, 15], decenas: ['decenas', 29, 31],
+      'decenas-iguales': ['decenas', 47, 47], cien: ['cien', 99, 101], 'cien-completo': ['cien', 110, 101],
+    };
+    const variante = /-(ayuda|completo)$/.exec(cual)?.[1];
+    const clave = cual.slice('mayor-'.length);
+    const [nivel, a, b] = casos[clave.endsWith('-completo') && clave !== 'cien-completo' ? clave.replace(/-completo$/, '') : clave.replace(/-ayuda$/, '')];
+    const reto = { a, b, signo: a > b ? '>' : a < b ? '<' : '=', colocada: variante === 'completo', fallos: variante === 'ayuda' ? 2 : 0 };
+    const tanda = { ...logica.nuevaTanda({ retos: 8, nivel }), indice: 1, reto };
+    app.replaceChildren();
+    mayor(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { mayor: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { mayor: { nivel } } } });
   }
   if (cual === 'brocha-sin-monstruo') {
     const { brochaGorda } = await import('./src/juegos/brocha/pantalla.js');

@@ -4,12 +4,12 @@
 
 import { boton } from '../interfaz/boton.js';
 import { cabecera } from '../interfaz/cabecera.js';
-import { anchoBotonesFinal, div, esApaisado } from '../interfaz/dom.js';
+import { anchoBotonesFinal, div, esApaisado, espacioDe } from '../interfaz/dom.js';
 import { iconoSvg } from '../interfaz/iconos.js';
+import { medidasLista } from '../interfaz/lista-juegos.js';
 import { AVISO_VOLUMEN as AVISO, marcarVisto, yaVisto } from '../datos/vistos.js';
 import { acorde } from '../audio/acordes.js';
 
-const ALTO_JUEGO = 96;
 const HUECO_COLUMNAS = 8; // el mismo `gap` de .area-dos en mesa.css
 const ANCHO_BOTON_AVISO = 320;
 const ALTAVOZ_AVISO = 200; // el altavoz de la pregunta, que es el botón de probar
@@ -40,6 +40,7 @@ const AREAS = {
       { etiqueta: 'TREN', icono: 'tren', pantalla: 'tren' },
       { etiqueta: 'SUBE Y\nBAJA', icono: 'sumas', pantalla: 'sumas' },
       { etiqueta: 'EL\nINTRUSO', icono: 'intruso', pantalla: 'intruso' },
+      { etiqueta: 'MAYOR O\nMENOR', icono: 'mayor', pantalla: 'mayor' },
     ],
   },
   musica: {
@@ -53,7 +54,7 @@ const AREAS = {
   },
 };
 
-export function area(contenedor, { ancho, ir, estado, almacen, perfil }) {
+export function area(contenedor, { ancho, alto, ir, estado, almacen, perfil }) {
   const { titulo, color, juegos, avisoVolumen } = AREAS[estado.area];
   const alVolver = () => ir('casa');
   let vivo = true;
@@ -63,11 +64,14 @@ export function area(contenedor, { ancho, ir, estado, almacen, perfil }) {
     const dosColumnas = esApaisado() && juegos.length > 2;
     const anchoJuego = dosColumnas ? Math.floor((ancho - HUECO_COLUMNAS) / 2) : ancho;
     const pantalla = div(dosColumnas ? 'pantalla area area-dos' : 'pantalla area');
-    pantalla.append(
-      cabecera({ titulo, alVolver }),
-      ...juegos.map(({ etiqueta, icono: nombre, pantalla: destino }) =>
-        boton({ ancho: anchoJuego, alto: ALTO_JUEGO, color, etiqueta, icono: nombre, disposicion: 'fila', alPulsar: () => ir(destino) })),
-    );
+    const encabezado = cabecera({ titulo, alVolver });
+    pantalla.append(encabezado);
+    contenedor.replaceChildren(pantalla); // ya en la página (hay que medir): los botones son tan altos como cabe, de 72 a 96. `pintar` la vuelve a poner, es el mismo nodo
+    const { libre, hueco } = espacioDe(pantalla, alto);
+    const { alto: altoJuego, cabeceraJunta } = medidasLista({ libre, hueco, cabecera: encabezado.offsetHeight, n: juegos.length, columnas: dosColumnas ? 2 : 1 });
+    pantalla.classList.toggle('area-junta', cabeceraJunta);
+    pantalla.append(...juegos.map(({ etiqueta, icono: nombre, pantalla: destino }) =>
+      boton({ ancho: anchoJuego, alto: altoJuego, color, etiqueta, icono: nombre, disposicion: 'fila', alPulsar: () => ir(destino) })));
     return pantalla;
   };
 

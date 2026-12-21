@@ -8,6 +8,8 @@ import { contornoDe, contornosDeSvg, girado, poligonoDe, sectorDe } from '../rec
 
 export const TAMANO_ICONO = 64;
 const DETALLE = 2;
+// El signo > (polígono en caja de 64, ningún ángulo de menos de 53°): lo usan el icono de Mayor o menor y las fichas del juego. El < es este mismo dado la vuelta. Cortar con detalle 2: con 1 sale mellado.
+export const SIGNO_MAYOR = [[8, 6], [58, 32], [8, 58], [8, 40], [24, 32], [8, 24]];
 // Los iconos que necesitan más ancho que 64 lo dicen aquí.
 const ANCHOS = { letras: 132, completa: 132 };
 export const anchoIcono = (nombre) => ANCHOS[nombre] ?? TAMANO_ICONO;
@@ -244,6 +246,12 @@ const ICONOS = {
     { forma: 'circulo', x: 2, y: 2, w: 26, h: 26 }, { forma: 'circulo', x: 36, y: 2, w: 26, h: 26 },
     { forma: 'circulo', x: 2, y: 36, w: 26, h: 26 }, { forma: 'triangulo', x: 35, y: 35, w: 28, h: 27 },
   ].map((p, i) => ({ ...p, exacto: cut(p.forma, p.w, p.h, { id: `icono/intrusoA/${i}`, detalle: DETALLE }) })),
+  // el icono de Mayor o menor (hoja aprobada, variante B): un círculo grande, el signo > y un círculo pequeño. Mismos ids de tijera que la hoja (`icono/mayorB/…`).
+  mayor: [
+    { forma: 'circulo', x: 0, y: 19, w: 26, h: 26 },
+    { forma: { poligono: SIGNO_MAYOR.map(([x, y]) => [x * 0.36, y * 0.36]) }, x: 28, y: 20.5, w: 64 * 0.36, h: 64 * 0.36 },
+    { forma: 'circulo', x: 53, y: 27, w: 10, h: 10 },
+  ].map((p, i) => ({ ...p, exacto: cut(p.forma, p.w, p.h, { id: `icono/mayorB/${i}`, detalle: DETALLE }) })),
   // altavoz: caja con cono y dos ondas en arco
   escuchar: altavozDe(),
   // subir el volumen: altavoz pequeño y flecha hacia arriba
