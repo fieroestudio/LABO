@@ -1,5 +1,6 @@
-// LABO — Brocha gorda (Crear): pintar encima del monstruo que vive en casa. La pintura solo queda dentro de los cuerpos
-// (ojos y bocas van siempre encima) y se guarda en cada cuerpo (interfaz/pintura.js), así se ve en casa y en la nevera.
+// LABO — Brocha gorda (Crear): pintar encima del monstruo que vive en casa y en toda su hoja. Lo pintado sobre los cuerpos
+// se guarda en cada cuerpo y lo que sale de ellos, en el fondo de la escena (interfaz/pintura.js); ojos y bocas van siempre
+// encima. Así se ve en casa y en la nevera (en el Robot, nunca el fondo).
 // Todo lo que importa vive en `estado`: girar el móvil redibuja desde él sin perder trazos. LISTO guarda el mismo
 // monstruo (mismo id); VOLVER con cambios sin guardar pregunta antes de salir. Sin monstruo en casa, se ofrece hacerlo.
 
@@ -10,6 +11,7 @@ import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
 import { div, esApaisado, espacioDe } from '../../interfaz/dom.js';
+import { fondoHtml } from '../../interfaz/fondo.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
 import { manoUnica } from '../../interfaz/mano.js';
 import { capas, contornosDe, fichaPieza, silueta } from '../../interfaz/monstruo.js';
@@ -28,7 +30,7 @@ const ALTO_HAZ = 104;
 const LADO_SILUETA = { min: 96, max: 192 };
 const MARCO_SILUETA = 8; // lo que el contorno discontinuo añade al alto de la silueta
 const ALTO_TEXTO = 80; // dos líneas de texto grande
-const ZIGZAG = [[0.2, 0.3], [0.8, 0.4], [0.2, 0.55], [0.8, 0.65], [0.3, 0.8]]; // de la mano que enseña a pintar, en fracciones del papel
+const ZIGZAG = [[0.1, 0.2], [0.9, 0.32], [0.1, 0.5], [0.9, 0.66], [0.2, 0.85]]; // de la mano que enseña a pintar, en fracciones de la hoja: cruza el monstruo y sale por los lados
 
 export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perfil }) {
   const alVolver = () => ir('area', { area: 'crear' });
@@ -113,13 +115,19 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
     alElegir: (color) => { estado.color = color; estado.paleta = false; dibujar(); },
   });
 
-  // El papel: los cuerpos, la brocha encima y, por último, los ojos y las bocas. Nada de esto recibe toques salvo la brocha.
+  // La hoja (el papel del monstruo, con kraft alrededor si sobra sitio): el fondo, los cuerpos, la brocha encima y, por último,
+  // los ojos y las bocas. Nada de esto recibe toques salvo la brocha.
+  let hoja = null;
   function dibujarPapel() {
     papel.replaceChildren();
+    hoja = null;
     const { width, height } = papel.getBoundingClientRect();
     if (!(width > 0 && height > 0)) return;
-    const g = geometria(lienzo, width, height);
-    const zonas = []; // { contornos, color }: con la goma, cada zona se pinta con su propio color (anadirTrazo solo guarda en los cuerpos pintados)
+    const { ox, oy, ...medidas } = geometria(lienzo, width, height);
+    const g = { ...medidas, ox: 0, oy: 0 }; // dentro de la hoja, el origen es su esquina
+    hoja = div('hoja-brocha');
+    hoja.style.cssText = `left:${ox}px;top:${oy}px;width:${g.w}px;height:${g.h}px`;
+    const zonas = []; // { contornos, color }: la goma pinta el papel y, encima, cada cuerpo con su color (anadirTrazo solo guarda en los cuerpos pintados)
     const pieza = (p) => {
       const s = situar(p, g);
       const [izquierda, arriba] = [s.cx - s.lado / 2, s.cy - s.alto / 2];
@@ -133,10 +141,12 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
     const cuerpos = todas.filter((p) => p.color).map(pieza);
     const caras = todas.filter((p) => !p.color).map(pieza);
     const lienzoBrocha = brocha({
-      zonas, color: conGoma() ? null : PALETA[estado.color][0], grosor: GROSOR[estado.grosor],
+      zonas: conGoma() ? [{ color: PALETA.papel[0] }, ...zonas] : [{ color: PALETA[estado.color][0] }], grosor: GROSOR[estado.grosor],
       alTrazo: (puntos) => cambiar(anadirTrazo(estado.escena, { color: estado.color, grosor: GROSOR[estado.grosor], puntos }, g)),
     });
-    papel.append(...cuerpos, lienzoBrocha, ...caras);
+    hoja.append(...cuerpos, lienzoBrocha, ...caras);
+    hoja.insertAdjacentHTML('afterbegin', fondoHtml({ fondo: estado.escena.fondo, ancho: g.w, alto: g.h }));
+    papel.append(hoja);
   }
 
   function dibujar() {
@@ -149,7 +159,7 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
 
   // Un zigzag con la mano sobre el papel; no pinta ni guarda nada.
   function demostrar() {
-    const r = papel.getBoundingClientRect();
+    const r = (hoja ?? papel).getBoundingClientRect();
     mano.mostrar({ camino: ZIGZAG.map(([x, y]) => ({ x: r.left + x * r.width, y: r.top + y * r.height })) });
   }
 

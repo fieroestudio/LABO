@@ -92,3 +92,9 @@
 .pantalla.area-dos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); align-content: start; }
 .pantalla.area-dos > .cabecera { grid-column: 1 / -1; }
 .pantalla.area-dos.area-junta > .cabecera { grid-column: auto; } /* con tantos juegos que no caben bajo la cabecera, esta comparte la primera fila (lista-juegos.js) */
+
+/* Brocha gorda: la hoja (el papel del monstruo) sobre kraft, y lo pintado fuera de los cuerpos, detrás de todo. */
+.pantalla.brocha-gorda > .escenario { background: var(--kraft); }
+.hoja-brocha { position: absolute; overflow: hidden; background: var(--papel); }
+.fondo-pintura { position: absolute; overflow: hidden; pointer-events: none; }
+.fondo-pintura svg { display: block; }

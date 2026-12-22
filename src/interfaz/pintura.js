@@ -4,6 +4,9 @@
 // pieza, en su marco SIN girar (el origen es la esquina de su caja): así la pintura se mueve, gira y crece con la pieza.
 // `t` es el número de trazo (el siguiente es el mayor que hay, más uno). Un trazo que cruza varios cuerpos se guarda
 // en cada uno con el mismo `t`. Ojos y bocas nunca llevan pintura. Todo devuelve una escena nueva.
+// Lo que se pinta fuera de los cuerpos va en `escena.fondo: [{ t, color, grosor, puntos }]`, debajo de todo: sus `puntos`
+// son fracciones de la hoja (x / ancho, y / alto) y `grosor`, fracción del ancho de la hoja. Un trazo que sale de los
+// cuerpos se guarda ahí entero (con el mismo `t` que sus trozos de cuerpo) y los cuerpos lo tapan.
 
 import { GOMA, LADOS } from './escena.js';
 import { contornosDe, piezaDe } from './monstruo.js';
@@ -94,11 +97,23 @@ function tocaCara(pieza, puntos, radio) {
   return muestras(puntos, Math.max(radio, 0.02)).some(([u, v]) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dy]) => dentro(cara, u * escala + dx, v * escala + dy)));
 }
 
-const trazoMaximo = (escena) => Math.max(0, ...escena.piezas.flatMap((p) => (p.pintura ?? []).map((t) => t.t)));
-export const hayPintura = (escena) => escena.piezas.some((p) => p.pintura?.length);
+const trazoMaximo = (escena) => Math.max(0, ...[...escena.piezas.flatMap((p) => p.pintura ?? []), ...(escena.fondo ?? [])].map((t) => t.t));
+export const hayPintura = (escena) => Boolean(escena.fondo?.length) || escena.piezas.some((p) => p.pintura?.length);
 
-// Añade un trazo { color, grosor (px de pantalla), puntos [[x, y] en px del papel] } a todos los cuerpos que toca.
-// `g`: la geometría del papel. Si no toca ningún cuerpo, devuelve la misma escena. La goma solo se guarda en los cuerpos que ya llevan pintura.
+// ¿Se ve el trazo fuera de los cuerpos? Sí si algún punto de la brocha (su centro y cuatro bordes) cae fuera de todas las caras.
+function saleDeLosCuerpos(escena, puntos, grosor, g) {
+  const sitios = escena.piezas.filter(esCuerpo).map((p) => ({ pieza: p.pieza, s: situar(p, g) }));
+  const dentroDeAlguno = ([x, y]) => sitios.some(({ pieza, s }) => {
+    const [u, v] = aMarco([x, y], s);
+    return dentro(caraDe(pieza), u * LADO_PRUEBA, v * LADO_PRUEBA);
+  });
+  const r = grosor / 2;
+  return muestras(puntos, Math.max(r / 2, 2)).some(([x, y]) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dy]) => !dentroDeAlguno([x + dx, y + dy])));
+}
+
+// Añade un trazo { color, grosor (px de pantalla), puntos [[x, y] en px del papel] } a todos los cuerpos que toca y, si se
+// sale de ellos, al fondo. `g`: la geometría del papel. Si no deja nada, devuelve la misma escena.
+// La goma solo se guarda en los cuerpos que ya llevan pintura y en el fondo si ya lo hay.
 export function anadirTrazo(escena, { color, grosor, puntos }, g) {
   const t = trazoMaximo(escena) + 1;
   const simples = simplificar(puntos);
@@ -111,15 +126,21 @@ export function anadirTrazo(escena, { color, grosor, puntos }, g) {
     toco = true;
     return { ...p, pintura: [...(p.pintura ?? []), { t, color, grosor: redondear(grosor / s.lado), puntos: marco }] };
   });
-  return toco ? { ...escena, piezas } : escena;
+  const aFondo = (color !== GOMA || escena.fondo?.length > 0) && saleDeLosCuerpos(escena, simples, grosor, g);
+  if (!toco && !aFondo) return escena;
+  const trazo = { t, color, grosor: redondear(grosor / g.w), puntos: simples.map(([x, y]) => [redondear((x - g.ox) / g.w), redondear((y - g.oy) / g.h)]) };
+  return { ...escena, piezas, ...(aFondo && { fondo: [...(escena.fondo ?? []), trazo] }) };
 }
 
 // Quita el último trazo, con todos sus trozos.
 export function deshacerTrazo(escena) {
   const t = trazoMaximo(escena);
   if (!t) return escena;
+  const { fondo, ...sinFondo } = escena;
+  const quedaFondo = fondo?.filter((x) => x.t !== t);
   return {
-    ...escena,
+    ...sinFondo,
+    ...(quedaFondo?.length && { fondo: quedaFondo }),
     piezas: escena.piezas.map((p) => {
       if (!p.pintura?.some((x) => x.t === t)) return p;
       const { pintura, ...resto } = p;
