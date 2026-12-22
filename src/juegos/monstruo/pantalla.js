@@ -17,6 +17,7 @@ import { centro, div, APAISADO } from '../../interfaz/dom.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
 import { manoUnica } from '../../interfaz/mano.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
+import { fondoHtml } from '../../interfaz/fondo.js';
 import { fichaPieza } from '../../interfaz/monstruo.js';
 import { paleta, NOMBRES_COLOR } from '../../interfaz/paleta.js';
 import { preguntaSalirSinGuardar } from '../../interfaz/pregunta.js';
@@ -235,8 +236,9 @@ export function monstruo(contenedor, { ancho, alto, ir, estado, almacen, perfil 
     controles.append(...dibujarControles());
     columna?.replaceChildren(herramientas({ ancho: LADO_TACTIL, porFila: 1, herramientas: accionesDePieza() }));
     inferior.replaceChildren(...(estado.paleta ? [dibujarPaleta()] : [controles, dibujarBandeja()]));
-    medirPapel(); // al final: con los controles ya puestos el papel tiene su medida de verdad
+    const { width, height } = medirPapel(); // al final: con los controles ya puestos el papel tiene su medida de verdad
     escenario.replaceChildren(...capas(estado.escena).map(pintarPieza));
+    escenario.insertAdjacentHTML('afterbegin', fondoHtml({ fondo: estado.escena.fondo, ancho: width, alto: height })); // lo pintado en Brocha gorda, detrás y quieto
   }
 
   // Tocar el escenario vacío quita la selección y cierra la paleta.

@@ -7,6 +7,7 @@
 import { cut, cantoDe, ficha, pegatina, PALETA } from '../recortes/recortes.js';
 import { curvaDe } from '../recortes/trazos.js';
 import { GOMA, LADOS } from './escena.js';
+import { dec, fondoHtml } from './fondo.js';
 
 export const CAJONES = ['cuerpos', 'ojos', 'bocas'];
 
@@ -166,7 +167,6 @@ export function contornosDe({ pieza, lado, giro = 0 }) {
 // Los puntos están en fracciones del lado y en el marco de la pieza sin girar: se giran con ella aquí.
 // Un trazo de goma (color 'goma') se pinta con la cara del cuerpo, sea cual sea su estado: así no se ve ningún parche.
 // El id del recorte sale de la pieza, el lado y el giro: igual si son iguales (mismo dibujo), distinto si no.
-const dec = (v) => Math.round(v * 10) / 10;
 function pinturaSvg(pintura, recorte, { pieza, lado, alto, giro }) {
   const id = `pintura-${pieza}-${dec(lado)}-${giro}`;
   const trazos = pintura.map(({ color, grosor, puntos }) => {
@@ -194,14 +194,16 @@ export function fichaPieza({ pieza, lado, giro = 0, color, pintura, estado = 're
 const LADO_MINIMO = 8; // la pieza más pequeña de una miniatura
 
 // La escena a escala dentro de la cara (ancho × alto), centrada y sin deformarse. `suelta`: ocupa su
-// sitio en la página en vez de ir encima de una tarjeta (casa, primera vez).
-export function miniatura({ contenido, lienzo }, ancho, alto, { suelta = false } = {}) {
+// sitio en la página en vez de ir encima de una tarjeta (casa, primera vez). `sinFondo`: sin lo pintado fuera de los cuerpos
+// (el Robot: el monstruo es un personaje que anda por las casillas).
+export function miniatura({ contenido, lienzo }, ancho, alto, { suelta = false, sinFondo = false } = {}) {
   const escala = Math.min(ancho / lienzo.ancho, alto / lienzo.alto);
   const [w, h] = [lienzo.ancho * escala, lienzo.alto * escala];
   const el = document.createElement('div');
   el.className = suelta ? 'miniatura suelta' : 'miniatura';
   el.style.cssText = `width:${ancho}px;height:${alto}px`;
-  el.innerHTML = capas(contenido).map((p) => {
+  const fondo = sinFondo ? '' : fondoHtml({ fondo: contenido.fondo, ancho: w, alto: h, x: (ancho - w) / 2, y: (alto - h) / 2 });
+  el.innerHTML = fondo + capas(contenido).map((p) => {
     const lado = Math.max(LADO_MINIMO, LADOS[p.tam] * escala);
     const caja = dimensiones({ pieza: p.pieza, tam: p.tam });
     const x = (ancho - w) / 2 + p.x * w - lado / 2;

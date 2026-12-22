@@ -408,7 +408,7 @@ export function robot(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
     monstruo.style.cssText = `width:${lado}px;height:${lado}px;transform:${sitio(reto.posicion)}`;
     cuerpo = div('robot-cuerpo');
     const tamano = Math.round(lado * 0.85);
-    if (estado.registro) cuerpo.append(miniatura(estado.registro, tamano, tamano, { suelta: true }));
+    if (estado.registro) cuerpo.append(miniatura(estado.registro, tamano, tamano, { suelta: true, sinFondo: true }));
     else if (estado.leido) {
       const canto = cantoDe(tamano, tamano);
       cuerpo.innerHTML = ficha({ recorte: cut('circulo', tamano - canto, tamano - canto, { id: 'robot/sin-monstruo' }), color: 'chicle', fondo: 'papel' });

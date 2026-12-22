@@ -1,5 +1,6 @@
 // LABO — escena de piezas: lo que comparten la Mesa de recortes y el editor de monstruos. Lógica pura.
-// Una escena es { piezas, siguiente }. Cada pieza guarda solo parámetros, nunca el dibujo:
+// Una escena es { piezas, siguiente } y, si es un monstruo pintado, `fondo` (ver pintura.js): toda operación conserva lo que no conoce.
+// Cada pieza guarda solo parámetros, nunca el dibujo:
 // { id, color, giro (grados), tam (índice en LADOS), x, y } más lo que añada cada juego (la forma, la pieza).
 // x e y son la posición del centro como fracción del escenario (0–1), así girar el móvil no descoloca nada.
 // Todas las operaciones devuelven una escena nueva; la que reciben no se toca.
@@ -78,5 +79,5 @@ export function quitar(escena, id) {
 export function anadirPieza(escena, parametros) {
   const id = escena.siguiente;
   const pieza = { id, giro: 0, ...parametros, x: limitar(parametros.x, 0, 1), y: limitar(parametros.y, 0, 1) };
-  return { escena: { piezas: [...escena.piezas, pieza], siguiente: id + 1 }, id };
+  return { escena: { ...escena, piezas: [...escena.piezas, pieza], siguiente: id + 1 }, id };
 }

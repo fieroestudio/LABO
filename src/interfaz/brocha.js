@@ -1,13 +1,13 @@
 // LABO — brocha: capta un trazo con el dedo, el lápiz o el ratón (eventos de puntero) y lo dibuja en vivo en un <canvas>
 // que cubre el papel. Solo pinta el primer dedo. Al soltar entrega los puntos (en px del papel) y se limpia: el trazo ya
 // vive en la escena (pintura.js) y se dibuja desde allí. Sin sonido. Es una pieza suelta: no sabe nada de monstruos.
-// `zonas`: dónde se puede pintar, una lista de zonas { contornos (puntos { x, y } en px del papel), color }; fuera de ellas
-// no queda nada, y si dos se solapan se pinta en las dos (la última, encima). Sin zonas (null), todo el papel es pintable
-// (un lienzo en blanco). Con `color` null, cada zona se pinta con el suyo (la goma). Color y grosor (px) no cambian durante un trazo.
+// `zonas`: con qué se pinta, una lista de zonas { contornos?, color }. Con `contornos` (puntos { x, y } en px del papel) solo
+// se pinta dentro de ellos; sin `contornos`, en todo el lienzo. Si dos se solapan se pinta en las dos (la última, encima):
+// así la goma pinta el papel y, encima, la cara de cada cuerpo. Zonas y grosor (px) no cambian durante un trazo.
 
 const DISTANCIA_MINIMA = 1; // px entre dos puntos guardados
 
-export function brocha({ zonas = null, color, grosor, alTrazo }) {
+export function brocha({ zonas, grosor, alTrazo }) {
   const lienzo = document.createElement('canvas');
   lienzo.className = 'brocha';
   let trazo = null; // { id, puntos, pincel, esquina } mientras se pinta
@@ -20,7 +20,7 @@ export function brocha({ zonas = null, color, grosor, alTrazo }) {
     const ctx = lienzo.getContext('2d');
     ctx.scale(dpr, dpr);
     Object.assign(ctx, { lineWidth: grosor, lineCap: 'round', lineJoin: 'round' });
-    return { ctx, caminos: zonas?.map(({ contornos, color: suyo }) => ({ camino: caminoDe(contornos), color: color ?? suyo })) };
+    return { ctx, caminos: zonas.map(({ contornos, color }) => ({ camino: contornos && caminoDe(contornos), color })) };
   };
   const caminoDe = (contornos) => {
     const camino = new Path2D();
@@ -32,7 +32,7 @@ export function brocha({ zonas = null, color, grosor, alTrazo }) {
   };
   // Un tramo del trazo, dentro de cada zona (el recorte de una zona no resta el de otra donde se solapan).
   const raya = ({ ctx, caminos }, a, b) => {
-    for (const { camino, color: tinta } of caminos ?? [{ camino: null, color }]) {
+    for (const { camino, color: tinta } of caminos) {
       ctx.save();
       ctx.strokeStyle = tinta;
       if (camino) ctx.clip(camino, 'evenodd');

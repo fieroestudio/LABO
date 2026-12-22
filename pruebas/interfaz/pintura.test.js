@@ -79,20 +79,63 @@ test('un trazo que cruza dos cuerpos se guarda en los dos con el mismo número, 
   assert.equal(deshacerTrazo(e), e);
 });
 
-test('fuera de los cuerpos no se guarda nada, y los ojos y las bocas nunca reciben pintura', () => {
+test('los ojos y las bocas nunca reciben pintura, ni los cuerpos lo que cae fuera de su cara', () => {
   const e = monstruo();
-  assert.equal(anadirTrazo(e, trazo(linea(10, 10, 60, 10)), G), e); // papel en blanco
   // un trazo sobre los ojos pinta el cuerpo que hay debajo, nunca los ojos
   const pintado = anadirTrazo(e, trazo(linea(100, 200, 140, 200)), G);
   assert.ok(!('pintura' in pintado.piezas[2]));
-  // una esquina de la caja del círculo, fuera de su cara: no cuenta
-  assert.equal(anadirTrazo(e, trazo([[40, 120]], { grosor: 12 }), G), e);
+  // una esquina de la caja del círculo, fuera de su cara: no toca el cuerpo, solo va al fondo
+  const esquina = anadirTrazo(e, trazo([[40, 120]], { grosor: 12 }), G);
+  assert.ok(!esquina.piezas.some((p) => p.pintura));
+  assert.equal(esquina.fondo.length, 1);
 });
 
 test('un trazo recto que atraviesa el cuerpo se guarda aunque sus dos extremos caigan fuera', () => {
   const e = anadirTrazo(monstruo(), trazo([[30, 200], [210, 200]]), G); // de fuera del primer cuerpo a su mitad, sin puntos intermedios
   assert.equal(e.piezas[0].pintura.length, 1);
-  assert.ok(!hayPintura(anadirTrazo(monstruo(), trazo([[10, 10], [390, 12]]), G))); // por encima de los dos // por encima de los dos
+  assert.equal(e.fondo.length, 1); // y como sale de él, también va al fondo
+});
+
+test('un trazo solo dentro de un cuerpo no va al fondo; uno que sale va al cuerpo y al fondo con el mismo número', () => {
+  const dentro = anadirTrazo(monstruo(), trazo(linea(100, 200, 140, 200), { grosor: 12 }), G);
+  assert.equal(dentro.fondo, undefined);
+  const sale = anadirTrazo(monstruo(), trazo(linea(100, 200, 40, 200)), G); // el cuerpo termina hacia x = 32
+  assert.equal(sale.piezas[0].pintura[0].t, 1);
+  assert.equal(sale.fondo[0].t, 1);
+});
+
+test('un trazo solo fuera de los cuerpos va solo al fondo, en fracciones de la hoja', () => {
+  const e = anadirTrazo(monstruo(), trazo(linea(40, 20, 200, 20), { grosor: 20 }), G);
+  assert.ok(!e.piezas.some((p) => p.pintura));
+  assert.equal(e.fondo.length, 1);
+  const [t] = e.fondo;
+  assert.deepEqual([t.t, t.color, t.grosor], [1, 'calendula', 0.05]);
+  assert.deepEqual([t.puntos[0], t.puntos.at(-1)], [[0.1, 0.05], [0.5, 0.05]]);
+  assert.ok(hayPintura(e));
+});
+
+test('el fondo se mide desde la esquina de la hoja y con su tamaño, no con el del papel', () => {
+  const g = geometria({ ancho: 400, alto: 400 }, 600, 400); // la hoja de 400 × 400 queda centrada: ox = 100
+  const e = anadirTrazo(monstruo(), trazo([[100, 20], [300, 20]], { grosor: 20 }), g);
+  assert.deepEqual(e.fondo[0].puntos, [[0, 0.05], [0.5, 0.05]]);
+});
+
+test('deshacer quita también los trozos del fondo, y la escena sin pintura vuelve a no tener fondo', () => {
+  const sale = anadirTrazo(monstruo(), trazo(linea(100, 200, 40, 200)), G);
+  const solo = anadirTrazo(sale, trazo(linea(40, 20, 200, 20)), G);
+  assert.equal(solo.fondo.length, 2);
+  const uno = deshacerTrazo(solo);
+  assert.equal(uno.fondo.length, 1);
+  const cero = deshacerTrazo(uno);
+  assert.ok(!('fondo' in cero) && !hayPintura(cero));
+  assert.equal(cero.piezas[0].pintura, undefined);
+});
+
+test('mover, girar o quitar piezas, y añadir otras, conservan el fondo', () => {
+  const e = anadirTrazo(monstruo(), trazo(linea(40, 20, 200, 20)), G);
+  for (const f of [(x) => mover(x, 1, 0.2, 0.2), (x) => girar(x, 1), (x) => quitar(x, 1), (x) => pintar(x, 1, 'tomate'), (x) => pon(x, 'cuerpo-palo', 0.5, 0.5).escena]) {
+    assert.deepEqual(f(e).fondo, e.fondo);
+  }
 });
 
 test('un toque suelto es un trazo de un solo punto', () => {
@@ -163,6 +206,16 @@ test('un trazo de goma que cruza un cuerpo pintado y otro sin pintar solo se gua
   const borrado = anadirTrazo(pintado, trazo(linea(100, 200, 300, 200), { color: GOMA }), G);
   assert.equal(borrado.piezas[0].pintura.length, 2);
   assert.equal(borrado.piezas[1].pintura, undefined);
+});
+
+test('la goma sobre el fondo solo se guarda si ya hay fondo, y DESHACER la quita', () => {
+  const e = monstruo();
+  const vacia = anadirTrazo(e, trazo(linea(40, 20, 200, 20), { color: GOMA }), G);
+  assert.equal(vacia, e); // sin pintura en ningún sitio no guarda nada
+  const pintado = anadirTrazo(e, trazo(linea(40, 20, 200, 20)), G);
+  const borrado = anadirTrazo(pintado, trazo(linea(100, 20, 150, 20), { color: GOMA }), G);
+  assert.deepEqual(borrado.fondo.map((t) => [t.t, t.color]), [[1, 'calendula'], [2, GOMA]]);
+  assert.deepEqual(deshacerTrazo(borrado), pintado);
 });
 
 test('un trazo de goma se dibuja con la cara del cuerpo, y la sigue si cambia de color', () => {
