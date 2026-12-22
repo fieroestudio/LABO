@@ -24,7 +24,7 @@ import { registrarTanda } from '../../datos/progreso.js';
 import { resumenTanda } from '../../interfaz/pista.js';
 import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
-import { CAJA_DIBUJO } from './dibujos/index.js';
+import { CAJA_DIBUJO } from '../../interfaz/dibujos/index.js';
 import {
   avanzar, colocar, CONSIGNA, CONSIGNA_COMPLETA, CONSIGNA_PRIMERA, FICHAS_COMPLETA, nuevaTanda, nuevaTandaCompleta, nuevaTandaPrimera, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, totalRetos,
 } from './logica.js';

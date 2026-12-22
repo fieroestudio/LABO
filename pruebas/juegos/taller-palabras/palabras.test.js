@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GRUPOS, PALABRAS, delGrupo } from '../../../src/juegos/taller-palabras/palabras.js';
 import { PRIMERA } from '../../../src/juegos/taller-palabras/primera.js';
-import { aislarIds, CAJA_DIBUJO, dibujoSvg, palabrasConDibujo } from '../../../src/juegos/taller-palabras/dibujos/index.js';
-import { C } from '../../../src/juegos/taller-palabras/dibujos/estilo.js';
+import { aislarIds, CAJA_DIBUJO, dibujoSvg, palabrasConDibujo } from '../../../src/interfaz/dibujos/index.js';
+import { C } from '../../../src/interfaz/dibujos/estilo.js';
 
 // Rojo: tono dentro de 15° del rojo, con color y no oscuro (el naranja de la mandarina, a ~23°, no cuenta).
 function esRojo(hex) {

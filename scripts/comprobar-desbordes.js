@@ -137,6 +137,11 @@ const PANTALLAS = [
   { nombre: 'sube y baja: suma (entrando)', pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'SUBE Y BAJA'] },
   { nombre: 'sube y baja con 8 retos hasta 20 (entrando)', ajustes: { retos: 8, sumas: 'hasta-20' }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'SUBE Y BAJA'] },
   { nombre: 'el intruso con 8 retos en decenas (entrando)', ajustes: { retos: 8, intruso: 'decenas' }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'EL INTRUSO'] },
+  { nombre: 'el intruso: dibujos (grupo de comida, 5 fichas)', montar: 'intruso-grupos', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: dibujos con la pista (dos del grupo marcados)', montar: 'intruso-grupos-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: dibujos, acierto con el por qué', montar: 'intruso-grupos-completo', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: dibujos, animales por sitio (mar)', montar: 'intruso-sitios', pasos: ['JUGAR'] },
+  { nombre: 'el intruso con 8 retos en dibujos (entrando)', ajustes: { retos: 8, intruso: 'dibujos' }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'EL INTRUSO'] },
   { nombre: 'el intruso: parejas (4 8 7 2 10 6)', montar: 'intruso-parejas', pasos: ['JUGAR'] },
   { nombre: 'el intruso: parejas con el 10 y la pista', montar: 'intruso-parejas-ayuda', pasos: ['JUGAR'] },
   { nombre: 'el intruso: parejas, acierto con el por qué', montar: 'intruso-parejas-completo', pasos: ['JUGAR'] },
@@ -487,13 +492,16 @@ async function montar(cual) {
       decenas: reto('decenas', [34, 31, 39, 43, 36, 30, 38, 33], 43),
       parejasAyuda: reto('parejas', [10, 2, 4, 6, 8, 7], 7),
       cien: reto('cien', [100, 105, 99, 109, 101, 107, 103, 108], 99),
+      grupos: reto('grupos', ['FLAN', 'PAN', 'QUESO', 'PERRO', 'TARTA'], 'PERRO', { pista: ['FLAN', 'TARTA'] }),
+      sitios: reto('sitios', ['PEZ', 'MEDUSA', 'CEBRA', 'DELFIN', 'PULPO'], 'CEBRA', { pista: ['PEZ', 'PULPO'] }),
     };
+    const nivelDe = (forma) => (forma === 'grupos' || forma === 'sitios' ? 'dibujos' : forma);
     const [forma, variante] = cual.slice('intruso-'.length).split('-');
     const extra = variante === 'ayuda' ? { fallos: 2 } : variante === 'completo' ? { colocada: true } : {};
     const base = casos[forma === 'parejas' && variante === 'ayuda' ? 'parejasAyuda' : forma];
-    const tanda = { indice: 1, terminada: false, conPista: 0, propuesta: logica.PROPUESTAS[0], nivel: forma, formas: logica.REPARTO[forma][8], usados: [], reto: { ...base, ...extra } };
+    const tanda = { indice: 1, terminada: false, conPista: 0, propuesta: logica.PROPUESTAS[0], nivel: nivelDe(forma), formas: logica.REPARTO[nivelDe(forma)][8], usados: [], temas: [], reto: { ...base, ...extra } };
     app.replaceChildren();
-    intruso(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { intruso: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { intruso: { nivel: forma } } } });
+    intruso(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { intruso: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { intruso: { nivel: nivelDe(forma) } } } });
   }
   if (cual.startsWith('mayor-')) { // Mayor o menor se monta con una tanda ya en el reto que interesa
     const { mayor } = await import('./src/juegos/mayor/pantalla.js');

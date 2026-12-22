@@ -3,6 +3,7 @@
 
 import { PALETA, cut, ficha, pegatina } from '../../recortes/recortes.js';
 import { AIRE_MARCA, marcarCifras as pegarMarca } from '../../interfaz/marca-cifras.js';
+import { aislarIds, CAJA_DIBUJO, dibujoSvg } from '../../interfaz/dibujos/index.js';
 import { letra } from '../../interfaz/vagon.js';
 
 const TINTA = PALETA.carbon[0];
@@ -51,6 +52,17 @@ export function fichaIntruso({ valor, ancho, alto, forma = 'plana', maximo = val
   const numero = `<text class="intruso-numero" x="${ancho / 2}" y="${y}" font-size="${tamano}" fill="${TINTA}" text-anchor="middle">${valor}</text>`;
   const pegatinas = (parejas ? pasajeros(valor, ancho, alto, maximo, marca === 'parejas') : '') + numero;
   // Mismo recorte (id) que la tarjeta del Tren y de Sube y baja: la forma de la ficha es idéntica y no debe cambiar solo en uno.
+  return ficha({ recorte: cut('cuadrado', ancho, alto, { id: 'tren/tarjeta' }), color: 'papel', estado, pegatinas });
+}
+
+// La ficha de un dibujo (nivel DIBUJOS): la misma tarjeta de papel con el dibujo del Taller centrado, a 4:3 y con aire. `marca` pega una pegatina caléndula detrás del dibujo.
+// `origen` ('rejilla', 'hueco' o 'fantasma') aísla los id del dibujo: el mismo dibujo puede estar a la vez en la rejilla, en el hueco y bajo el dedo.
+export function fichaDibujo({ palabra, ancho, alto, marca = false, estado = 'reposo', origen = 'rejilla' }) {
+  const caja = Math.min(ancho - 2 * RELLENO, (alto - 2 * RELLENO) * CAJA_DIBUJO.ancho / CAJA_DIBUJO.alto);
+  const [w, h] = [caja, caja * CAJA_DIBUJO.alto / CAJA_DIBUJO.ancho];
+  const [x, y] = [(ancho - w) / 2, (alto - h) / 2];
+  const dibujo = aislarIds(dibujoSvg(palabra), origen).replace('width="100%" height="100%"', `x="${x}" y="${y}" width="${w}" height="${h}"`);
+  const pegatinas = (marca ? pegatina({ recorte: cut('cuadrado', ancho - 2 * AIRE_MARCA, alto - 2 * AIRE_MARCA, { id: 'intruso/marca-dibujo' }), color: 'calendula', x: AIRE_MARCA, y: AIRE_MARCA }) : '') + dibujo;
   return ficha({ recorte: cut('cuadrado', ancho, alto, { id: 'tren/tarjeta' }), color: 'papel', estado, pegatinas });
 }
 

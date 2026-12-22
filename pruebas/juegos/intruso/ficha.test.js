@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cifrasMarcadas, fichaIntruso, medidasParejas, medidasRejilla } from '../../../src/juegos/intruso/ficha.js';
+import { cifrasMarcadas, fichaDibujo, fichaIntruso, medidasParejas, medidasRejilla } from '../../../src/juegos/intruso/ficha.js';
 
 test('rejilla en vertical: 3 columnas y fichas de 72 como mínimo a 320 × 568, con 6 u 8 fichas', () => {
   // El sitio que queda a 320 × 568 entre la consigna y el hueco (medido en el navegador): 286 × 276.
@@ -55,4 +55,22 @@ test('el dibujo: PAREJAS lleva un pasajero por unidad y una pegatina caléndula 
   assert.ok(!sin.includes(caléndula));
   assert.equal(con.split(caléndula).length - 1, 3, 'tres parejas completas; el séptimo se queda solo');
   assert.ok(!fichaIntruso({ ...base, forma: 'plana' }).includes('<circle'));
+});
+
+test('rejilla de 5 dibujos: 3 + 2 en vertical y fichas de 72 como mínimo a 320 × 568; girado, de 72 si caben', () => {
+  const v = medidasRejilla({ ancho: 286, alto: 276, n: 5, apaisado: false });
+  assert.equal(v.columnas, 3);
+  assert.ok(v.ancho >= 72 && v.alto >= 72 && v.anchoTotal <= 286);
+  const g = medidasRejilla({ ancho: 344, alto: 168, n: 5, apaisado: true });
+  assert.ok(g.ancho >= 72 && g.alto >= 72 && g.anchoTotal <= 344, `${g.columnas}: ${g.ancho} × ${g.alto}`);
+});
+
+test('ficha de dibujo: el dibujo cabe dentro de la tarjeta, con la marca detrás y los id aislados por origen', () => {
+  const sin = fichaDibujo({ palabra: 'VACA', ancho: 88, alto: 72 });
+  const con = fichaDibujo({ palabra: 'VACA', ancho: 88, alto: 72, marca: true });
+  assert.ok(con.length > sin.length && con.indexOf('F5B82E') < con.lastIndexOf('<svg'), 'la marca caléndula va detrás del dibujo');
+  assert.doesNotMatch(sin, /width="100%"/);
+  const ids = (svg) => [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  const [rejilla, hueco] = ['rejilla', 'hueco'].map((origen) => ids(fichaDibujo({ palabra: 'VACA', ancho: 88, alto: 72, origen })));
+  assert.ok(rejilla.length > 0 && rejilla.every((id) => !hueco.includes(id)));
 });
