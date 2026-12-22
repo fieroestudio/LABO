@@ -3,6 +3,8 @@
 // Una tanda es { indice, terminada, conPista, propuesta, nivel, formas, usados, reto }. Un reto es { forma, fichas, intruso, colocada, fallos }:
 //   `forma`: cómo se dibuja y qué se explica: 'parejas' (2-10 con pasajeros de dos en dos), 'pares' (cifras), 'decenas' (10-99) o 'cien' (90-120).
 //   La regla en que se distingue el intruso sale de la forma (REGLA): 'paridad' (par / impar) o 'decena' (la primera cifra, o las dos primeras pasado 100).
+// Nivel DIBUJOS: las fichas son palabras (los dibujos del Taller): 'grupos' (cuatro del mismo grupo y un intruso) y 'sitios' (cuatro animales del mismo sitio y uno de otro).
+// Su regla de oro: ninguna otra etiqueta (grupo, sitio, otra lectura o color) la comparten justo cuatro de las cinco fichas.
 // Regla de oro (con test): con la regla del reto SOLO el intruso está solo en su grupo, y con la otra regla NINGUNA ficha está sola:
 // no hay dos respuestas buenas y no se acierta mirando lo que no toca. Sin números repetidos en un reto ni el mismo reto dos veces en una tanda.
 
@@ -10,6 +12,7 @@ import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir, entero } from '../../datos/azar.js';
 import { NIVELES } from '../../datos/progreso.js';
 import { hayPista, pistasTrasReto } from '../../interfaz/pista.js';
+import { ETIQUETAS, GRUPOS, lecturas, PALABRAS_DIBUJOS, SITIOS } from './dibujos.js';
 
 export const PROPUESTAS = [
   'BUSCA EN CASA\nCOSAS QUE VAN\nDE DOS EN DOS',
@@ -17,12 +20,23 @@ export const PROPUESTAS = [
   'DI UN NÚMERO\nDE LOS TREINTA',
   'REPARTE 7 PINZAS\nEN DOS MONTONES\nIGUALES: ¿SOBRA UNA?',
 ];
+// Las de DIBUJOS (el final de tanda propone algo que ver o decir lejos de la pantalla).
+export const PROPUESTAS_DIBUJOS = [
+  'BUSCA EN CASA TRES\nCOSAS DE COMER\nY UNA QUE NO',
+  'DI CUATRO ANIMALES\nDE LA GRANJA',
+  '¿QUÉ COSAS DEL CIELO\nVES HOY?',
+];
 
 // Cuántas fichas lleva cada nivel (la forma 'pares' dentro de MEZCLA lleva las del nivel: 8). Con 9 no cabían a 72 px táctiles en un móvil girado de 568 de ancho: 8 son 2 × 4 girado y 3 × 3 (con la última fila de 2) en vertical.
-export const FICHAS = { parejas: 6, pares: 6, decenas: 8, cien: 8, mezcla: 8 };
+export const FICHAS = { dibujos: 5, parejas: 6, pares: 6, decenas: 8, cien: 8, mezcla: 8 };
 
 // Las formas de los retos de cada tanda según sus retos. En MEZCLA alternan las reglas sin que salgan tres seguidas de la misma.
 export const REPARTO = {
+  dibujos: { // lo fácil (grupos muy distintos) primero y los animales por sitio al final
+    3: ['grupos', 'grupos', 'sitios'],
+    5: ['grupos', 'grupos', 'grupos', 'sitios', 'sitios'],
+    8: ['grupos', 'grupos', 'grupos', 'grupos', 'grupos', 'sitios', 'sitios', 'sitios'],
+  },
   parejas: { 3: ['parejas', 'parejas', 'parejas'], 5: Array(5).fill('parejas'), 8: Array(8).fill('parejas') },
   pares: { 3: Array(3).fill('pares'), 5: Array(5).fill('pares'), 8: Array(8).fill('pares') },
   decenas: { 3: Array(3).fill('decenas'), 5: Array(5).fill('decenas'), 8: Array(8).fill('decenas') },
@@ -124,20 +138,56 @@ function retoCien(n, azar) {
   return retoDecena('cien', n, d, intruso, azar() < 0.5 ? [d * 10, d * 10 + 9] : [], azar);
 }
 
+// ---------- DIBUJOS ----------
+
+// ¿Cumple la regla de oro? `clave` es el grupo o sitio del reto: los cuatro miembros lo tienen, el intruso no (ni como otra lectura),
+// y ninguna otra lectura ni color la comparten justo cuatro de las cinco fichas.
+function esValidoDibujos(fichas, intruso, clave) {
+  const etiquetas = (p) => [...lecturas(p), `color:${ETIQUETAS[p].color}`];
+  if (new Set(fichas).size !== fichas.length) return false;
+  if (!fichas.every((p) => p === intruso || lecturas(p).includes(clave)) || lecturas(intruso).includes(clave)) return false;
+  const todas = new Set(fichas.flatMap(etiquetas));
+  return [...todas].every((e) => e === clave || fichas.filter((p) => etiquetas(p).includes(e)).length !== fichas.length - 1);
+}
+
+// El tema (grupo o sitio) del reto: uno que no haya salido ya en la tanda; si no queda, al menos distinto del último.
+function elegirTema(temas, evitar, azar) {
+  const nuevos = temas.filter((t) => !evitar.includes(t));
+  const distintos = temas.filter((t) => t !== evitar.at(-1));
+  return elegir([nuevos, distintos, temas].find((lista) => lista.length), azar);
+}
+
+function retoDibujos(forma, azar, evitar) {
+  const sitios = forma === 'sitios';
+  const clave = elegirTema(sitios ? SITIOS : GRUPOS, evitar, azar);
+  const miembros = PALABRAS_DIBUJOS.filter((p) => (sitios ? ETIQUETAS[p].sitio : ETIQUETAS[p].grupo) === clave);
+  const candidatos = PALABRAS_DIBUJOS.filter((p) => !lecturas(p).includes(clave) && (!sitios || (ETIQUETAS[p].grupo === 'animal' && SITIOS.includes(ETIQUETAS[p].sitio))));
+  for (let intento = 0; intento < 500; intento++) {
+    const grupo = barajar(miembros, azar).slice(0, 4);
+    const intruso = elegir(candidatos, azar);
+    const fichas = [...grupo, intruso];
+    if (esValidoDibujos(fichas, intruso, clave)) return { forma, tema: clave, fichas: barajar(fichas, azar), intruso, pista: grupo.slice(0, 2) };
+  }
+  throw new Error(`No se pudo armar un reto de dibujos: ${clave}`);
+}
+
 const GENERADORES = {
+  grupos: (_n, azar, evitar) => retoDibujos('grupos', azar, evitar),
+  sitios: (_n, azar, evitar) => retoDibujos('sitios', azar, evitar),
   parejas: (_n, azar) => retoParejas(azar),
   pares: retoPares,
   decenas: retoDecenas,
   cien: retoCien,
 };
 
-const clave = (fichas) => [...fichas].sort((a, b) => a - b).join(',');
+const clave = (fichas) => fichas.map(String).sort().join(',');
 
 // Un reto de la forma pedida cuyo conjunto no esté en `usados` (claves del conjunto ordenado); si no hay manera, vale cualquiera.
-export function nuevoReto(forma, nivel, usados = [], azar = Math.random) {
+// `temas`: los grupos o sitios que ya salieron en la tanda (solo DIBUJOS).
+export function nuevoReto(forma, nivel, usados = [], azar = Math.random, temas = []) {
   let reto;
   for (let intento = 0; intento < 30; intento++) {
-    reto = GENERADORES[forma](FICHAS[nivel], azar);
+    reto = GENERADORES[forma](FICHAS[nivel], azar, temas);
     if (!usados.includes(clave(reto.fichas))) break;
   }
   return { ...reto, colocada: false, fallos: 0 };
@@ -147,7 +197,7 @@ export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, nive
   if (!REPARTO[nivel]?.[retos]) throw new Error(`Tanda desconocida: ${retos} retos, nivel ${nivel}`);
   const formas = REPARTO[nivel][retos];
   const reto = nuevoReto(formas[0], nivel, [], azar);
-  return { indice: 0, terminada: false, conPista: 0, propuesta: elegir(PROPUESTAS, azar), nivel, formas, usados: [clave(reto.fichas)], reto };
+  return { indice: 0, terminada: false, conPista: 0, propuesta: elegir(nivel === 'dibujos' ? PROPUESTAS_DIBUJOS : PROPUESTAS, azar), nivel, formas, usados: [clave(reto.fichas)], temas: [reto.tema].filter(Boolean), reto };
 }
 
 // ---------- jugar ----------
@@ -174,6 +224,12 @@ export const MARCA = { parejas: 'parejas', pares: 'ultima', decenas: 'decena', c
 // Tras 2 fallos, o con el reto hecho (el "por qué"), se marca la regla. Nunca se señala el intruso.
 export const marca = ({ reto }) => (reto.colocada || hayPista(reto) ? MARCA[reto.forma] : null);
 
+// DIBUJOS: qué dibujos lleva la pegatina. La pista, dos miembros del grupo (siempre los mismos en el reto); el «por qué», los cuatro; nunca el intruso.
+// ¿Es un reto del nivel DIBUJOS (fichas con palabras en vez de números)?
+export const conDibujos = (reto) => reto.tema !== undefined;
+
+export const marcados = ({ reto }) => (reto.colocada ? reto.fichas.filter((p) => p !== reto.intruso) : hayPista(reto) ? reto.pista : []);
+
 // La jugada que enseña la mano fantasma: arrastrar el intruso al hueco. null con el reto hecho.
 export const siguienteJugada = ({ reto }) => (reto.colocada ? null : { tipo: 'intruso', valor: reto.intruso });
 
@@ -184,8 +240,8 @@ export function avanzar(tanda, azar = Math.random) {
   const indice = tanda.indice + 1;
   const conPista = pistasTrasReto(tanda);
   if (indice >= tanda.formas.length) return { ...tanda, conPista, terminada: true };
-  const reto = nuevoReto(tanda.formas[indice], tanda.nivel, tanda.usados, azar);
-  return { ...tanda, conPista, indice, reto, usados: [...tanda.usados, clave(reto.fichas)] };
+  const reto = nuevoReto(tanda.formas[indice], tanda.nivel, tanda.usados, azar, tanda.temas);
+  return { ...tanda, conPista, indice, reto, usados: [...tanda.usados, clave(reto.fichas)], temas: [...tanda.temas, reto.tema].filter(Boolean) };
 }
 
 export const totalRetos = (tanda) => tanda.formas.length;

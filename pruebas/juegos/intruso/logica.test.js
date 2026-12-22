@@ -19,8 +19,8 @@ const NIVELES_INTRUSO = NIVELES.intruso.lista;
 const FORMAS = ['parejas', 'pares', 'decenas', 'cien'];
 const MUCHOS = 3000;
 
-test('el nivel por defecto es PAREJAS y todos los niveles tienen reparto y fichas', () => {
-  assert.equal(NIVELES.intruso.porDefecto, 'parejas');
+test('el nivel por defecto es DIBUJOS (con él empieza un niño nuevo) y todos los niveles tienen reparto y fichas', () => {
+  assert.equal(NIVELES.intruso.porDefecto, 'dibujos');
   assert.deepEqual(Object.keys(REPARTO), NIVELES_INTRUSO);
   assert.deepEqual(Object.keys(FICHAS), NIVELES_INTRUSO);
 });
@@ -30,7 +30,7 @@ test('el reparto de 3, 5 y 8 retos: cada nivel con su forma; MEZCLA alterna sin 
     for (const retos of [3, 5, 8]) {
       const formas = REPARTO[nivel][retos];
       assert.equal(formas.length, retos);
-      if (nivel !== 'mezcla') assert.ok(formas.every((f) => f === nivel));
+      if (nivel !== 'mezcla' && nivel !== 'dibujos') assert.ok(formas.every((f) => f === nivel));
     }
   }
   for (const formas of Object.values(REPARTO.mezcla)) {

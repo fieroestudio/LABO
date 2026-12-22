@@ -18,8 +18,8 @@ import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { huecoNumero, tarjeta } from '../../interfaz/vagon.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { registrarTanda } from '../../datos/progreso.js';
-import { avanzar, consigna as consignaDe, marca as marcaDe, nuevaTanda, retoCompleto, retosHechos, siguienteJugada, soltar, totalRetos } from './logica.js';
-import { fichaIntruso, marcarCifras, medidasRejilla } from './ficha.js';
+import { avanzar, consigna as consignaDe, conDibujos, marca as marcaDe, marcados, nuevaTanda, retoCompleto, retosHechos, siguienteJugada, soltar, totalRetos } from './logica.js';
+import { fichaDibujo, fichaIntruso, marcarCifras, medidasRejilla } from './ficha.js';
 
 const CLAVE_VISTO = 'intruso';
 const HUECO = { ancho: 96, alto: 72 };
@@ -62,7 +62,9 @@ export function intruso(contenedor, { ancho, ir, estado, almacen, perfil, ajuste
     // ---------- lo que se ve: la rejilla, el hueco y SIGUIENTE ----------
     const rejilla = div('intruso-rejilla');
     const hueco = div('intruso-hueco');
-    hueco.innerHTML = completo ? tarjeta({ valor: reto.intruso, ...HUECO, estado: 'encajada' }) : huecoNumero(HUECO.ancho, HUECO.alto);
+    const dibujos = conDibujos(reto); // nivel DIBUJOS: las fichas son palabras con dibujo
+    const fichaEncajada = () => (dibujos ? fichaDibujo({ palabra: reto.intruso, ...HUECO, estado: 'encajada', origen: 'hueco' }) : tarjeta({ valor: reto.intruso, ...HUECO, estado: 'encajada' }));
+    hueco.innerHTML = completo ? fichaEncajada() : huecoNumero(HUECO.ancho, HUECO.alto);
     if (estado.encajado) hueco.classList.add('encaja'); // la tarjeta se acaba de colocar
     estado.encajado = false;
     const abajo = div('intruso-abajo');
@@ -94,9 +96,11 @@ export function intruso(contenedor, { ancho, ir, estado, almacen, perfil, ajuste
     const medida = medidasRejilla({ ancho: sitio.width, alto: sitio.height, n: reto.fichas.length, apaisado });
     rejilla.style.maxWidth = `${medida.anchoTotal}px`; // más ancha no cabe otra columna: las fichas saltan de fila
     rejilla.style.gap = `${medida.hueco}px`;
-    const dibujoDe = (valor, estadoFicha = 'reposo', conMarca = true) => fichaIntruso({
-      valor, ancho: medida.ancho, alto: medida.alto, forma: reto.forma === 'parejas' ? 'parejas' : 'plana', maximo: Math.max(...reto.fichas), marca: conMarca ? marcaDe(estado.tanda) : null, estado: estadoFicha,
-    });
+    const dibujoDe = (valor, estadoFicha = 'reposo', conMarca = true) => (dibujos
+      ? fichaDibujo({ palabra: valor, ancho: medida.ancho, alto: medida.alto, marca: conMarca && marcados(estado.tanda).includes(valor), estado: estadoFicha, origen: conMarca ? 'rejilla' : 'fantasma' })
+      : fichaIntruso({
+        valor, ancho: medida.ancho, alto: medida.alto, forma: reto.forma === 'parejas' ? 'parejas' : 'plana', maximo: Math.max(...reto.fichas), marca: conMarca ? marcaDe(estado.tanda) : null, estado: estadoFicha,
+      }));
     const fichaFantasma = (valor) => ({ html: dibujoDe(valor, 'arrastrada', false), ancho: medida.ancho, alto: medida.alto });
     const casillas = reto.fichas.map((valor) => {
       const casilla = div('intruso-casilla');
@@ -127,10 +131,10 @@ export function intruso(contenedor, { ancho, ir, estado, almacen, perfil, ajuste
     });
     function pintarFichas() {
       casillas.forEach(({ casilla, valor }) => { casilla.innerHTML = dibujoDe(valor); });
-      marcarCifras(rejilla, marcaDe(estado.tanda));
+      if (!dibujos) marcarCifras(rejilla, marcaDe(estado.tanda));
     }
     pintarFichas();
-    if (document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (pantalla.isConnected) pintarFichas(); }); // las marcas de cifras se miden con la letra ya cargada
+    if (!dibujos && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (pantalla.isConnected) pintarFichas(); }); // las marcas de cifras se miden con la letra ya cargada
 
     // ---------- la mano fantasma: enseña la jugada que toca ahora, sin tocar la partida ----------
     function demostrar() {

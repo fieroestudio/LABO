@@ -3,7 +3,7 @@
 // Sin skipWaiting: la versión nueva entra al cerrar la app, nunca a mitad de un reto.
 
 // <generado>
-const VERSION = '6099235900';
+const VERSION = 'a73d872d31';
 const ARCHIVOS = [
   "index.html",
   "manifest.webmanifest",
@@ -60,6 +60,15 @@ const ARCHIVOS = [
   "src/interfaz/cabecera.js",
   "src/interfaz/consigna.js",
   "src/interfaz/demo.js",
+  "src/interfaz/dibujos/estilo.js",
+  "src/interfaz/dibujos/index.js",
+  "src/interfaz/dibujos/lote1.js",
+  "src/interfaz/dibujos/lote2.js",
+  "src/interfaz/dibujos/lote3.js",
+  "src/interfaz/dibujos/lote4.js",
+  "src/interfaz/dibujos/lote5.js",
+  "src/interfaz/dibujos/lote6.js",
+  "src/interfaz/dibujos/lote7.js",
   "src/interfaz/dom.js",
   "src/interfaz/escena.js",
   "src/interfaz/forma.js",
@@ -95,6 +104,7 @@ const ARCHIVOS = [
   "src/juegos/collar/pantalla.js",
   "src/juegos/eco-ritmos/logica.js",
   "src/juegos/eco-ritmos/pantalla.js",
+  "src/juegos/intruso/dibujos.js",
   "src/juegos/intruso/ficha.js",
   "src/juegos/intruso/logica.js",
   "src/juegos/intruso/pantalla.js",
@@ -113,15 +123,6 @@ const ARCHIVOS = [
   "src/juegos/sumas/pantalla.js",
   "src/juegos/taller-palabras/completa.js",
   "src/juegos/taller-palabras/dibujo.js",
-  "src/juegos/taller-palabras/dibujos/estilo.js",
-  "src/juegos/taller-palabras/dibujos/index.js",
-  "src/juegos/taller-palabras/dibujos/lote1.js",
-  "src/juegos/taller-palabras/dibujos/lote2.js",
-  "src/juegos/taller-palabras/dibujos/lote3.js",
-  "src/juegos/taller-palabras/dibujos/lote4.js",
-  "src/juegos/taller-palabras/dibujos/lote5.js",
-  "src/juegos/taller-palabras/dibujos/lote6.js",
-  "src/juegos/taller-palabras/dibujos/lote7.js",
   "src/juegos/taller-palabras/letra.js",
   "src/juegos/taller-palabras/logica.js",
   "src/juegos/taller-palabras/palabras.js",

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COMPLETA } from '../../../src/juegos/taller-palabras/completa.js';
-import { palabrasConDibujo } from '../../../src/juegos/taller-palabras/dibujos/index.js';
+import { palabrasConDibujo } from '../../../src/interfaz/dibujos/index.js';
 import {
   avanzar, colocar, nuevaTandaPrimera, nuevoRetoPrimera, pista, retoCompleto, siguienteJugada,
 } from '../../../src/juegos/taller-palabras/logica.js';

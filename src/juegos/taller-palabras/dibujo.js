@@ -1,7 +1,7 @@
 // LABO — el dibujo de una palabra: su SVG plano sobre la tarjeta de papel.
 // Se pinta en una caja de 200 × 150 que la pantalla escala entera a la tarjeta.
 
-import { CAJA_DIBUJO, dibujoSvg } from './dibujos/index.js';
+import { CAJA_DIBUJO, dibujoSvg } from '../../interfaz/dibujos/index.js';
 
 export function dibujo(palabra) {
   const el = document.createElement('div');
