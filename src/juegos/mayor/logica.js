@@ -24,6 +24,9 @@ export const REPARTO = { 3: [0, 1], 5: [1, 1], 8: [2, 2] };
 
 const MAXIMO_SEGUIDOS = 2; // nunca tres retos seguidos con el mismo signo
 
+// Cuántos retos de cada tanda son del nivel siguiente (solo cuando le va bien: `conDificiles`). Nunca el primero, nunca con = y, en 8, nunca seguidos.
+export const DIFICILES = { 3: 1, 5: 1, 8: 2 };
+
 const entre = (desde, hasta, azar) => desde + entero(hasta - desde + 1, azar);
 const rango = (desde, hasta) => Array.from({ length: Math.max(0, hasta - desde) }, (_, i) => desde + i); // [desde, hasta)
 
@@ -115,6 +118,27 @@ const igual = (nivel, azar) => {
   return [n, n];
 };
 
+// El nivel de arriba (null en el último: PASAR 100 no tiene). El de CON VAGONES pasa a HASTA 29: sin vagones y sin puntos en los signos.
+const nivelSiguiente = (nivel) => NIVELES.mayor.lista[NIVELES.mayor.lista.indexOf(nivel) + 1] ?? null;
+
+// Los retos difíciles de la tanda: sus posiciones entre las de signo > o <, sin el primero y sin dos pegados.
+function posicionesDificiles(signos, azar) {
+  const posiciones = [];
+  for (let n = DIFICILES[signos.length]; n > 0; n--) {
+    const libres = rango(1, signos.length).filter((i) => signos[i] !== '=' && posiciones.every((p) => Math.abs(p - i) > 1));
+    if (!libres.length) break;
+    posiciones.push(elegir(libres, azar));
+  }
+  return posiciones;
+}
+
+// El nivel de cada reto de la tanda: el suyo, salvo los difíciles (si hay `conDificiles` y existe nivel siguiente).
+function nivelesDeTanda(nivel, signos, conDificiles, azar) {
+  const arriba = nivelSiguiente(nivel);
+  const dificiles = conDificiles && arriba ? posicionesDificiles(signos, azar) : [];
+  return signos.map((_, i) => (dificiles.includes(i) ? arriba : nivel));
+}
+
 const claveDe = (a, b) => [Math.min(a, b), Math.max(a, b)].join(',');
 
 // Un reto con ese signo cuyo par no esté en `usados` (claves del par sin orden); si no hay manera, vale cualquiera.
@@ -129,14 +153,19 @@ export function nuevoReto(signo, nivel, usados = [], azar = Math.random) {
     }
     if (!usados.includes(claveDe(a, b))) break;
   }
-  return { a, b, signo, colocada: false, fallos: 0 };
+  return { a, b, signo, nivel, colocada: false, fallos: 0 };
 }
 
-export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, nivel = NIVELES.mayor.porDefecto } = {}) {
+// Cada reto lleva su `nivel` y `deOtroNivel` (el difícil: no cuenta para la dificultad automática). `tanda.nivel` es el del niño.
+const retoDeTanda = (tanda, indice, usados, azar) => ({ ...nuevoReto(tanda.signos[indice], tanda.niveles[indice], usados, azar), deOtroNivel: tanda.niveles[indice] !== tanda.nivel });
+
+export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, nivel = NIVELES.mayor.porDefecto, conDificiles = false } = {}) {
   if (!REPARTO[retos] || !RANGO[nivel]) throw new Error(`Tanda desconocida: ${retos} retos, nivel ${nivel}`);
   const signos = signosDeTanda(retos, azar);
-  const reto = nuevoReto(signos[0], nivel, [], azar);
-  return { indice: 0, terminada: false, conPista: 0, propuesta: elegir(PROPUESTAS, azar), nivel, signos, usados: [claveDe(reto.a, reto.b)], reto };
+  const niveles = nivelesDeTanda(nivel, signos, conDificiles, azar);
+  const tanda = { indice: 0, terminada: false, conPista: 0, propuesta: elegir(PROPUESTAS, azar), nivel, signos, niveles };
+  const reto = retoDeTanda(tanda, 0, [], azar);
+  return { ...tanda, usados: [claveDe(reto.a, reto.b)], reto };
 }
 
 // ---------- jugar ----------
@@ -177,9 +206,9 @@ export function asientosPista(a, b) {
 }
 
 // Tras 2 fallos, o con el reto hecho (el «por qué»), qué marcar: { tipo: 'asientos' | 'cifras', a, b } (índices de asiento o de cifra de cada número). Nunca el signo.
-export function marca({ reto, nivel }) {
+export function marca({ reto }) {
   if (!reto.colocada && !hayPista(reto)) return null;
-  return nivel === 'vagones' ? { tipo: 'asientos', ...asientosPista(reto.a, reto.b) } : { tipo: 'cifras', ...cifrasPista(reto.a, reto.b) };
+  return reto.nivel === 'vagones' ? { tipo: 'asientos', ...asientosPista(reto.a, reto.b) } : { tipo: 'cifras', ...cifrasPista(reto.a, reto.b) };
 }
 
 // La jugada que enseña la mano fantasma: arrastrar el signo bueno al hueco. null con el reto hecho.
@@ -192,10 +221,12 @@ export function avanzar(tanda, azar = Math.random) {
   const indice = tanda.indice + 1;
   const conPista = pistasTrasReto(tanda);
   if (indice >= tanda.signos.length) return { ...tanda, conPista, terminada: true };
-  const reto = nuevoReto(tanda.signos[indice], tanda.nivel, tanda.usados, azar);
+  const reto = retoDeTanda(tanda, indice, tanda.usados, azar);
   return { ...tanda, conPista, indice, reto, usados: [...tanda.usados, claveDe(reto.a, reto.b)] };
 }
 
 export const totalRetos = (tanda) => tanda.signos.length;
 // Retos terminados: los que quedan atrás, y el actual si ya está completo.
 export const retosHechos = (tanda) => tanda.indice + (retoCompleto(tanda) ? 1 : 0);
+// Los retos que cuentan para la dificultad automática: todos menos los del nivel siguiente.
+export const retosPropios = (tanda) => tanda.niveles.filter((nivel) => nivel === tanda.nivel).length;

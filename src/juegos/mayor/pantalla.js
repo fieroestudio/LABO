@@ -19,7 +19,7 @@ import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { ANCHO_VAGON, huecoNumero, tarjeta, vagonEnVia } from '../../interfaz/vagon.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { registrarTanda } from '../../datos/progreso.js';
-import { avanzar, consigna as consignaDe, marca as marcaDe, nuevaTanda, retoCompleto, retosHechos, SIGNOS, siguienteJugada, soltar, totalRetos } from './logica.js';
+import { avanzar, consigna as consignaDe, marca as marcaDe, nuevaTanda, retoCompleto, retosHechos, retosPropios, SIGNOS, siguienteJugada, soltar, totalRetos } from './logica.js';
 import { fichaSigno } from './ficha.js';
 
 const CLAVE_VISTO = 'mayor';
@@ -32,7 +32,9 @@ const ANCHO_COLUMNA_APAISADO = 184; // la cabecera sin título y la columna de l
 const GRANDE_PISTA = 4; // px que se ve el trazo caléndula de la pista alrededor de un asiento, ya con el vagón encogido
 
 export function mayor(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }) {
-  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, nivel: ajustes.progreso.mayor.nivel });
+  const { modo, nivel: nivelDelNino, limpias } = ajustes.progreso.mayor;
+  // Los retos del nivel siguiente solo salen con el nivel en automático y la tanda anterior sin pistas.
+  estado.tanda ??= nuevaTanda({ retos: ajustes.retos, nivel: nivelDelNino, conDificiles: modo === 'auto' && limpias >= 1 });
   let limpiarPantalla = () => {};
   dibujar();
   return () => { cancelarArrastre(); limpiarPantalla(); };
@@ -51,16 +53,16 @@ export function mayor(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
       if (!estado.finSonado) {
         estado.finSonado = true;
         finalDeTanda();
-        registrarTanda(almacen, perfil.id, ajustes.progreso, 'mayor', resumenTanda(tanda, totalRetos(tanda)));
+        registrarTanda(almacen, perfil.id, ajustes.progreso, 'mayor', resumenTanda(tanda, retosPropios(tanda)));
       }
       contenedor.append(finDeTanda({ ancho, color: 'cobalto', propuesta: tanda.propuesta, alCasa: () => ir('casa'), alOtra: () => ir('mayor') }));
       return () => {};
     }
 
-    const { reto, nivel } = tanda;
+    const { reto } = tanda;
     const completo = retoCompleto(tanda);
     const apaisado = esApaisado();
-    const conVagones = nivel === 'vagones';
+    const conVagones = reto.nivel === 'vagones'; // un reto difícil de CON VAGONES sale sin vagones
     const plazos = crearPlazos(); // todos se cancelan al girar o salir
     const arrastres = fantasmasDeBandeja();
     const mano = manoUnica();

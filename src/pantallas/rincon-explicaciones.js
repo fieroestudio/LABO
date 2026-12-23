@@ -121,7 +121,7 @@ export const JUEGO = {
     },
   },
   mayor: {
-    intro: 'Dos números: se arrastra al hueco el signo mayor, menor o igual.',
+    intro: 'Dos números: se arrastra al hueco el signo mayor, menor o igual. Si le va bien, a veces sale un reto del nivel siguiente: no cuenta para subir ni bajar.',
     niveles: {
       vagones: 'del 0 al 10, con un vagón de pasajeros sobre cada número y puntos que guían el signo.',
       'hasta-29': 'del 0 al 29, solo cifras.',
