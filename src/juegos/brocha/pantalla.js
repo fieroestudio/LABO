@@ -22,7 +22,7 @@ import { situar } from '../../interfaz/pintura.js';
 import { guardarMonstruo } from '../../datos/monstruos.js';
 import { guardar } from '../../datos/nevera.js';
 import {
-  COLORES_BROCHA, GOMA, GROSOR, GROSOR_INICIAL, anadirTrazo, colorInicial, consignaDe, deshacerTrazo, escenaDe, geometria, guardaComo, hayPintura, lienzoDeHoja,
+  COLORES_BROCHA, GOMA, GROSOR, GROSOR_INICIAL, anadirTrazo, colorInicial, consignaDe, deshacerTrazo, escenaDe, geometria, esMonstruo, hayPintura, lienzoDeHoja,
 } from './logica.js';
 
 const ZIGZAG = [[0.1, 0.2], [0.9, 0.32], [0.1, 0.5], [0.9, 0.66], [0.2, 0.85]]; // de la mano que enseña a pintar, en fracciones de la hoja: cruza el monstruo y sale por los lados
@@ -30,7 +30,7 @@ const ZIGZAG = [[0.1, 0.2], [0.9, 0.32], [0.1, 0.5], [0.9, 0.66], [0.2, 0.85]]; 
 export function pintar(contenedor, { ancho, ir, estado, almacen, perfil }) {
   const alVolver = () => (estado.desde === 'nevera' ? ir('nevera') : ir('brocha'));
   const { registro } = estado; // sin él, una hoja nueva
-  const lienzo = () => registro?.lienzo ?? estado.lienzo;
+  estado.lienzo ??= registro?.lienzo; // la hoja nueva lo fija con el primer papel medido
 
   estado.escena ??= escenaDe(registro);
   estado.base ??= JSON.stringify(estado.escena);
@@ -55,8 +55,8 @@ export function pintar(contenedor, { ancho, ir, estado, almacen, perfil }) {
     if (estado.guardando || !hayCambios()) return;
     estado.guardando = true;
     try {
-      const datos = { id: registro?.id, contenido: estado.escena, lienzo: lienzo() };
-      if (guardaComo(registro) === 'monstruo') await guardarMonstruo(almacen, perfil, datos);
+      const datos = { id: registro?.id, contenido: estado.escena, lienzo: estado.lienzo };
+      if (esMonstruo(registro)) await guardarMonstruo(almacen, perfil, datos);
       else await guardar(almacen, perfil.id, { ...datos, juego: 'brocha' });
       ir('nevera');
     } catch (error) {
@@ -107,8 +107,8 @@ export function pintar(contenedor, { ancho, ir, estado, almacen, perfil }) {
     hoja = null;
     const { width, height } = papel.getBoundingClientRect();
     if (!(width > 0 && height > 0)) return;
-    if (!registro) estado.lienzo ??= lienzoDeHoja(width, height); // la hoja nueva se fija con el primer papel medido: girar no la estira
-    const { ox, oy, ...medidas } = geometria(lienzo(), width, height);
+    estado.lienzo ??= lienzoDeHoja(width, height); // girar no estira la hoja nueva
+    const { ox, oy, ...medidas } = geometria(estado.lienzo, width, height);
     const g = { ...medidas, ox: 0, oy: 0 }; // dentro de la hoja, el origen es su esquina
     hoja = div('hoja-brocha');
     hoja.style.cssText = `left:${ox}px;top:${oy}px;width:${g.w}px;height:${g.h}px`;

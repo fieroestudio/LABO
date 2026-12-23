@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORES, COLORES_BROCHA, GOMA, GROSOR, GROSOR_INICIAL, colorInicial, consignaDe, escenaDe, guardaComo, lienzoDeHoja, tarjetasParaPintar, anadirTrazo, geometria, hayPintura } from '../../../src/juegos/brocha/logica.js';
+import { COLORES, COLORES_BROCHA, GOMA, GROSOR, GROSOR_INICIAL, colorInicial, consignaDe, escenaDe, esMonstruo, lienzoDeHoja, tarjetasParaPintar, anadirTrazo, geometria, hayPintura } from '../../../src/juegos/brocha/logica.js';
 import { anadirPieza, escenaVacia } from '../../../src/interfaz/escena.js';
 
 const cuerpo = (escena, pieza, color, tam) => anadirPieza(escena, { pieza, color, tam, x: 0.5, y: 0.5 }).escena;
@@ -60,10 +60,10 @@ test('la consigna depende de lo que se pinta', () => {
   assert.equal(consignaDe(undefined), 'PINTA LO QUE QUIERAS');
 });
 
-test('LISTO sustituye al monstruo, y con la hoja o un dibujo guarda un dibujo', () => {
-  assert.equal(guardaComo(monstruo('a')), 'monstruo');
-  assert.equal(guardaComo(dibujo('d')), 'brocha');
-  assert.equal(guardaComo(undefined), 'brocha');
+test('solo un monstruo se guarda como monstruo; un dibujo o la hoja nueva, como dibujo', () => {
+  assert.ok(esMonstruo(monstruo('a')));
+  assert.ok(!esMonstruo(dibujo('d')));
+  assert.ok(!esMonstruo(undefined));
 });
 
 test('una hoja nueva empieza sin piezas ni pintura y un registro abre su escena', () => {

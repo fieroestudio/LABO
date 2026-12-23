@@ -14,12 +14,10 @@ export const COLORES_BROCHA = [...COLORES, GOMA];
 // Qué se pinta: un monstruo (de casa o no), un dibujo ya guardado (`juego: 'brocha'`) o una hoja en blanco (sin registro).
 // La Mesa no se ofrece: sus piezas no son cuerpos de monstruo.
 const PINTABLES = ['monstruo', 'brocha'];
-const esMonstruo = (registro) => registro?.juego === 'monstruo';
+export const esMonstruo = (registro) => registro?.juego === 'monstruo';
 
 export const consignaDe = (registro) => (esMonstruo(registro) ? 'PINTA TU MONSTRUO' : 'PINTA LO QUE QUIERAS');
 export const escenaDe = (registro) => registro?.contenido ?? escenaVacia();
-// LISTO sustituye al monstruo o al dibujo abierto y, con la hoja nueva, crea un dibujo.
-export const guardaComo = (registro) => (esMonstruo(registro) ? 'monstruo' : 'brocha');
 
 // Las tarjetas de "¿QUÉ PINTAS?", `creaciones` de la más reciente a la más antigua (como la nevera): la hoja en blanco,
 // el monstruo de casa y el resto. Sin ningún monstruo, HAZ UN MONSTRUO ocupa el sitio de los monstruos.
