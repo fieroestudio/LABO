@@ -16,7 +16,7 @@ export const NIVELES = {
   robot: { lista: ['facil', 'normal', 'dificil', 'obstaculos'], porDefecto: 'normal' }, // 'obstaculos': nivel 2 con rocas y vallas
   tren: { lista: [99, 120, 'decenas'], porDefecto: 120 },                // hasta qué número llegan los retos; 'decenas': sube de 10 en 10 y camino de números
   sumas: { lista: ['hasta-10-poco', 'hasta-10', 'pasar-10', 'hasta-20'], porDefecto: 'hasta-10-poco' }, // Sube y baja: hasta qué total y si hay que pasar de 10
-  intruso: { lista: ['dibujos', 'una-decena', 'decenas', 'cien', 'pasajeros', 'par-impar', 'mezcla'], porDefecto: 'dibujos' }, // El intruso: dibujos, misma decena, decenas con trampa, de 90 a 120, parejas del 1 al 9 (pasajeros), par e impar y mezcla
+  intruso: { lista: ['dibujos', 'una-decena', 'decenas', 'pasajeros', 'par-impar', 'cien'], porDefecto: 'dibujos' }, // El intruso (cada nivel suma un tipo de reto a los anteriores): dibujos, misma decena, decenas con trampa, parejas del 1 al 9 (pasajeros), par e impar y de 90 a 120
   mayor: { lista: ['vagones', 'hasta-29', 'decenas', 'cien'], porDefecto: 'vagones' }, // Mayor o menor: del 0 al 10 con vagones, hasta 29, decenas con trampa y de 90 a 120
   primera: { lista: ['facil', 'dificil'], porDefecto: 'facil' }, // La primera letra: 6 letras con una trampa de sonido parecido y cuatro lejanas (fácil) u 8 con trampas también de forma parecida (difícil)
 };
@@ -28,8 +28,8 @@ export const bajaConPista = (retos) => Math.ceil(retos / 2); // 3 → 2, 5 → 3
 
 const clave = (perfilId) => `ajustes/progreso/${perfilId}`;
 
-// Niveles que cambiaron de nombre: lo guardado antes se lee con el nombre nuevo (el Taller de 9 letras, 'relleno', pasa a 'medio'; El intruso: quien estaba en PAREJAS o PARES pasa a MISMA DECENA, que ahora va antes).
-const RENOMBRADOS = { taller: { relleno: 'medio' }, intruso: { parejas: 'una-decena', pares: 'una-decena' } };
+// Niveles que cambiaron de nombre: lo guardado antes se lee con el nombre nuevo (el Taller de 9 letras, 'relleno', pasa a 'medio'; El intruso: quien estaba en PAREJAS o PARES pasa a MISMA DECENA, que ahora va antes, y quien estaba en MEZCLA pasa a PASAR 100, que ya lleva de todo).
+const RENOMBRADOS = { taller: { relleno: 'medio' }, intruso: { parejas: 'una-decena', pares: 'una-decena', mezcla: 'cien' } };
 const nombreActual = (juego, nivel) => RENOMBRADOS[juego]?.[nivel] ?? nivel;
 
 const estadoAuto = (juego) => ({ modo: 'auto', minimo: NIVELES[juego].lista[0], nivel: NIVELES[juego].porDefecto, limpias: 0 });

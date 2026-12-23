@@ -27,7 +27,8 @@ test('etiquetas: cada palabra tiene dibujo, las de fuera no están y cada grupo 
 });
 
 test('el reparto de DIBUJOS: 5 fichas, lo fácil (grupos) primero y los sitios al final', () => {
-  assert.equal(FICHAS.dibujos, 5);
+  assert.equal(FICHAS.grupos, 5);
+  assert.equal(FICHAS.sitios, 5);
   assert.deepEqual(REPARTO.dibujos[3], ['grupos', 'grupos', 'sitios']);
   assert.deepEqual(REPARTO.dibujos[5], ['grupos', 'grupos', 'grupos', 'sitios', 'sitios']);
   assert.equal(REPARTO.dibujos[8].filter((f) => f === 'grupos').length, 5);

@@ -22,13 +22,22 @@ const NIVEL_DE = { parejas: 'pasajeros', pares: 'par-impar', 'una-decena': 'una-
 const DIBUJOS = ['grupos', 'sitios'];
 const MUCHOS = 3000;
 
-test('el nivel por defecto es DIBUJOS (con él empieza un niño nuevo) y todos los niveles tienen reparto y fichas', () => {
+test('el nivel por defecto es DIBUJOS (con él empieza un niño nuevo), el orden es el del plan, sin MEZCLA, y toda forma tiene fichas', () => {
   assert.equal(NIVELES.intruso.porDefecto, 'dibujos');
+  assert.deepEqual(NIVELES_INTRUSO, ['dibujos', 'una-decena', 'decenas', 'pasajeros', 'par-impar', 'cien']);
   assert.deepEqual(Object.keys(REPARTO), NIVELES_INTRUSO);
-  assert.deepEqual(Object.keys(FICHAS), NIVELES_INTRUSO);
+  const formas = new Set(Object.values(REPARTO).flatMap((r) => Object.values(r).flat()));
+  assert.deepEqual([...formas].sort(), Object.keys(FICHAS).sort());
 });
 
-test('el reparto de 3, 5 y 8 retos: los niveles de números empiezan con dibujos; MEZCLA alterna sin tres reglas seguidas', () => {
+// Lo que añade cada nivel a lo anterior (su tipo nuevo) y el puente: la versión fácil de su regla que sale justo antes.
+const NUEVO = { 'una-decena': 'una-decena', decenas: 'decenas', pasajeros: 'parejas', 'par-impar': 'pares', cien: 'cien' };
+const PUENTE = { decenas: 'una-decena', pares: 'parejas', cien: 'decenas' };
+const ANTERIORES = {
+  'una-decena': [], decenas: ['una-decena'], pasajeros: ['una-decena', 'decenas'], 'par-impar': ['una-decena', 'decenas', 'parejas'], cien: ['decenas', 'pares', 'parejas', 'una-decena'],
+};
+
+test('el reparto de 3, 5 y 8 retos: dibujos donde toca, el tipo nuevo 1 / 2 / 3 veces (nunca el primero de números) y el resto de niveles anteriores', () => {
   for (const nivel of NIVELES_INTRUSO) {
     for (const retos of [3, 5, 8]) {
       const formas = REPARTO[nivel][retos];
@@ -36,16 +45,19 @@ test('el reparto de 3, 5 y 8 retos: los niveles de números empiezan con dibujos
       if (nivel === 'dibujos') continue;
       const dibujos = formas.map((f, i) => (DIBUJOS.includes(f) ? i : -1)).filter((i) => i >= 0);
       assert.deepEqual(dibujos, retos === 8 ? [0, 4] : [0], `${nivel} ${retos}: dibujos en el primero (y en el quinto con 8)`);
-      assert.ok(!formas.includes('sitios'));
+      assert.ok(formas.every((f, i) => i > 0 || f === 'grupos'));
+      const nuevo = NUEVO[nivel];
+      const delNivel = formas.filter((f) => f === nuevo).length;
+      if (nivel === 'una-decena') { // no tiene tipo anterior de números: casi todo es suyo
+        assert.equal(delNivel, retos - dibujos.length);
+        continue;
+      }
+      assert.equal(delNivel, { 3: 1, 5: 2, 8: 3 }[retos], `${nivel} ${retos}`);
+      assert.notEqual(formas.find((f) => !DIBUJOS.includes(f)), nuevo, 'el primero de números no es el nuevo');
+      assert.ok(formas.every((f) => f === nuevo || DIBUJOS.includes(f) || ANTERIORES[nivel].includes(f)), `${nivel} ${retos}: ${formas}`);
+      const puente = PUENTE[nuevo];
+      if (puente) assert.equal(formas[formas.indexOf(nuevo) - 1], puente, `${nivel} ${retos}: puente antes del primer reto nuevo`);
     }
-  }
-  for (const [nivel, forma] of [['una-decena', 'una-decena'], ['cien', 'cien'], ['pasajeros', 'parejas'], ['par-impar', 'pares']]) {
-    for (const formas of Object.values(REPARTO[nivel])) assert.ok(formas.every((f) => f === forma || f === 'grupos'), nivel);
-  }
-  for (const formas of Object.values(REPARTO.mezcla)) {
-    const reglas = formas.filter((f) => !DIBUJOS.includes(f)).map((f) => REGLA[f]);
-    reglas.forEach((r, i) => assert.ok(!(i >= 2 && r === reglas[i - 1] && r === reglas[i - 2])));
-    assert.ok(reglas.includes('paridad') && reglas.includes('decena'));
   }
 });
 
@@ -66,23 +78,13 @@ test('regla de oro en miles de retos de cada forma: un solo intruso por la regla
     for (let i = 0; i < MUCHOS; i++) {
       const { fichas, intruso } = nuevoReto(forma, nivel, [], azar);
       const regla = REGLA[forma];
-      assert.equal(fichas.length, FICHAS[nivel]);
+      assert.equal(fichas.length, FICHAS[forma]);
       assert.equal(new Set(fichas).size, fichas.length, 'sin repetidos');
       assert.ok(fichas.includes(intruso));
       assert.deepEqual(solitarios(fichas, regla), [intruso], `${forma}: ${fichas}`);
       assert.deepEqual(solitarios(fichas, regla === 'paridad' ? 'decena' : 'paridad'), [], `${forma}: ${fichas}`);
       assert.ok(!solitarios(fichas, 'cero').includes(intruso), `${forma}: ${fichas} / ${intruso} se delata por acabar en 0`);
     }
-  }
-});
-
-test('la forma pares dentro de MEZCLA lleva 8 fichas y cumple la regla de oro', () => {
-  const azar = azarCon(5);
-  for (let i = 0; i < MUCHOS; i++) {
-    const { fichas, intruso } = nuevoReto('pares', 'mezcla', [], azar);
-    assert.equal(fichas.length, 8);
-    assert.deepEqual(solitarios(fichas, 'paridad'), [intruso]);
-    assert.deepEqual(solitarios(fichas, 'decena'), []);
   }
 });
 

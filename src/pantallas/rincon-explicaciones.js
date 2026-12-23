@@ -12,7 +12,7 @@ export const NIVEL = {
   robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
   tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
   sumas: { 'hasta-10-poco': '10 FÁCIL', 'hasta-10': 'HASTA 10', 'pasar-10': 'PASAR 10', 'hasta-20': 'HASTA 20' },
-  intruso: { dibujos: 'DIBUJOS', 'una-decena': 'MISMA DECENA', decenas: 'DECENAS', cien: 'PASAR 100', pasajeros: 'PAREJAS', 'par-impar': 'PARES', mezcla: 'MEZCLA' },
+  intruso: { dibujos: 'DIBUJOS', 'una-decena': 'MISMA DECENA', decenas: 'DECENAS', pasajeros: 'PAREJAS', 'par-impar': 'PARES', cien: 'PASAR 100' },
   mayor: { vagones: 'CON VAGONES', 'hasta-29': 'HASTA 29', decenas: 'DECENAS', cien: 'PASAR 100' },
   primera: { facil: 'FÁCIL', dificil: 'DIFÍCIL' },
 };
@@ -109,15 +109,14 @@ export const JUEGO = {
     },
   },
   intruso: {
-    intro: 'Una ficha sobra. Con números, el primero es de dibujos y no cuenta.',
+    intro: 'Una ficha sobra. Cada nivel trae lo anterior y algo nuevo. Con números, los de dibujos no cuentan.',
     niveles: {
-      dibujos: 'cuatro dibujos del mismo grupo y uno que no.',
+      dibujos: 'cuatro del mismo grupo y uno que no.',
       'una-decena': 'cinco de una decena y uno lejano.',
-      decenas: 'del 10 al 99, algunos con trampa.',
-      cien: 'de 90 a 120.',
-      pasajeros: 'del 1 al 9.',
-      'par-impar': 'un impar entre pares.',
-      mezcla: 'todo mezclado.',
+      decenas: 'más: decenas con trampa (29 entre los 30).',
+      pasajeros: 'más: par e impar con pasajeros.',
+      'par-impar': 'más: par e impar sin dibujo.',
+      cien: 'más: de 90 a 120.',
     },
   },
   mayor: {

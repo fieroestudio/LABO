@@ -161,7 +161,6 @@ const PANTALLAS = [
   { nombre: 'el intruso: parejas, acierto con el por qué', montar: 'intruso-parejas-completo', pasos: ['JUGAR'] },
   { nombre: 'el intruso: pares (misma decena)', montar: 'intruso-pares', pasos: ['JUGAR'] },
   { nombre: 'el intruso: pares con la pista (última cifra y pasajeros)', montar: 'intruso-pares-ayuda', pasos: ['JUGAR'] },
-  { nombre: 'el intruso: pares con 8 fichas y la pista (mezcla)', montar: 'intruso-pares-mezcla', pasos: ['JUGAR'] },
   { nombre: 'el intruso: decenas, 8 fichas', montar: 'intruso-decenas', pasos: ['JUGAR'] },
   { nombre: 'el intruso: decenas con la pista (primera cifra)', montar: 'intruso-decenas-ayuda', pasos: ['JUGAR'] },
   { nombre: 'el intruso: decenas, acierto con el por qué', montar: 'intruso-decenas-completo', pasos: ['JUGAR'] },
@@ -218,7 +217,7 @@ const PANTALLAS = [
   { nombre: 'rincón: ajuste de robot con ver el camino activado', ajustes: { robot: 'obstaculos', robotCamino: 'si' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 5 }] },
   { nombre: 'rincón: ajuste de tren', ajustes: { tren: 'decenas' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 6 }] },
   { nombre: 'rincón: ajuste de sube y baja', ajustes: { sumas: 'pasar-10' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 7 }] },
-  { nombre: 'rincón: ajuste de el intruso', ajustes: { intruso: 'mezcla' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 8 }] },
+  { nombre: 'rincón: ajuste de el intruso (pasar 100)', ajustes: { intruso: 'cien' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 8 }] },
   { nombre: 'rincón: ajuste de el intruso (misma decena)', ajustes: { intruso: 'una-decena' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 8 }] },
   { nombre: 'rincón: ajuste de mayor o menor', ajustes: { mayor: 'cien' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 9 }] },
   { nombre: 'rincón: ajuste de la primera letra', ajustes: { primera: 'dificil' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 10 }] },
@@ -513,7 +512,6 @@ async function montar(cual) {
       unadecena: reto('una-decena', [10, 11, 12, 13, 16, 9], 9),
       parejas: reto('parejas', [4, 8, 7, 2, 6], 7),
       pares: reto('pares', [34, 38, 31, 32, 36, 30], 31),
-      paresMezcla: reto('pares', [34, 38, 31, 32, 36, 37, 39, 35], 31),
       decenas: reto('decenas', [34, 31, 39, 43, 36, 30, 38, 33], 43),
       parejasAyuda: reto('parejas', [9, 2, 4, 6, 8], 9),
       cien: reto('cien', [100, 105, 99, 109, 101, 107, 103, 108], 99),
@@ -521,9 +519,9 @@ async function montar(cual) {
       sitios: reto('sitios', ['PEZ', 'MEDUSA', 'CEBRA', 'DELFIN', 'PULPO'], 'CEBRA', { pista: ['PEZ', 'PULPO'] }),
     };
     const [forma, variante] = cual.slice('intruso-'.length).split('-');
-    const nivelDe = (f) => (variante === 'numeros' ? 'una-decena' : variante === 'mezcla' ? 'mezcla' : { grupos: 'dibujos', sitios: 'dibujos', parejas: 'pasajeros', pares: 'par-impar', unadecena: 'una-decena' }[f] ?? f);
-    const extra = variante === 'ayuda' || variante === 'mezcla' ? { fallos: 2 } : variante === 'completo' ? { colocada: true } : variante === 'numeros' ? { deOtroNivel: true } : {};
-    const base = casos[forma === 'parejas' && variante === 'ayuda' ? 'parejasAyuda' : forma === 'pares' && variante === 'mezcla' ? 'paresMezcla' : forma];
+    const nivelDe = (f) => (variante === 'numeros' ? 'una-decena' : { grupos: 'dibujos', sitios: 'dibujos', parejas: 'pasajeros', pares: 'par-impar', unadecena: 'una-decena' }[f] ?? f);
+    const extra = variante === 'ayuda' ? { fallos: 2 } : variante === 'completo' ? { colocada: true } : variante === 'numeros' ? { deOtroNivel: true } : {};
+    const base = casos[forma === 'parejas' && variante === 'ayuda' ? 'parejasAyuda' : forma];
     const tanda = { indice: 1, terminada: false, conPista: 0, propuesta: logica.PROPUESTAS[0], nivel: nivelDe(forma), formas: logica.REPARTO[nivelDe(forma)][8], usados: [], temas: [], reto: { ...base, ...extra } };
     app.replaceChildren();
     intruso(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { intruso: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { intruso: { nivel: nivelDe(forma) } } } });
