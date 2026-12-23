@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NIVELES } from '../../../src/datos/progreso.js';
 import {
-  asientosPista, avanzar, cifrasPista, consigna, esTrampa, marca, nuevaTanda, nuevoReto, PROPUESTAS, RANGO, REPARTO, retoCompleto, retosHechos, SIGNOS,
+  asientosPista, avanzar, cifrasPista, consigna, DIFICILES, esTrampa, marca, nuevaTanda, nuevoReto, PROPUESTAS, RANGO, REPARTO, retoCompleto, retosHechos, retosPropios, SIGNOS,
   siguienteJugada, soltar, totalRetos,
 } from '../../../src/juegos/mayor/logica.js';
 
@@ -193,7 +193,7 @@ test('los asientos de la pista: los pasajeros que sobran del vagón más lleno; 
 
 test('la marca: nada hasta 2 fallos; luego asientos (vagones) o cifras; nunca dice el signo; con el reto hecho se enciende', () => {
   const base = { a: 7, b: 4, signo: '>', fallos: 0, colocada: false };
-  const marcaDe = (nivel, extra) => marca({ nivel, reto: { ...base, ...extra } });
+  const marcaDe = (nivel, extra) => marca({ reto: { ...base, nivel, ...extra } });
   assert.equal(marcaDe('vagones', {}), null);
   assert.equal(marcaDe('vagones', { fallos: 1 }), null);
   assert.deepEqual(marcaDe('vagones', { fallos: 2 }), { tipo: 'asientos', a: [4, 5, 6], b: [] });
@@ -241,4 +241,61 @@ test('la consigna y las propuestas; una tanda desconocida da error', () => {
   assert.throws(() => nuevaTanda({ retos: 4 }));
   assert.throws(() => nuevaTanda({ retos: 3, nivel: 'imposible' }));
   assert.equal(nuevoReto('=', 'vagones', [], azarCon(1)).a, nuevoReto('=', 'vagones', [], azarCon(1)).b);
+});
+
+// ---------- retos del nivel siguiente (solo cuando le va bien) ----------
+
+test('sin `conDificiles` ninguno es de otro nivel; en PASAR 100 tampoco hay (no hay nivel siguiente)', () => {
+  const azar = azarCon(31);
+  for (const nivel of NIVELES_MAYOR) {
+    for (const retos of TAMANOS) {
+      for (let i = 0; i < 200; i++) {
+        const { retos: hechos, tanda } = jugar({ retos, nivel, conDificiles: nivel === 'cien' }, azar);
+        assert.ok(hechos.every((r) => r.nivel === nivel && !r.deOtroNivel), `${nivel}`);
+        assert.equal(retosPropios(tanda), retos);
+      }
+    }
+  }
+});
+
+test('con `conDificiles`: 1 en 3 y en 5, 2 en 8; nunca el primero, nunca con =, en 8 nunca seguidos; son del nivel siguiente', () => {
+  const azar = azarCon(32);
+  for (const nivel of ['vagones', 'hasta-29', 'decenas']) {
+    const arriba = NIVELES_MAYOR[NIVELES_MAYOR.indexOf(nivel) + 1];
+    for (const retos of TAMANOS) {
+      for (let i = 0; i < MUCHAS; i++) {
+        const { retos: hechos, tanda } = jugar({ retos, nivel, conDificiles: true }, azar);
+        const dificiles = hechos.map((r, n) => (r.deOtroNivel ? n : -1)).filter((n) => n >= 0);
+        assert.equal(dificiles.length, DIFICILES[retos], `${nivel} ${retos}`);
+        assert.ok(!dificiles.includes(0));
+        assert.ok(dificiles.every((n) => hechos[n].signo !== '=' && hechos[n].nivel === arriba));
+        assert.ok(dificiles.every((n, k) => k === 0 || n - dificiles[k - 1] > 1));
+        assert.ok(hechos.every((r, n) => dificiles.includes(n) || r.nivel === nivel));
+        const [desde, hasta] = RANGO[arriba];
+        assert.ok(dificiles.every((n) => hechos[n].a >= desde && hechos[n].a <= hasta && hechos[n].b >= desde && hechos[n].b <= hasta));
+        assert.equal(retosPropios(tanda), retos - DIFICILES[retos]);
+        assert.ok(!hechos.some((_, n) => n >= 2 && [0, 1, 2].every((k) => hechos[n - k].signo === hechos[n].signo)), 'tres signos seguidos');
+      }
+    }
+  }
+});
+
+test('el reto difícil de CON VAGONES es de HASTA 29: su marca es de cifras, no de asientos', () => {
+  const azar = azarCon(33);
+  const { retos } = jugar({ retos: 8, nivel: 'vagones', conDificiles: true }, azar);
+  for (const reto of retos) assert.equal(marca({ reto: { ...reto, fallos: 2 } }).tipo, reto.deOtroNivel ? 'cifras' : 'asientos');
+});
+
+test('un reto difícil no cuenta para la dificultad automática: ni él ni su pista', () => {
+  const azar = azarCon(34);
+  let tanda = nuevaTanda({ retos: 3, nivel: 'hasta-29', conDificiles: true, azar });
+  const fallar = (t) => { let r = t; for (let i = 0; i < 2; i++) r = soltar(r, SIGNOS.find((s) => s !== r.reto.signo)).tanda; return r; };
+  while (!tanda.terminada) {
+    const difícil = tanda.reto.deOtroNivel;
+    const antes = tanda.conPista;
+    tanda = avanzar(soltar(fallar(tanda), tanda.reto.signo).tanda, azar);
+    assert.equal(tanda.conPista, difícil ? antes : antes + 1);
+  }
+  assert.equal(tanda.conPista, 2);
+  assert.equal(retosPropios(tanda), 2);
 });

@@ -172,6 +172,8 @@ const PANTALLAS = [
   { nombre: 'mayor o menor: decenas con la pista (primera cifra)', montar: 'mayor-decenas-ayuda', pasos: ['JUGAR'] },
   { nombre: 'mayor o menor: decenas, acierto con el por qué', montar: 'mayor-decenas-completo', pasos: ['JUGAR'] },
   { nombre: 'mayor o menor: decenas iguales con el por qué (todas las cifras)', montar: 'mayor-decenas-iguales-completo', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: reto difícil en CON VAGONES (sin vagones ni puntos)', montar: 'mayor-dificil-de-vagones', pasos: ['JUGAR'] },
+  { nombre: 'mayor o menor: reto difícil en CON VAGONES, la pista (cifras)', montar: 'mayor-dificil-de-vagones-ayuda', pasos: ['JUGAR'] },
   { nombre: 'mayor o menor: cien, 99 y 101', montar: 'mayor-cien', pasos: ['JUGAR'] },
   { nombre: 'mayor o menor: cien con la pista (la cifra que sobra)', montar: 'mayor-cien-ayuda', pasos: ['JUGAR'] },
   { nombre: 'mayor o menor: cien, 110 y 101, acierto con el por qué', montar: 'mayor-cien-completo', pasos: ['JUGAR'] },
@@ -525,14 +527,15 @@ async function montar(cual) {
     const casos = { // nombre del caso → nivel y números
       vagones: ['vagones', 7, 4], 'vagones-10': ['vagones', 10, 3], 'vagones-iguales': ['vagones', 5, 5], hasta29: ['hasta-29', 9, 15], decenas: ['decenas', 29, 31],
       'decenas-iguales': ['decenas', 47, 47], cien: ['cien', 99, 101], 'cien-completo': ['cien', 110, 101],
+      'dificil-de-vagones': ['hasta-29', 9, 15, 'vagones'], // un reto de HASTA 29 en una tanda de CON VAGONES: sin vagones y sin puntos
     };
     const variante = /-(ayuda|completo)$/.exec(cual)?.[1];
     const clave = cual.slice('mayor-'.length);
-    const [nivel, a, b] = casos[clave.endsWith('-completo') && clave !== 'cien-completo' ? clave.replace(/-completo$/, '') : clave.replace(/-ayuda$/, '')];
-    const reto = { a, b, signo: a > b ? '>' : a < b ? '<' : '=', colocada: variante === 'completo', fallos: variante === 'ayuda' ? 2 : 0 };
-    const tanda = { ...logica.nuevaTanda({ retos: 8, nivel }), indice: 1, reto };
+    const [nivel, a, b, nivelTanda = nivel] = casos[clave.endsWith('-completo') && clave !== 'cien-completo' ? clave.replace(/-completo$/, '') : clave.replace(/-ayuda$/, '')];
+    const reto = { a, b, signo: a > b ? '>' : a < b ? '<' : '=', nivel, deOtroNivel: nivel !== nivelTanda, colocada: variante === 'completo', fallos: variante === 'ayuda' ? 2 : 0 };
+    const tanda = { ...logica.nuevaTanda({ retos: 8, nivel: nivelTanda }), indice: 1, reto };
     app.replaceChildren();
-    mayor(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { mayor: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { mayor: { nivel } } } });
+    mayor(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { mayor: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { mayor: { nivel: nivelTanda } } } });
   }
   if (cual === 'brocha-sin-monstruo') {
     const { brochaGorda } = await import('./src/juegos/brocha/pantalla.js');
