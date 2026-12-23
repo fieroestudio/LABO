@@ -17,10 +17,10 @@ function ojos(lado) {
   }).join('');
 }
 
-// estado: 'reposo' en la bandeja, 'arrastrada' en el aire, 'encajada' en su hueco.
-export function fichaLetra({ letra, lado, estado = 'reposo', fondo = 'papel' }) {
+// estado: 'reposo' en la bandeja, 'arrastrada' en el aire, 'encajada' en su hueco. `ayuda`: rodeada de caléndula (la pista de ortografía).
+export function fichaLetra({ letra, lado, estado = 'reposo', fondo = 'papel', ayuda = false }) {
   const texto = `<text x="${lado / 2}" y="${lado * 0.9}" font-size="${Math.round(lado * 0.55)}" fill="${PALETA.carbon[0]}" text-anchor="middle">${letra}</text>`;
-  return ficha({ recorte: recorte(lado), color: 'tomate', estado, fondo, pegatinas: ojos(lado) + texto });
+  return ficha({ recorte: recorte(lado), color: 'tomate', estado, fondo, ayuda, pegatinas: ojos(lado) + texto });
 }
 
 // El hueco vacío; con `ayuda`, rodeado de caléndula.

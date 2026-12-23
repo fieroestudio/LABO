@@ -1,8 +1,10 @@
 // LABO — La primera letra (modo del Taller): las palabras y las letras que pueden salir de trampa. Datos y funciones puras, sin DOM.
+// Dos mazos: PRIMERA (palabras que se distinguen de oído) y ORTOGRAFIA (la primera letra no se oye: H, B/V, C/Z, G/J; solo en DIFÍCIL).
 // Cada palabra: `clave` (sin tildes: es la del dibujo y la que se compara con las letras), `texto` (con tildes: lo que se lee y se dice)
 // y `nunca`: letras que no pueden salir de trampa porque el dibujo tiene otro nombre (ISLA también es PALMERA: nunca la P).
-// Regla de oro (con test): una trampa nunca suena igual que la buena en esa posición. Eso sería ortografía (¿G o J?, ¿B o V?), que no se
+// Regla de oro de PRIMERA (con test): una trampa nunca suena igual que la buena en esa posición. Eso sería ortografía (¿G o J?, ¿B o V?), que no se
 // deduce de oído, y el niño fallaría sin poder pensar. Solo se pone de trampa lo que se distingue al oír (E/I, P/B) o a la vista (B/D).
+// Solo los retos de ORTOGRAFIA (DIFÍCIL) llevan a propósito una única letra que suena igual: su gemela.
 
 import { barajar, elegir } from '../../datos/azar.js';
 import { PALABRAS } from './palabras.js';
@@ -13,24 +15,43 @@ const SIN_PRIMERA = 'HUEVO HELADO HOJA CEBRA CERDO VELA VASO VACA QUESO LLAVE JI
 // Otro nombre posible del dibujo: las letras por las que empieza no pueden salir de trampa.
 const NUNCA = {
   PINO: 'A', TARTA: 'P', COCHE: 'A', CUBO: 'B', PELOTA: 'B', GLOBO: 'B', SOBRE: 'C', POLLO: 'G', GRIFO: 'F', GAFAS: 'L',
-  SAPO: 'R', RANA: 'S', COHETE: 'N',
+  SAPO: 'R', RANA: 'S', COHETE: 'N', HUCHA: 'C', VOLCAN: 'M',
 };
 
 const NUEVAS = [
   ['IGLU', 'IGLÚ', 'C'], ['ISLA', 'ISLA', 'P'], ['IMAN', 'IMÁN', ''], ['ESTRELLA', 'ESTRELLA', ''], ['ERIZO', 'ERIZO', ''],
   ['ELEFANTE', 'ELEFANTE', ''], ['UNICORNIO', 'UNICORNIO', 'C'], ['AVION', 'AVIÓN', ''], ['ARANA', 'ARAÑA', ''], ['ARBOL', 'ÁRBOL', 'P'],
   ['DIENTE', 'DIENTE', 'M'], ['DELFIN', 'DELFÍN', ''], ['DINOSAURIO', 'DINOSAURIO', ''], ['NIDO', 'NIDO', ''], ['NARANJA', 'NARANJA', ''],
+  ['RATON', 'RATÓN', ''], ['RUEDA', 'RUEDA', ''], ['LEON', 'LEÓN', ''], ['LIMON', 'LIMÓN', ''],
 ];
 
-// Las 75 palabras: 60 del Taller y 15 con dibujo nuevo.
+// Las 79 palabras de oído: 60 del Taller y 19 con dibujo nuevo.
 export const PRIMERA = [
   ...PALABRAS.filter((p) => !SIN_PRIMERA.includes(p.texto)).map(({ texto }) => ({ clave: texto, texto, nunca: NUNCA[texto] ?? '' })),
   ...NUEVAS.map(([clave, texto, nunca]) => ({ clave, texto, nunca })),
 ];
 
-// El texto con tildes de una palabra de PRIMERA a partir de su clave.
-const TEXTO_DE = new Map(PRIMERA.map((p) => [p.clave, p.texto]));
+// Las 18 palabras de ortografía: [clave, texto, gemela]. La gemela es la única otra letra de la bandeja que suena igual al principio
+// (VACA: la B; HUCHA: la U, que es lo que se oye). Un reto de ortografía lleva la buena, su gemela y cuatro que no suenan a nada de eso.
+// Sin LLAVE: su primera letra es LL y el hueco es de una sola letra. Sin QUESO: su gemela sería la K, que no se trabaja.
+const ORTO = [
+  ['VACA', 'VACA', 'B'], ['VASO', 'VASO', 'B'], ['VELA', 'VELA', 'B'], ['VOLCAN', 'VOLCÁN', 'B'], ['VENTANA', 'VENTANA', 'B'],
+  ['BOTA', 'BOTA', 'V'], ['BARCO', 'BARCO', 'V'], ['BRUJA', 'BRUJA', 'V'],
+  ['HUEVO', 'HUEVO', 'U'], ['HUCHA', 'HUCHA', 'U'], ['HUESO', 'HUESO', 'U'], ['HOJA', 'HOJA', 'O'], ['HORMIGA', 'HORMIGA', 'O'],
+  ['HELADO', 'HELADO', 'E'], ['HELICOPTERO', 'HELICÓPTERO', 'E'],
+  ['JIRAFA', 'JIRAFA', 'G'], ['CEBRA', 'CEBRA', 'Z'], ['CERDO', 'CERDO', 'Z'],
+];
+export const ORTOGRAFIA = ORTO.map(([clave, texto, gemela]) => ({ clave, texto, gemela, nunca: NUNCA[clave] ?? '' }));
+
+// El texto con tildes de una palabra a partir de su clave.
+const TEXTO_DE = new Map([...PRIMERA, ...ORTOGRAFIA].map((p) => [p.clave, p.texto]));
 export const textoDe = (clave) => TEXTO_DE.get(clave);
+
+// La palabra de un reto: BOTA, BARCO y BRUJA están en los dos mazos, con distinta trampa.
+export const palabraDe = (clave, tipo) => (tipo === 'ortografia' ? ORTOGRAFIA : PRIMERA).find((p) => p.clave === clave);
+
+// Cuántas trampas lleva un reto (la bandeja es la buena y estas): 4 letras en FÁCIL, 6 en DIFÍCIL y en ortografía.
+export const TRAMPAS = { facil: 3, dificil: 5, ortografia: 5 };
 
 // Las letras de relleno posibles (las del Taller). Q, V y W solo salen de trampa de forma (P–Q, A–V, M–W).
 export const LETRAS = [...'ABCDEFGILMNOPRSTUZ'];
@@ -68,20 +89,36 @@ export function suenaIgual(inicial, trampa, siguiente) {
 // ¿No puede acompañar a la buena en esta palabra? Si suena igual (la H también) o es de las de `nunca`.
 const prohibida = ({ clave, nunca }, letra) => nunca.includes(letra) || suenaIgual(clave[0], letra, clave[1]);
 
-// Las dos trampas de un reto: en FÁCIL una que suena parecido y otra lejana (ni suena ni se parece); en DIFÍCIL una que suena parecido y otra de forma parecida.
-// `azar` es una función () => número en [0, 1). Devuelve las letras, sin la buena y sin barajar.
+const lejanasDe = (palabra) => {
+  const inicial = palabra.clave[0];
+  const parecidas = new Set([...(SONIDO[inicial] ?? []), ...(FORMA[inicial] ?? [])]);
+  return LETRAS.filter((l) => !prohibida(palabra, l) && !parecidas.has(l));
+};
+
+// Las trampas de un reto de oído, sin la buena y sin barajar. `azar` es una función () => número en [0, 1).
+//   FÁCIL (bandeja de 4): una que suena parecido y dos lejanas (ni suena ni se parece).
+//   DIFÍCIL (bandeja de 6): hasta dos que suenan parecido y hasta dos de forma parecida (al menos una de cada); las que falten, lejanas.
 export function trampasDe(palabra, nivel, azar) {
   const inicial = palabra.clave[0];
-  const vale = (letra) => !prohibida(palabra, letra);
-  const sonido = (SONIDO[inicial] ?? []).filter(vale);
-  const forma = (FORMA[inicial] ?? []).filter(vale);
+  const sonido = barajar((SONIDO[inicial] ?? []).filter((l) => !prohibida(palabra, l)), azar);
+  const lejanas = barajar(lejanasDe(palabra), azar);
   if (nivel === 'dificil') {
+    const forma = barajar((FORMA[inicial] ?? []).filter((l) => !prohibida(palabra, l)), azar);
     const pares = sonido.flatMap((s) => forma.filter((f) => f !== s).map((f) => [s, f]));
     if (pares.length === 0) throw new Error(`${palabra.clave}: sin trampas de sonido y forma`);
-    return elegir(pares, azar);
+    const [s, f] = elegir(pares, azar);
+    const otraS = sonido.find((l) => l !== s && l !== f);
+    const otraF = forma.find((l) => l !== s && l !== f && l !== otraS);
+    const parecidas = [s, f, otraS, otraF].filter(Boolean);
+    return [...parecidas, ...lejanas.slice(0, TRAMPAS.dificil - parecidas.length)];
   }
-  const parecidas = new Set([...(SONIDO[inicial] ?? []), ...(FORMA[inicial] ?? [])]);
-  const lejanas = LETRAS.filter((l) => vale(l) && !parecidas.has(l));
-  if (sonido.length === 0 || lejanas.length === 0) throw new Error(`${palabra.clave}: sin trampas de sonido y lejana`);
-  return [elegir(sonido, azar), elegir(barajar(lejanas, azar), azar)];
+  if (sonido.length === 0) throw new Error(`${palabra.clave}: sin trampa de sonido`);
+  return [sonido[0], ...lejanas.slice(0, TRAMPAS.facil - 1)];
+}
+
+// Las trampas de un reto de ortografía: su gemela y cuatro letras que no suenan igual que la buena ni que la gemela, ni son de `nunca`.
+export function trampasDeOrtografia(palabra, azar) {
+  const { clave, gemela } = palabra;
+  const lejanas = LETRAS.filter((l) => l !== gemela && !prohibida(palabra, l) && !suenaIgual(gemela, l, clave[1]));
+  return [gemela, ...barajar(lejanas, azar).slice(0, TRAMPAS.ortografia - 1)];
 }

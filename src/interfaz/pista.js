@@ -10,9 +10,10 @@ export const hayPista = (reto) => reto.fallos >= FALLOS_PARA_PISTA;
 // `reto.conPista` guarda ese recuerdo; hay que pasarlo al reto nuevo cuando se reinician los fallos.
 export const fuePista = (reto) => Boolean(reto.conPista) || hayPista(reto);
 
-// Para la dificultad automática: `retos` de la tanda y cuántos llegaron a tener pista (un reto con 3 fallos cuenta una vez).
+// Para la dificultad automática: `retos` de la tanda que cuentan (quien llama ya descontó los de otro nivel) y cuántos llegaron a tener pista (un reto con 3 fallos cuenta una vez).
 // Solo vale con la tanda terminada (`avanzar` suma el último reto al cerrarla).
 export const resumenTanda = (tanda, retos) => ({ retos, conPista: tanda.conPista });
 
 // Los retos con pista de la tanda contando el que se deja (se llama al pasar al reto siguiente).
-export const pistasTrasReto = (tanda) => tanda.conPista + Number(fuePista(tanda.reto));
+// Un reto «de otro nivel» (`reto.deOtroNivel`: uno más difícil que el nivel del niño, o de ortografía) no cuenta: la dificultad mide el nivel en el que está.
+export const pistasTrasReto = (tanda) => tanda.conPista + Number(!tanda.reto.deOtroNivel && fuePista(tanda.reto));
