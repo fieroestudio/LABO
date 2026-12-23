@@ -10,7 +10,8 @@ export const hayPista = (reto) => reto.fallos >= FALLOS_PARA_PISTA;
 // `reto.conPista` guarda ese recuerdo; hay que pasarlo al reto nuevo cuando se reinician los fallos.
 export const fuePista = (reto) => Boolean(reto.conPista) || hayPista(reto);
 
-// Para la dificultad automática: `retos` de la tanda que cuentan (quien llama ya descontó los de otro nivel) y cuántos llegaron a tener pista (un reto con 3 fallos cuenta una vez).
+// Para la dificultad automática: `retos` es la tanda ENTERA (también los de otro nivel) y `conPista`, cuántos retos propios llegaron a tener pista (un reto con 3 fallos cuenta una vez).
+// Así la tanda solo baja de nivel con pistas en la mitad de todos sus retos: los difíciles de regalo no cuentan, ni sus pistas, y tampoco abaratan la bajada.
 // Solo vale con la tanda terminada (`avanzar` suma el último reto al cerrarla).
 export const resumenTanda = (tanda, retos) => ({ retos, conPista: tanda.conPista });
 

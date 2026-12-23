@@ -18,7 +18,7 @@ import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { huecoNumero, tarjeta } from '../../interfaz/vagon.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { registrarTanda } from '../../datos/progreso.js';
-import { avanzar, consigna as consignaDe, conDibujos, marca as marcaDe, marcados, nuevaTanda, retoCompleto, retosHechos, retosPropios, siguienteJugada, soltar, totalRetos } from './logica.js';
+import { avanzar, consigna as consignaDe, conDibujos, marca as marcaDe, marcados, nuevaTanda, retoCompleto, retosHechos, siguienteJugada, soltar, totalRetos } from './logica.js';
 import { fichaDibujo, fichaIntruso, marcarCifras, medidasRejilla } from './ficha.js';
 
 const CLAVE_VISTO = 'intruso';
@@ -45,7 +45,7 @@ export function intruso(contenedor, { ancho, ir, estado, almacen, perfil, ajuste
       if (!estado.finSonado) {
         estado.finSonado = true;
         finalDeTanda();
-        registrarTanda(almacen, perfil.id, ajustes.progreso, 'intruso', resumenTanda(tanda, retosPropios(tanda)));
+        registrarTanda(almacen, perfil.id, ajustes.progreso, 'intruso', resumenTanda(tanda, totalRetos(tanda)));
       }
       contenedor.append(finDeTanda({ ancho, color: 'cobalto', propuesta: tanda.propuesta, alCasa: () => ir('casa'), alOtra: () => ir('intruso') }));
       return () => {};

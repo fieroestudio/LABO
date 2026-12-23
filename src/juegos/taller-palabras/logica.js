@@ -126,8 +126,8 @@ const CANDIDATAS_PRIMERA = comoCandidatas(PRIMERA);
 const CANDIDATAS_ORTOGRAFIA = comoCandidatas(ORTOGRAFIA);
 const inicialDe = ({ texto }) => texto[0];
 
-// Un reto de LA PRIMERA LETRA: un hueco y la bandeja con la buena y sus trampas (ver `primera.js`), barajadas. `tipo` es 'facil' (4 letras),
-// 'dificil' (6) o 'ortografia' (6: la buena, su gemela y cuatro más; `gemelas` son las dos que rodea la pista). Es «de otro nivel» si no es el de la tanda.
+// Un reto de LA PRIMERA LETRA: un hueco y la bandeja con la buena y sus trampas (ver `primera.js`), barajadas. `tipo` es 'facil' (6 letras),
+// 'dificil' (8) o 'ortografia' (8: la buena, su gemela y seis más; `gemelas` son las dos que rodea la pista). Es «de otro nivel» si no es el de la tanda.
 export function nuevoRetoPrimera(clave, tipo, azar, nivel = tipo) {
   const palabra = palabraDe(clave, tipo);
   const ortografia = tipo === 'ortografia';
@@ -197,8 +197,6 @@ export function nuevaTanda({ nivel = 'facil', azar = Math.random, retos = RETOS_
 
 // Retos de la tanda (los que eligió el ajuste al crearla).
 export const totalRetos = (tanda) => tanda.palabras.length;
-// Los retos que cuentan para la dificultad automática: los de otro nivel (LA PRIMERA LETRA) no cuentan, ni ellos ni su pista.
-export const retosPropios = (tanda) => totalRetos(tanda) - (tanda.tipos?.filter((tipo) => tipo !== tanda.nivel).length ?? 0);
 
 export const palabraActual = (tanda) => tanda.palabras[tanda.indice];
 

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NIVELES } from '../../../src/datos/progreso.js';
 import {
-  avanzar, consigna, decenaDe, esPar, FICHAS, marca, nuevaTanda, nuevoReto, PROPUESTAS, REGLA, REPARTO, retoCompleto, retosHechos, retosPropios, siguienteJugada, soltar,
+  avanzar, consigna, decenaDe, esPar, FICHAS, marca, nuevaTanda, nuevoReto, PROPUESTAS, REGLA, REPARTO, retoCompleto, retosHechos, siguienteJugada, soltar,
   solitarios, totalRetos,
 } from '../../../src/juegos/intruso/logica.js';
 
@@ -202,7 +202,6 @@ test('un reto de dibujos dentro de un nivel de números es de otro nivel: no cue
   for (const nivel of NIVELES_INTRUSO.filter((n) => n !== 'dibujos')) {
     for (const retos of [3, 5, 8]) {
       let tanda = nuevaTanda({ azar, retos, nivel });
-      assert.equal(retosPropios(tanda), retos - (retos === 8 ? 2 : 1), `${nivel} ${retos}`);
       assert.equal(tanda.reto.deOtroNivel, true, 'el primero es de dibujos');
       // Dos fallos en el reto de dibujos: no suman a la pista de la tanda.
       const otra = tanda.reto.fichas.find((f) => f !== tanda.reto.intruso);
@@ -214,7 +213,6 @@ test('un reto de dibujos dentro de un nivel de números es de otro nivel: no cue
   }
   const dibujos = nuevaTanda({ azar, retos: 5, nivel: 'dibujos' });
   assert.equal(dibujos.reto.deOtroNivel, false);
-  assert.equal(retosPropios(dibujos), 5, 'en DIBUJOS cuentan todos');
 });
 
 test('la mano fantasma enseña el intruso; con el reto hecho no hay jugada', () => {

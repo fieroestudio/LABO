@@ -61,7 +61,7 @@ const BASE = [
     juega: 'Una palabra sin dibujo con una letra que falta. El niño elige entre varias letras la que la completa.', preguntas: [] },
   { id: 'primera', area: 'letras', titulo: 'La primera letra',
     practica: 'Conciencia fonológica: reconocer con qué sonido empieza una palabra y relacionarlo con su letra.',
-    juega: 'Sale un dibujo (si el niño lo pide, suena su nombre) y arrastra al hueco la letra por la que empieza, entre cuatro (o seis en el nivel difícil, donde de vez en cuando la primera letra no se oye: B y V, H). Al acertar aparece la palabra escrita.', preguntas: [] },
+    juega: 'Sale un dibujo (si el niño lo pide, suena su nombre) y arrastra al hueco la letra por la que empieza, entre seis (u ocho en el nivel difícil, donde de vez en cuando la primera letra no se oye: B y V, H). Al acertar aparece la palabra escrita.', preguntas: [] },
   { id: 'eco', area: 'musica', titulo: 'Eco de ritmos',
     practica: 'Atención y memoria de secuencias de sonidos.',
     juega: 'Suena una secuencia con un instrumento (tambor, xilófono…) y el niño la repite tocando. Todo se entiende sin sonido salvo este juego, que avisa de que hay que subir el volumen.', preguntas: [] },

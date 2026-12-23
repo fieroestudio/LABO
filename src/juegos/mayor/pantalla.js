@@ -19,7 +19,7 @@ import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { ANCHO_VAGON, huecoNumero, tarjeta, vagonEnVia } from '../../interfaz/vagon.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { registrarTanda } from '../../datos/progreso.js';
-import { avanzar, consigna as consignaDe, marca as marcaDe, nuevaTanda, retoCompleto, retosHechos, retosPropios, SIGNOS, siguienteJugada, soltar, totalRetos } from './logica.js';
+import { avanzar, consigna as consignaDe, marca as marcaDe, nuevaTanda, retoCompleto, retosHechos, SIGNOS, siguienteJugada, soltar, totalRetos } from './logica.js';
 import { fichaSigno } from './ficha.js';
 
 const CLAVE_VISTO = 'mayor';
@@ -53,7 +53,7 @@ export function mayor(contenedor, { ancho, ir, estado, almacen, perfil, ajustes 
       if (!estado.finSonado) {
         estado.finSonado = true;
         finalDeTanda();
-        registrarTanda(almacen, perfil.id, ajustes.progreso, 'mayor', resumenTanda(tanda, retosPropios(tanda)));
+        registrarTanda(almacen, perfil.id, ajustes.progreso, 'mayor', resumenTanda(tanda, totalRetos(tanda)));
       }
       contenedor.append(finDeTanda({ ancho, color: 'cobalto', propuesta: tanda.propuesta, alCasa: () => ir('casa'), alOtra: () => ir('mayor') }));
       return () => {};
