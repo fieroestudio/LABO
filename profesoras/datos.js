@@ -48,7 +48,7 @@ const BASE = [
     juega: 'El niño coloca flechas en orden para llevar al robot hasta la meta y pulsa PLAY. Hay niveles con obstáculos. Las flechas son fijas: arriba es siempre arriba.',
     preguntas: [{ id: 'izqder', tipo: 'uno', texto: 'Izquierda y derecha a los 6 años', opciones: ['Lo dominan', 'Cuesta a muchos', 'Depende del niño'] }] },
   { id: 'intruso', area: 'numeros', titulo: 'El intruso',
-    practica: 'Clasificar números por familias (parejas, pares, decenas, pasar de 100) y también dibujos por grupos (animales, comida, vehículos…).',
+    practica: 'Clasificar números por familias (la misma decena, decenas, pasar de 100, parejas, pares) y también dibujos por grupos (animales, comida, vehículos…).',
     juega: 'Salen varias fichas; todas son de la misma familia o grupo menos una. El niño arrastra la que sobra al hueco.', preguntas: [] },
   { id: 'mayor', area: 'numeros', titulo: 'Mayor o menor',
     practica: 'Comparar números y entender mayor, menor e igual.',

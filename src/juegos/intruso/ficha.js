@@ -1,4 +1,4 @@
-// LABO — las fichas de El intruso: una tarjeta de papel con su número y, en PAREJAS, sus pasajeros sentados de dos en dos en columnas (como en la maqueta aprobada).
+// LABO — las fichas de El intruso: una tarjeta de papel con su número y, en PAREJAS (y en la pista de PARES), pasajeros sentados de dos en dos en columnas (como en la maqueta aprobada).
 // `marca` pega una pegatina caléndula detrás de lo que enseña la familia: cada pareja, la última cifra o la primera (o las dos primeras pasado 100).
 
 import { PALETA, cut, ficha, pegatina } from '../../recortes/recortes.js';
@@ -15,42 +15,43 @@ const LADO_PASAJERO_MAX = 14;
 // Cuántas cifras (de la izquierda) tiene la decena: la primera cifra, o las dos primeras pasado 100.
 const cifrasDecena = (valor) => (valor >= 100 ? 2 : 1);
 
-// Medidas de PAREJAS: el número arriba y los pasajeros debajo, en columnas de dos. `maximo` es el número mayor del reto: todas las fichas del reto
-// llevan pasajeros del mismo tamaño (el que cabe al mayor), centrados cada una en su ficha.
-export function medidasParejas(valor, ancho, alto, maximo = valor) {
+// Medidas de los pasajeros: el número arriba y los pasajeros (`cuenta`) debajo, en columnas de dos. `maximo` es la mayor cuenta del reto: todas las fichas del reto
+// llevan pasajeros del mismo tamaño (el que cabe a la mayor), centrados cada una en su ficha.
+export function medidasParejas(cuenta, ancho, alto, maximo = cuenta) {
   const tamano = Math.floor(Math.min(40, alto * 0.34));
   const arriba = RELLENO + tamano + 6;
-  const columnasMax = Math.ceil(maximo / 2);
+  const columnasMax = Math.max(1, Math.ceil(maximo / 2));
   const lado = Math.floor(Math.max(6, Math.min(LADO_PASAJERO_MAX, (ancho - 2 * RELLENO + HUECO_COLUMNA) / columnasMax - HUECO_COLUMNA, (alto - arriba - RELLENO - HUECO_FILA) / 2)));
-  const columnas = Math.ceil(valor / 2);
+  const columnas = Math.ceil(cuenta / 2);
   const bloque = columnas * (lado + HUECO_COLUMNA) - HUECO_COLUMNA;
   return { tamano, columnas, lado, arriba, x0: (ancho - bloque) / 2 };
 }
 
-function pasajeros(valor, ancho, alto, maximo, marcadas) {
-  const { lado, arriba, x0 } = medidasParejas(valor, ancho, alto, maximo);
+function pasajeros(cuenta, ancho, alto, maximo, marcadas) {
+  const { lado, arriba, x0 } = medidasParejas(cuenta, ancho, alto, maximo);
   const columna = (i) => x0 + i * (lado + HUECO_COLUMNA);
   const fila = (i) => arriba + i * (lado + HUECO_FILA);
   // Una pegatina por cada pareja completa (la columna con un solo pasajero, el que se queda sin pareja, no se marca).
   const parejas = marcadas
-    ? Array.from({ length: Math.floor(valor / 2) }, (_, i) => pegatina({
+    ? Array.from({ length: Math.floor(cuenta / 2) }, (_, i) => pegatina({
       recorte: cut('cuadrado', lado + 2 * AIRE_MARCA, 2 * lado + HUECO_FILA + 2 * AIRE_MARCA, { id: 'intruso/pareja' }),
       color: 'calendula', x: columna(i) - AIRE_MARCA, y: arriba - AIRE_MARCA,
     })).join('')
     : '';
   const radio = lado / 2;
-  const puntos = Array.from({ length: valor }, (_, i) => `<circle cx="${columna(Math.floor(i / 2)) + radio}" cy="${fila(i % 2) + radio}" r="${radio}" fill="${PALETA.chicle[0]}"/>`).join('');
+  const puntos = Array.from({ length: cuenta }, (_, i) => `<circle cx="${columna(Math.floor(i / 2)) + radio}" cy="${fila(i % 2) + radio}" r="${radio}" fill="${PALETA.chicle[0]}"/>`).join('');
   return parejas + puntos;
 }
 
-// El dibujo de una ficha. `forma`: 'parejas' lleva pasajeros (`maximo`: el mayor número del reto); las demás, solo el número. `marca`: 'parejas' | 'ultima' | 'decena' | null.
+// El dibujo de una ficha. `cuenta`: cuántos pasajeros lleva (PAREJAS: el número entero; la pista de PARES: su última cifra; null: ninguno) y `maximo` la mayor cuenta del reto.
+// `marca`: 'parejas' | 'ultima' | 'decena' | null; con pasajeros, 'parejas' y 'ultima' marcan cada pareja completa.
 // `estado`: reposo, arrastrada o encajada. Devuelve el SVG; `marcarCifras` completa las marcas de cifras una vez puesto en la página.
-export function fichaIntruso({ valor, ancho, alto, forma = 'plana', maximo = valor, marca = null, estado = 'reposo' }) {
-  const parejas = forma === 'parejas';
-  const tamano = parejas ? medidasParejas(valor, ancho, alto, maximo).tamano : letra(valor, ancho, alto);
-  const y = parejas ? RELLENO + tamano * 0.8 : alto / 2 + tamano * 0.35;
+export function fichaIntruso({ valor, ancho, alto, cuenta = null, maximo = cuenta, marca = null, estado = 'reposo' }) {
+  const conPasajeros = cuenta !== null;
+  const tamano = conPasajeros ? medidasParejas(cuenta, ancho, alto, maximo).tamano : letra(valor, ancho, alto);
+  const y = conPasajeros ? RELLENO + tamano * 0.8 : alto / 2 + tamano * 0.35;
   const numero = `<text class="intruso-numero" x="${ancho / 2}" y="${y}" font-size="${tamano}" fill="${TINTA}" text-anchor="middle">${valor}</text>`;
-  const pegatinas = (parejas ? pasajeros(valor, ancho, alto, maximo, marca === 'parejas') : '') + numero;
+  const pegatinas = (conPasajeros ? pasajeros(cuenta, ancho, alto, maximo, marca === 'parejas' || marca === 'ultima') : '') + numero;
   // Mismo recorte (id) que la tarjeta del Tren y de Sube y baja: la forma de la ficha es idéntica y no debe cambiar solo en uno.
   return ficha({ recorte: cut('cuadrado', ancho, alto, { id: 'tren/tarjeta' }), color: 'papel', estado, pegatinas });
 }

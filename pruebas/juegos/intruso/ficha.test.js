@@ -48,13 +48,18 @@ test('qué cifras se marcan: la última, la primera, las dos primeras pasado 100
 
 test('el dibujo: PAREJAS lleva un pasajero por unidad y una pegatina caléndula por pareja solo si se marca', () => {
   const caléndula = '#F5B82E';
-  const base = { valor: 7, ancho: 90, alto: 100, forma: 'parejas' };
+  const base = { valor: 7, ancho: 90, alto: 100, cuenta: 7 };
   const sin = fichaIntruso(base);
   const con = fichaIntruso({ ...base, marca: 'parejas' });
   assert.equal(sin.match(/<circle/g).length, 7);
   assert.ok(!sin.includes(caléndula));
   assert.equal(con.split(caléndula).length - 1, 3, 'tres parejas completas; el séptimo se queda solo');
-  assert.ok(!fichaIntruso({ ...base, forma: 'plana' }).includes('<circle'));
+  assert.ok(!fichaIntruso({ ...base, cuenta: null }).includes('<circle'));
+  // La pista de PARES: los pasajeros de la última cifra (34 → 4, en 2 parejas marcadas; 30 → ninguno).
+  const par = fichaIntruso({ valor: 34, ancho: 90, alto: 100, cuenta: 4, maximo: 9, marca: 'ultima' });
+  assert.equal(par.match(/<circle/g).length, 4);
+  assert.equal(par.split(caléndula).length - 1, 2);
+  assert.ok(!fichaIntruso({ valor: 30, ancho: 90, alto: 100, cuenta: 0, maximo: 9, marca: 'ultima' }).includes('<circle'));
 });
 
 test('rejilla de 5 dibujos: 3 + 2 en vertical y fichas de 72 como mínimo a 320 × 568; girado, de 72 si caben', () => {
