@@ -16,7 +16,7 @@ export const NIVELES = {
   robot: { lista: ['facil', 'normal', 'dificil', 'obstaculos'], porDefecto: 'normal' }, // 'obstaculos': nivel 2 con rocas y vallas
   tren: { lista: [99, 120, 'decenas'], porDefecto: 120 },                // hasta qué número llegan los retos; 'decenas': sube de 10 en 10 y camino de números
   sumas: { lista: ['hasta-10-poco', 'hasta-10', 'pasar-10', 'hasta-20'], porDefecto: 'hasta-10-poco' }, // Sube y baja: hasta qué total y si hay que pasar de 10
-  intruso: { lista: ['dibujos', 'parejas', 'pares', 'decenas', 'cien', 'mezcla'], porDefecto: 'dibujos' }, // El intruso: dibujos (grupos y sitios), parejas del 1 al 10, pares e impares, decenas, de 90 a 120 y mezcla
+  intruso: { lista: ['dibujos', 'una-decena', 'decenas', 'cien', 'pasajeros', 'par-impar', 'mezcla'], porDefecto: 'dibujos' }, // El intruso: dibujos, misma decena, decenas con trampa, de 90 a 120, parejas del 1 al 9 (pasajeros), par e impar y mezcla
   mayor: { lista: ['vagones', 'hasta-29', 'decenas', 'cien'], porDefecto: 'vagones' }, // Mayor o menor: del 0 al 10 con vagones, hasta 29, decenas con trampa y de 90 a 120
   primera: { lista: ['facil', 'dificil'], porDefecto: 'facil' }, // La primera letra: una trampa de sonido parecido y una lejana (fácil) o de forma parecida (difícil)
 };
@@ -28,8 +28,8 @@ export const bajaConPista = (retos) => Math.ceil(retos / 2); // 3 → 2, 5 → 3
 
 const clave = (perfilId) => `ajustes/progreso/${perfilId}`;
 
-// Niveles que cambiaron de nombre: lo guardado antes se lee con el nombre nuevo (el Taller de 9 letras, 'relleno', pasa a 'medio').
-const RENOMBRADOS = { taller: { relleno: 'medio' } };
+// Niveles que cambiaron de nombre: lo guardado antes se lee con el nombre nuevo (el Taller de 9 letras, 'relleno', pasa a 'medio'; El intruso: quien estaba en PAREJAS o PARES pasa a MISMA DECENA, que ahora va antes).
+const RENOMBRADOS = { taller: { relleno: 'medio' }, intruso: { parejas: 'una-decena', pares: 'una-decena' } };
 const nombreActual = (juego, nivel) => RENOMBRADOS[juego]?.[nivel] ?? nivel;
 
 const estadoAuto = (juego) => ({ modo: 'auto', minimo: NIVELES[juego].lista[0], nivel: NIVELES[juego].porDefecto, limpias: 0 });

@@ -1,11 +1,12 @@
 // LABO — El intruso (puerta Números y lógica): varias fichas con números, todas de la misma familia menos una; el niño arrastra el intruso al hueco.
 // Lógica pura (sin DOM, sin tiempos, sin guardado). `azar` es una función () => número en [0, 1): se inyecta para poder probar.
 // Una tanda es { indice, terminada, conPista, propuesta, nivel, formas, usados, reto }. Un reto es { forma, fichas, intruso, colocada, fallos }:
-//   `forma`: cómo se dibuja y qué se explica: 'parejas' (2-10 con pasajeros de dos en dos), 'pares' (cifras), 'decenas' (10-99) o 'cien' (90-120).
+//   `forma`: cómo se dibuja y qué se explica: 'parejas' (1-9 con pasajeros de dos en dos), 'pares' (cifras), 'una-decena' (cinco de la misma decena y uno lejano o de una cifra),
+//   'decenas' (10-99 con trampas) o 'cien' (90-120). Los niveles de números empiezan cada tanda con un reto de dibujos ('grupos'), de otro nivel: no cuenta para la dificultad automática.
 //   La regla en que se distingue el intruso sale de la forma (REGLA): 'paridad' (par / impar) o 'decena' (la primera cifra, o las dos primeras pasado 100).
 // Nivel DIBUJOS: las fichas son palabras (los dibujos del Taller): 'grupos' (cuatro del mismo grupo y un intruso) y 'sitios' (cuatro animales del mismo sitio y uno de otro).
 // Su regla de oro: ninguna otra etiqueta (grupo, sitio, otra lectura o color) la comparten justo cuatro de las cinco fichas.
-// Regla de oro (con test): con la regla del reto SOLO el intruso está solo en su grupo, y con la otra regla NINGUNA ficha está sola:
+// Regla de oro (con test): con la regla del reto SOLO el intruso está solo en su grupo, con la otra regla NINGUNA ficha está sola y por acabar en 0 el intruso tampoco:
 // no hay dos respuestas buenas y no se acierta mirando lo que no toca. Sin números repetidos en un reto ni el mismo reto dos veces en una tanda.
 
 import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
@@ -28,34 +29,48 @@ export const PROPUESTAS_DIBUJOS = [
 ];
 
 // Cuántas fichas lleva cada nivel (la forma 'pares' dentro de MEZCLA lleva las del nivel: 8). Con 9 no cabían a 72 px táctiles en un móvil girado de 568 de ancho: 8 son 2 × 4 girado y 3 × 3 (con la última fila de 2) en vertical.
-export const FICHAS = { dibujos: 5, parejas: 6, pares: 6, decenas: 8, cien: 8, mezcla: 8 };
+export const FICHAS = { dibujos: 5, 'una-decena': 6, decenas: 8, cien: 8, pasajeros: 5, 'par-impar': 6, mezcla: 8 };
 
-// Las formas de los retos de cada tanda según sus retos. En MEZCLA alternan las reglas sin que salgan tres seguidas de la misma.
+// Las formas de los retos de cada tanda según sus retos. En los niveles de números el primero (y el quinto con 8 retos) es de dibujos ('grupos'): recuerda qué es un intruso con algo que el niño entiende.
+// DECENAS mezcla retos fáciles ('una-decena': un intruso de una cifra o lejano) con los de trampa (3 retos: 1 fácil, 5: 2, 8: 3), y el primero de números es fácil.
+// En MEZCLA alternan las reglas sin que salgan tres seguidas de la misma (los dibujos no cuentan).
+const POSICIONES_DIBUJOS = { 3: [0], 5: [0], 8: [0, 4] };
+const conGrupos = (formas) => formas.map((f, i) => (POSICIONES_DIBUJOS[formas.length].includes(i) ? 'grupos' : f));
+const toda = (forma) => Object.fromEntries([3, 5, 8].map((retos) => [retos, conGrupos(Array(retos).fill(forma))]));
 export const REPARTO = {
   dibujos: { // lo fácil (grupos muy distintos) primero y los animales por sitio al final
     3: ['grupos', 'grupos', 'sitios'],
     5: ['grupos', 'grupos', 'grupos', 'sitios', 'sitios'],
     8: ['grupos', 'grupos', 'grupos', 'grupos', 'grupos', 'sitios', 'sitios', 'sitios'],
   },
-  parejas: { 3: ['parejas', 'parejas', 'parejas'], 5: Array(5).fill('parejas'), 8: Array(8).fill('parejas') },
-  pares: { 3: Array(3).fill('pares'), 5: Array(5).fill('pares'), 8: Array(8).fill('pares') },
-  decenas: { 3: Array(3).fill('decenas'), 5: Array(5).fill('decenas'), 8: Array(8).fill('decenas') },
-  cien: { 3: Array(3).fill('cien'), 5: Array(5).fill('cien'), 8: Array(8).fill('cien') },
+  'una-decena': toda('una-decena'),
+  decenas: {
+    3: ['grupos', 'una-decena', 'decenas'],
+    5: ['grupos', 'una-decena', 'decenas', 'una-decena', 'decenas'],
+    8: ['grupos', 'una-decena', 'decenas', 'una-decena', 'grupos', 'decenas', 'una-decena', 'decenas'],
+  },
+  cien: toda('cien'),
+  pasajeros: toda('parejas'),
+  'par-impar': toda('pares'),
   mezcla: {
-    3: ['pares', 'decenas', 'cien'],
-    5: ['pares', 'decenas', 'pares', 'cien', 'decenas'],
-    8: ['pares', 'decenas', 'pares', 'cien', 'decenas', 'pares', 'cien', 'pares'],
+    3: ['grupos', 'pares', 'decenas'],
+    5: ['grupos', 'decenas', 'pares', 'cien', 'decenas'],
+    8: ['grupos', 'decenas', 'pares', 'cien', 'grupos', 'pares', 'cien', 'pares'],
   },
 };
 
-export const REGLA = { parejas: 'paridad', pares: 'paridad', decenas: 'decena', cien: 'decena' };
+// Las formas de dibujos: en un nivel de números son retos de otro nivel.
+const FORMAS_DIBUJOS = ['grupos', 'sitios'];
+const deOtroNivel = (forma, nivel) => nivel !== 'dibujos' && FORMAS_DIBUJOS.includes(forma);
+
+export const REGLA = { parejas: 'paridad', pares: 'paridad', 'una-decena': 'decena', decenas: 'decena', cien: 'decena' };
 
 // ---------- grupos y solitarios (lo que comprueba la regla de oro) ----------
 
 export const decenaDe = (n) => Math.floor(n / 10);
 export const esPar = (n) => n % 2 === 0;
 const porParidad = (numeros) => ({ pares: numeros.filter(esPar), impares: numeros.filter((n) => !esPar(n)) });
-const GRUPO = { paridad: esPar, decena: decenaDe };
+const GRUPO = { paridad: esPar, decena: decenaDe, cero: (n) => n % 10 === 0 }; // `cero` solo se comprueba: no es la regla de ningún reto
 
 // Las fichas que están solas en su grupo según una regla.
 export function solitarios(fichas, regla) {
@@ -68,10 +83,10 @@ const rango = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, i)
 const tomar = (lista, n, azar, obligados = []) => [...obligados, ...barajar(lista.filter((x) => !obligados.includes(x)), azar)].slice(0, n);
 
 const CONTRA = { paridad: 'decena', decena: 'paridad' };
-// ¿Cumple la regla de oro? `regla` es la del reto.
+// ¿Cumple la regla de oro? `regla` es la del reto. Un intruso redondo (30, 120) sin otro redondo en el grupo se delataría por acabar en 0.
 function esValido(fichas, intruso, regla) {
   const solos = solitarios(fichas, regla);
-  return new Set(fichas).size === fichas.length && solos.length === 1 && solos[0] === intruso && solitarios(fichas, CONTRA[regla]).length === 0;
+  return new Set(fichas).size === fichas.length && solos.length === 1 && solos[0] === intruso && solitarios(fichas, CONTRA[regla]).length === 0 && !solitarios(fichas, 'cero').includes(intruso);
 }
 
 // ---------- generar cada forma ----------
@@ -89,17 +104,17 @@ function retoParidad(forma, n, decenas, azar) {
   throw new Error('No se pudo armar un reto de paridad');
 }
 
-// PAREJAS: del 1 al 10 (el 1 hace falta para tener cinco impares; del 2 al 10 solo hay cuatro). Cinco pares y un impar, o cinco impares y un par.
-// Aquí la decena no cuenta como regla: el 10 es la única ficha de dos cifras y nadie la usa para acertar, porque no separa pares de impares.
-function retoParejas(azar) {
-  const { pares, impares } = porParidad(rango(1, 10));
+// PAREJAS: del 1 al 9, todas de una cifra (nada se ve distinto salvo la que no tiene pareja). Cuatro pares (2, 4, 6, 8) y un impar, o cuatro impares y un par.
+// Aquí la decena no cuenta como regla: son todas de la misma.
+function retoParejas(n, azar) {
+  const { pares, impares } = porParidad(rango(1, 9));
   const [mayoria, resto] = azar() < 0.5 ? [pares, impares] : [impares, pares];
   const intruso = elegir(resto, azar);
-  return { forma: 'parejas', fichas: barajar([...mayoria, intruso], azar), intruso };
+  return { forma: 'parejas', fichas: barajar([...tomar(mayoria, n - 1, azar), intruso], azar), intruso };
 }
 
 // PARES: cifras, todas de una decena (cada decena tiene 5 pares y 5 impares).
-const retoPares = (n, azar) => retoParidad('pares', n, n > FICHAS.pares ? tomar(rango(1, 9), 2, azar) : [elegir(rango(1, 9), azar)], azar);
+const retoPares = (n, azar) => retoParidad('pares', n, n > FICHAS['par-impar'] ? tomar(rango(1, 9), 2, azar) : [elegir(rango(1, 9), azar)], azar);
 
 // Decena: `n − 1` fichas de la decena `d` (con las `obligadas`) y un intruso de otra; entre las fichas del grupo hay al menos 2 pares y 2 impares.
 function retoDecena(forma, n, d, intruso, obligadas, azar) {
@@ -110,6 +125,20 @@ function retoDecena(forma, n, d, intruso, obligadas, azar) {
     if (esValido(fichas, intruso, 'decena')) return { forma, fichas: barajar(fichas, azar), intruso };
   }
   throw new Error('No se pudo armar un reto de decena');
+}
+
+// MISMA DECENA: `n − 1` fichas de una decena (de la del 10 a la del 90) y un intruso fácil de ver: de una cifra (1-9) o de una decena a 2 o más de distancia. Nunca redondo.
+// Entre las fichas hay al menos 2 pares y 2 impares: ni la paridad ni "todas pares" distraen de mirar la primera cifra.
+function retoUnaDecena(n, azar) {
+  for (let intento = 0; intento < 200; intento++) {
+    const d = elegir(rango(1, 9), azar);
+    const lejanos = rango(10, 99).filter((x) => Math.abs(decenaDe(x) - d) >= 2 && x % 10 !== 0);
+    const intruso = elegir(azar() < 0.5 ? rango(1, 9) : lejanos, azar);
+    const reto = retoDecena('una-decena', n, d, intruso, [], azar);
+    const { pares, impares } = porParidad(reto.fichas);
+    if (pares.length >= 2 && impares.length >= 2) return reto;
+  }
+  throw new Error('No se pudo armar un reto de una decena');
 }
 
 // DECENAS (10-99): el intruso es casi siempre una trampa real: la frontera (el 29 o el 40 entre los treinta), las cifras al revés (el 43 si está el 34) o la misma unidad en la decena de al lado.
@@ -135,7 +164,9 @@ const INTRUSOS_CIEN = { 10: [99, 98, 110, 111, 120], 11: [109, 108, 100, 101, 12
 function retoCien(n, azar) {
   const d = elegir([10, 11], azar);
   const intruso = elegir(INTRUSOS_CIEN[d], azar);
-  return retoDecena('cien', n, d, intruso, azar() < 0.5 ? [d * 10, d * 10 + 9] : [], azar);
+  const redondo = intruso % 10 === 0; // su D0 va en el grupo (si no, se delataría por acabar en 0)
+  const obligadas = azar() < 0.5 ? [d * 10, d * 10 + 9] : redondo ? [d * 10] : [];
+  return retoDecena('cien', n, d, intruso, obligadas, azar);
 }
 
 // ---------- DIBUJOS ----------
@@ -174,8 +205,9 @@ function retoDibujos(forma, azar, evitar) {
 const GENERADORES = {
   grupos: (_n, azar, evitar) => retoDibujos('grupos', azar, evitar),
   sitios: (_n, azar, evitar) => retoDibujos('sitios', azar, evitar),
-  parejas: (_n, azar) => retoParejas(azar),
+  parejas: retoParejas,
   pares: retoPares,
+  'una-decena': retoUnaDecena,
   decenas: retoDecenas,
   cien: retoCien,
 };
@@ -190,7 +222,7 @@ export function nuevoReto(forma, nivel, usados = [], azar = Math.random, temas =
     reto = GENERADORES[forma](FICHAS[nivel], azar, temas);
     if (!usados.includes(clave(reto.fichas))) break;
   }
-  return { ...reto, colocada: false, fallos: 0 };
+  return { ...reto, colocada: false, fallos: 0, deOtroNivel: deOtroNivel(forma, nivel) };
 }
 
 export function nuevaTanda({ azar = Math.random, retos = RETOS_POR_DEFECTO, nivel = NIVELES.intruso.porDefecto } = {}) {
@@ -219,7 +251,7 @@ export function soltar(tanda, numero) {
 
 // Qué se marca para enseñar la familia: la pantalla lo pinta en todas las fichas (también en el intruso, que no encaja).
 //   'parejas': cada pareja de pasajeros; 'ultima': la última cifra; 'decena': la primera cifra (las dos primeras pasado 100).
-export const MARCA = { parejas: 'parejas', pares: 'ultima', decenas: 'decena', cien: 'decena' };
+export const MARCA = { parejas: 'parejas', pares: 'ultima', 'una-decena': 'decena', decenas: 'decena', cien: 'decena' };
 
 // Tras 2 fallos, o con el reto hecho (el "por qué"), se marca la regla. Nunca se señala el intruso.
 export const marca = ({ reto }) => (reto.colocada || hayPista(reto) ? MARCA[reto.forma] : null);
@@ -245,5 +277,7 @@ export function avanzar(tanda, azar = Math.random) {
 }
 
 export const totalRetos = (tanda) => tanda.formas.length;
+// Los retos que cuentan para la dificultad automática: el reto de dibujos de un nivel de números no cuenta, ni él ni su pista.
+export const retosPropios = (tanda) => tanda.formas.filter((forma) => !deOtroNivel(forma, tanda.nivel)).length;
 // Retos terminados: los que quedan atrás, y el actual si ya está completo.
 export const retosHechos = (tanda) => tanda.indice + (retoCompleto(tanda) ? 1 : 0);

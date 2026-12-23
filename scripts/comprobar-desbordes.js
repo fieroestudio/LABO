@@ -145,11 +145,15 @@ const PANTALLAS = [
   { nombre: 'el intruso: dibujos, acierto con el por qué', montar: 'intruso-grupos-completo', pasos: ['JUGAR'] },
   { nombre: 'el intruso: dibujos, animales por sitio (mar)', montar: 'intruso-sitios', pasos: ['JUGAR'] },
   { nombre: 'el intruso con 8 retos en dibujos (entrando)', ajustes: { retos: 8, intruso: 'dibujos' }, pasos: ['JUGAR', 'NÚMEROS Y LÓGICA', 'EL INTRUSO'] },
-  { nombre: 'el intruso: parejas (4 8 7 2 10 6)', montar: 'intruso-parejas', pasos: ['JUGAR'] },
-  { nombre: 'el intruso: parejas con el 10 y la pista', montar: 'intruso-parejas-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: misma decena (10 11 12 13 16 y el 9)', montar: 'intruso-unadecena', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: misma decena con la pista (primera cifra)', montar: 'intruso-unadecena-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: un reto de dibujos dentro de un nivel de números', montar: 'intruso-grupos-numeros', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: parejas (4 8 7 2 6)', montar: 'intruso-parejas', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: parejas con la pista', montar: 'intruso-parejas-ayuda', pasos: ['JUGAR'] },
   { nombre: 'el intruso: parejas, acierto con el por qué', montar: 'intruso-parejas-completo', pasos: ['JUGAR'] },
   { nombre: 'el intruso: pares (misma decena)', montar: 'intruso-pares', pasos: ['JUGAR'] },
-  { nombre: 'el intruso: pares con la pista (última cifra)', montar: 'intruso-pares-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: pares con la pista (última cifra y pasajeros)', montar: 'intruso-pares-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'el intruso: pares con 8 fichas y la pista (mezcla)', montar: 'intruso-pares-mezcla', pasos: ['JUGAR'] },
   { nombre: 'el intruso: decenas, 8 fichas', montar: 'intruso-decenas', pasos: ['JUGAR'] },
   { nombre: 'el intruso: decenas con la pista (primera cifra)', montar: 'intruso-decenas-ayuda', pasos: ['JUGAR'] },
   { nombre: 'el intruso: decenas, acierto con el por qué', montar: 'intruso-decenas-completo', pasos: ['JUGAR'] },
@@ -205,6 +209,7 @@ const PANTALLAS = [
   { nombre: 'rincón: ajuste de tren', ajustes: { tren: 'decenas' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 6 }] },
   { nombre: 'rincón: ajuste de sube y baja', ajustes: { sumas: 'pasar-10' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 7 }] },
   { nombre: 'rincón: ajuste de el intruso', ajustes: { intruso: 'mezcla' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 8 }] },
+  { nombre: 'rincón: ajuste de el intruso (misma decena)', ajustes: { intruso: 'una-decena' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 8 }] },
   { nombre: 'rincón: ajuste de mayor o menor', ajustes: { mayor: 'cien' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 9 }] },
   { nombre: 'rincón: ajuste de la primera letra', ajustes: { primera: 'dificil' }, pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'AJUSTES DE LOS JUEGOS', { ajuste: 10 }] },
   { nombre: 'rincón: papelera', pasos: ['JUGAR', { hold: 'RINCÓN DE MAYORES' }, { teclear: '1234' }, 'PAPELERA'], permiteScroll: '.nevera-lista' },
@@ -492,18 +497,20 @@ async function montar(cual) {
     const perfil = await perfilPrincipal(almacen);
     const reto = (forma, fichas, intruso, extra) => ({ forma, fichas, intruso, colocada: false, fallos: 0, ...extra });
     const casos = {
-      parejas: reto('parejas', [4, 8, 7, 2, 10, 6], 7),
+      unadecena: reto('una-decena', [10, 11, 12, 13, 16, 9], 9),
+      parejas: reto('parejas', [4, 8, 7, 2, 6], 7),
       pares: reto('pares', [34, 38, 31, 32, 36, 30], 31),
+      paresMezcla: reto('pares', [34, 38, 31, 32, 36, 37, 39, 35], 31),
       decenas: reto('decenas', [34, 31, 39, 43, 36, 30, 38, 33], 43),
-      parejasAyuda: reto('parejas', [10, 2, 4, 6, 8, 7], 7),
+      parejasAyuda: reto('parejas', [9, 2, 4, 6, 8], 9),
       cien: reto('cien', [100, 105, 99, 109, 101, 107, 103, 108], 99),
       grupos: reto('grupos', ['FLAN', 'PAN', 'QUESO', 'PERRO', 'TARTA'], 'PERRO', { pista: ['FLAN', 'TARTA'] }),
       sitios: reto('sitios', ['PEZ', 'MEDUSA', 'CEBRA', 'DELFIN', 'PULPO'], 'CEBRA', { pista: ['PEZ', 'PULPO'] }),
     };
-    const nivelDe = (forma) => (forma === 'grupos' || forma === 'sitios' ? 'dibujos' : forma);
     const [forma, variante] = cual.slice('intruso-'.length).split('-');
-    const extra = variante === 'ayuda' ? { fallos: 2 } : variante === 'completo' ? { colocada: true } : {};
-    const base = casos[forma === 'parejas' && variante === 'ayuda' ? 'parejasAyuda' : forma];
+    const nivelDe = (f) => (variante === 'numeros' ? 'una-decena' : variante === 'mezcla' ? 'mezcla' : { grupos: 'dibujos', sitios: 'dibujos', parejas: 'pasajeros', pares: 'par-impar', unadecena: 'una-decena' }[f] ?? f);
+    const extra = variante === 'ayuda' || variante === 'mezcla' ? { fallos: 2 } : variante === 'completo' ? { colocada: true } : variante === 'numeros' ? { deOtroNivel: true } : {};
+    const base = casos[forma === 'parejas' && variante === 'ayuda' ? 'parejasAyuda' : forma === 'pares' && variante === 'mezcla' ? 'paresMezcla' : forma];
     const tanda = { indice: 1, terminada: false, conPista: 0, propuesta: logica.PROPUESTAS[0], nivel: nivelDe(forma), formas: logica.REPARTO[nivelDe(forma)][8], usados: [], temas: [], reto: { ...base, ...extra } };
     app.replaceChildren();
     intruso(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { intruso: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { intruso: { nivel: nivelDe(forma) } } } });

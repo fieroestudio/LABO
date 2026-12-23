@@ -18,7 +18,7 @@ import { finDeTanda, tira } from '../../interfaz/tanda.js';
 import { huecoNumero, tarjeta } from '../../interfaz/vagon.js';
 import { finalDeTanda, retoLogrado } from '../../audio/acordes.js';
 import { registrarTanda } from '../../datos/progreso.js';
-import { avanzar, consigna as consignaDe, conDibujos, marca as marcaDe, marcados, nuevaTanda, retoCompleto, retosHechos, siguienteJugada, soltar, totalRetos } from './logica.js';
+import { avanzar, consigna as consignaDe, conDibujos, marca as marcaDe, marcados, nuevaTanda, retoCompleto, retosHechos, retosPropios, siguienteJugada, soltar, totalRetos } from './logica.js';
 import { fichaDibujo, fichaIntruso, marcarCifras, medidasRejilla } from './ficha.js';
 
 const CLAVE_VISTO = 'intruso';
@@ -45,7 +45,7 @@ export function intruso(contenedor, { ancho, ir, estado, almacen, perfil, ajuste
       if (!estado.finSonado) {
         estado.finSonado = true;
         finalDeTanda();
-        registrarTanda(almacen, perfil.id, ajustes.progreso, 'intruso', resumenTanda(tanda, totalRetos(tanda)));
+        registrarTanda(almacen, perfil.id, ajustes.progreso, 'intruso', resumenTanda(tanda, retosPropios(tanda)));
       }
       contenedor.append(finDeTanda({ ancho, color: 'cobalto', propuesta: tanda.propuesta, alCasa: () => ir('casa'), alOtra: () => ir('intruso') }));
       return () => {};
@@ -96,10 +96,13 @@ export function intruso(contenedor, { ancho, ir, estado, almacen, perfil, ajuste
     const medida = medidasRejilla({ ancho: sitio.width, alto: sitio.height, n: reto.fichas.length, apaisado });
     rejilla.style.maxWidth = `${medida.anchoTotal}px`; // más ancha no cabe otra columna: las fichas saltan de fila
     rejilla.style.gap = `${medida.hueco}px`;
+    // Pasajeros de una ficha: en PAREJAS todos los del número; en PARES solo con la pista o el «por qué» (los de su última cifra); si no, ninguno.
+    const pasajerosDe = (valor) => (reto.forma === 'parejas' ? valor : reto.forma === 'pares' && marcaDe(estado.tanda) ? valor % 10 : null);
+    const maximoPasajeros = () => Math.max(...reto.fichas.map((n) => pasajerosDe(n) ?? 0));
     const dibujoDe = (valor, estadoFicha = 'reposo', conMarca = true) => (dibujos
       ? fichaDibujo({ palabra: valor, ancho: medida.ancho, alto: medida.alto, marca: conMarca && marcados(estado.tanda).includes(valor), estado: estadoFicha, origen: conMarca ? 'rejilla' : 'fantasma' })
       : fichaIntruso({
-        valor, ancho: medida.ancho, alto: medida.alto, forma: reto.forma === 'parejas' ? 'parejas' : 'plana', maximo: Math.max(...reto.fichas), marca: conMarca ? marcaDe(estado.tanda) : null, estado: estadoFicha,
+        valor, ancho: medida.ancho, alto: medida.alto, cuenta: pasajerosDe(valor), maximo: maximoPasajeros(), marca: conMarca ? marcaDe(estado.tanda) : null, estado: estadoFicha,
       }));
     const fichaFantasma = (valor) => ({ html: dibujoDe(valor, 'arrastrada', false), ancho: medida.ancho, alto: medida.alto });
     const casillas = reto.fichas.map((valor) => {

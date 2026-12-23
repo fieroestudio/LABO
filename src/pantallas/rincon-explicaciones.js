@@ -12,7 +12,7 @@ export const NIVEL = {
   robot: { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL', obstaculos: 'OBSTÁCULOS' },
   tren: { 99: 'HASTA 99', 120: 'HASTA 120', decenas: '10 EN 10' },
   sumas: { 'hasta-10-poco': '10 FÁCIL', 'hasta-10': 'HASTA 10', 'pasar-10': 'PASAR 10', 'hasta-20': 'HASTA 20' },
-  intruso: { dibujos: 'DIBUJOS', parejas: 'PAREJAS', pares: 'PARES', decenas: 'DECENAS', cien: 'PASAR 100', mezcla: 'MEZCLA' },
+  intruso: { dibujos: 'DIBUJOS', 'una-decena': 'MISMA DECENA', decenas: 'DECENAS', cien: 'PASAR 100', pasajeros: 'PAREJAS', 'par-impar': 'PARES', mezcla: 'MEZCLA' },
   mayor: { vagones: 'CON VAGONES', 'hasta-29': 'HASTA 29', decenas: 'DECENAS', cien: 'PASAR 100' },
   primera: { facil: 'FÁCIL', dificil: 'DIFÍCIL' },
 };
@@ -109,14 +109,15 @@ export const JUEGO = {
     },
   },
   intruso: {
-    intro: 'Una ficha sobra: se arrastra al hueco.',
+    intro: 'Una ficha sobra. Con números, el primero es de dibujos y no cuenta.',
     niveles: {
       dibujos: 'cuatro dibujos del mismo grupo y uno que no.',
-      parejas: 'del 1 al 10, de dos en dos: ¿quién no tiene pareja?',
-      pares: 'un impar entre pares, o al revés.',
-      decenas: 'del 10 al 99; trampas como el 29.',
+      'una-decena': 'cinco de una decena y uno lejano.',
+      decenas: 'del 10 al 99, algunos con trampa.',
       cien: 'de 90 a 120.',
-      mezcla: 'par o impar y decenas, mezclados.',
+      pasajeros: 'del 1 al 9.',
+      'par-impar': 'un impar entre pares.',
+      mezcla: 'todo mezclado.',
     },
   },
   mayor: {
