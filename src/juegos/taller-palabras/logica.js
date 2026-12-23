@@ -8,6 +8,7 @@
 import { OPCIONES, RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir } from '../../datos/azar.js';
 import { fuePista, hayPista, pistasTrasReto } from '../../interfaz/pista.js';
+import { posicionesSeparadas } from '../../interfaz/posiciones.js';
 import { COMPLETA } from './completa.js';
 import { delGrupo, GRUPOS } from './palabras.js';
 import { ORTOGRAFIA, palabraDe, PRIMERA, trampasDe, trampasDeOrtografia } from './primera.js';
@@ -139,14 +140,7 @@ export function nuevoRetoPrimera(clave, tipo, azar, nivel = tipo) {
 }
 
 // En qué retos de una tanda de `retos` salen los distintos (índices; nunca el 0 ni dos seguidos).
-export function posicionesDistintas(retos, azar) {
-  const posiciones = [];
-  for (let n = DISTINTOS[retos] ?? 0; n > 0; n--) {
-    const libres = Array.from({ length: retos - 1 }, (_, i) => i + 1).filter((i) => posiciones.every((p) => Math.abs(p - i) > 1));
-    posiciones.push(elegir(libres, azar));
-  }
-  return posiciones;
-}
+export const posicionesDistintas = (retos, azar) => posicionesSeparadas(retos, DISTINTOS[retos] ?? 0, azar);
 
 // Una tanda de LA PRIMERA LETRA: palabras distintas (sus claves) de letras iniciales distintas, sacadas del mazo de vistas.
 // En DIFÍCIL, los retos distintos son de ortografía y salen siempre. En FÁCIL, son retos de DIFÍCIL y solo salen con `conDificiles`

@@ -6,6 +6,7 @@
 import { RETOS_POR_DEFECTO } from '../../datos/ajustes.js';
 import { barajar, elegir, entero } from '../../datos/azar.js';
 import { NIVELES } from '../../datos/progreso.js';
+import { posicionesSeparadas } from '../../interfaz/posiciones.js';
 import { hayPista, pistasTrasReto } from '../../interfaz/pista.js';
 
 export const PROPUESTAS = [
@@ -121,21 +122,10 @@ const igual = (nivel, azar) => {
 // El nivel de arriba (null en el último: PASAR 100 no tiene). El de CON VAGONES pasa a HASTA 29: sin vagones y sin puntos en los signos.
 const nivelSiguiente = (nivel) => NIVELES.mayor.lista[NIVELES.mayor.lista.indexOf(nivel) + 1] ?? null;
 
-// Los retos difíciles de la tanda: sus posiciones entre las de signo > o <, sin el primero y sin dos pegados.
-function posicionesDificiles(signos, azar) {
-  const posiciones = [];
-  for (let n = DIFICILES[signos.length]; n > 0; n--) {
-    const libres = rango(1, signos.length).filter((i) => signos[i] !== '=' && posiciones.every((p) => Math.abs(p - i) > 1));
-    if (!libres.length) break;
-    posiciones.push(elegir(libres, azar));
-  }
-  return posiciones;
-}
-
 // El nivel de cada reto de la tanda: el suyo, salvo los difíciles (si hay `conDificiles` y existe nivel siguiente).
 function nivelesDeTanda(nivel, signos, conDificiles, azar) {
   const arriba = nivelSiguiente(nivel);
-  const dificiles = conDificiles && arriba ? posicionesDificiles(signos, azar) : [];
+  const dificiles = conDificiles && arriba ? posicionesSeparadas(signos.length, DIFICILES[signos.length], azar, (i) => signos[i] !== '=') : [];
   return signos.map((_, i) => (dificiles.includes(i) ? arriba : nivel));
 }
 
