@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crearMemoria } from '../../src/datos/memoria.js';
 import { perfilPrincipal } from '../../src/datos/perfiles.js';
 import { monstruoDeCasa, fijarMonstruoCasa, guardarMonstruo } from '../../src/datos/monstruos.js';
-import { listar } from '../../src/datos/nevera.js';
+import { guardar, listar } from '../../src/datos/nevera.js';
 
 const datos = { contenido: { piezas: [], siguiente: 1 }, lienzo: { ancho: 320, alto: 300 } };
 
@@ -59,4 +59,16 @@ test('si falla leer el monstruo de casa, uno nuevo no le quita la casa', async (
   const b = await guardarMonstruo(m, perfil, datos);
   assert.notEqual(b.id, a.id);
   assert.equal(perfil.casa, a.id);
+});
+
+test('un dibujo de Brocha gorda se guarda, se lista y no cambia cuál vive en casa', async () => {
+  const m = crearMemoria();
+  const perfil = await perfilPrincipal(m);
+  const casa = await guardarMonstruo(m, perfil, datos);
+  const dibujo = await guardar(m, perfil.id, { juego: 'brocha', contenido: { piezas: [], siguiente: 1, fondo: [] }, lienzo: datos.lienzo });
+  assert.deepEqual((await listar(m, perfil.id)).map((r) => r.juego).sort(), ['brocha', 'monstruo']);
+  const otra = await guardar(m, perfil.id, { id: dibujo.id, juego: 'brocha', contenido: dibujo.contenido, lienzo: datos.lienzo });
+  assert.equal(otra.creada, dibujo.creada); // seguir pintando sustituye, no duplica
+  assert.equal((await listar(m, perfil.id)).length, 2);
+  assert.equal(perfil.casa, casa.id);
 });

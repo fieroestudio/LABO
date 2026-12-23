@@ -49,13 +49,21 @@ const PANTALLAS = [
   { nombre: 'editor con un monstruo (cuerpo, ojos y boca)', pasos: ['JUGAR', 'CREAR', 'MONSTRUOS', { arrastrar: true }, 'OJOS', { arrastrar: true, en: [0.4, 0.4] }, 'BOCAS', { arrastrar: true, en: [0.5, 0.65] }] },
   { nombre: 'mesa con varias formas puestas', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', { arrastrar: true, en: [0.25, 0.3] }, { arrastrar: true, en: [0.7, 0.35] }, { arrastrar: true, en: [0.5, 0.7] }] },
   { nombre: 'mesa: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'MESA DE RECORTES', { arrastrar: true }, 'VOLVER'] },
-  { nombre: 'brocha gorda', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA'] },
-  { nombre: 'brocha gorda con paleta', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'COLOR'] },
-  { nombre: 'brocha gorda con pintura (DESHACER activo, fina)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'FINA', { pintar: true }] },
-  { nombre: 'brocha gorda con la goma en la mano (paleta abierta)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'COLOR', 'GOMA', 'COLOR'] },
-  { nombre: 'brocha gorda con la goma en la mano (frotando)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'COLOR', 'GOMA', { pintar: true }] },
-  { nombre: 'brocha gorda: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', { pintar: true }, 'VOLVER'] },
-  { nombre: 'brocha gorda sin monstruo', montar: 'brocha-sin-monstruo', pasos: ['JUGAR'] },
+  { nombre: '¿qué pintas? (la hoja y el monstruo de casa)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA'] },
+  { nombre: '¿qué pintas? con otro monstruo y un dibujo', otroMonstruo: true, dibujo: true, permiteScroll: '.nevera-lista', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA'] },
+  { nombre: '¿qué pintas? sin monstruo (HAZ UN MONSTRUO)', sin: true, montar: 'que-pintas', pasos: ['JUGAR'] },
+  { nombre: 'brocha gorda', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'PINTAR'] },
+  { nombre: 'brocha gorda con paleta', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'PINTAR', 'COLOR'] },
+  { nombre: 'brocha gorda con pintura (DESHACER activo, fina)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'PINTAR', { pintar: true }, 'FINA', { pintar: true }] },
+  { nombre: 'brocha gorda con la goma en la mano (paleta abierta)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'PINTAR', { pintar: true }, 'COLOR', 'GOMA', 'COLOR'] },
+  { nombre: 'brocha gorda con la goma en la mano (frotando)', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'PINTAR', { pintar: true }, 'COLOR', 'GOMA', { pintar: true }] },
+  { nombre: 'brocha gorda: salir sin guardar', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'PINTAR', { pintar: true }, 'VOLVER'] },
+  { nombre: 'brocha gorda: hoja en blanco', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'HOJA EN BLANCO'] },
+  { nombre: 'brocha gorda: hoja en blanco con paleta', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'HOJA EN BLANCO', 'COLOR'] },
+  { nombre: 'brocha gorda: hoja en blanco con pintura', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'HOJA EN BLANCO', { pintar: true }] },
+  { nombre: 'brocha gorda: hoja en blanco, salir sin guardar', pasos: ['JUGAR', 'CREAR', 'BROCHA GORDA', 'HOJA EN BLANCO', { pintar: true }, 'VOLVER'] },
+  { nombre: 'dibujo de la nevera', dibujo: true, pasos: ['JUGAR', 'LA NEVERA', 'ABRIR'] },
+  { nombre: 'dibujo de la nevera: EDITAR', dibujo: true, pasos: ['JUGAR', 'LA NEVERA', 'ABRIR', 'EDITAR'] },
   { nombre: 'letras', pasos: ['JUGAR', 'LETRAS'] },
   { nombre: 'taller', pasos: ['JUGAR', 'LETRAS', 'TALLER DE PALABRAS'] },
   { nombre: 'primera letra', pasos: ['JUGAR', 'LETRAS', 'PRIMERA LETRA'] },
@@ -237,8 +245,8 @@ async function esperarServidor() {
 }
 
 // Deja guardado un monstruo en casa y un PIN (1234), como si el perfil ya se hubiera usado.
-async function sembrar(pagina, { monstruo, otroMonstruo, pin, ajustes }) {
-  await pagina.evaluate(async ({ monstruo, otroMonstruo, pin, ajustes }) => {
+async function sembrar(pagina, { monstruo, otroMonstruo, dibujo, pin, ajustes }) {
+  await pagina.evaluate(async ({ monstruo, otroMonstruo, dibujo, pin, ajustes }) => {
     const { abrirAlmacen } = await import('./src/datos/almacen.js');
     const { perfilPrincipal } = await import('./src/datos/perfiles.js');
     const { guardarMonstruo } = await import('./src/datos/monstruos.js');
@@ -258,6 +266,9 @@ async function sembrar(pagina, { monstruo, otroMonstruo, pin, ajustes }) {
       const { escena } = anadir(escenaVacia(), { pieza: 'cuerpo-cuadrado', color: COLOR_INICIAL, x: 0.5, y: 0.5 });
       await guardarMonstruo(almacen, perfil, { contenido: escena, lienzo: { ancho: 300, alto: 300 } });
     }
+    if (dibujo) { // un dibujo de Brocha gorda (una hoja con una raya), el más nuevo de la nevera
+      await guardar(almacen, perfil.id, { juego: 'brocha', contenido: { piezas: [], siguiente: 1, fondo: [{ t: 1, color: 'cobalto', grosor: 0.1, puntos: [[0.2, 0.3], [0.8, 0.6]] }] }, lienzo: { ancho: 300, alto: 300 } });
+    }
     if (pin) await guardarPin(almacen, '1234');
     const { guardarAjuste, OPCIONES } = await import('./src/datos/ajustes.js');
     const { estadoSolo, guardarProgreso, progresoPorDefecto } = await import('./src/datos/progreso.js');
@@ -267,7 +278,7 @@ async function sembrar(pagina, { monstruo, otroMonstruo, pin, ajustes }) {
       else progreso[nombre] = estadoSolo(valor);
     }
     await guardarProgreso(almacen, perfil.id, progreso);
-  }, { monstruo, otroMonstruo, pin, ajustes });
+  }, { monstruo, otroMonstruo, dibujo, pin, ajustes });
 }
 
 const boton = (pagina, nombre) => pagina.locator(`button[aria-label="${nombre}"]`).first();
@@ -537,10 +548,15 @@ async function montar(cual) {
     app.replaceChildren();
     mayor(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { mayor: Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 8, progreso: { mayor: { nivel: nivelTanda } } } });
   }
-  if (cual === 'brocha-sin-monstruo') {
-    const { brochaGorda } = await import('./src/juegos/brocha/pantalla.js');
+  if (cual === 'que-pintas') { // el perfil vacío: no hay ningún monstruo y sale HAZ UN MONSTRUO
+    const { quePintas } = await import('./src/juegos/brocha/elegir.js');
+    const { miniatura } = await import('./src/interfaz/monstruo.js');
+    const { abrirAlmacen } = await import('./src/datos/almacen.js');
+    const { perfilPrincipal } = await import('./src/datos/perfiles.js');
+    const almacen = await abrirAlmacen();
+    const perfil = await perfilPrincipal(almacen);
     app.replaceChildren();
-    brochaGorda(app, { ancho, alto: app.clientHeight, ir() {}, estado: { registro: null }, almacen: null, perfil: null });
+    quePintas(app, { ancho, ir() {}, estado: {}, almacen, perfil, miniaturas: { monstruo: miniatura, brocha: miniatura } });
   }
   if (cual === 'finDeTanda') {
     const { finDeTanda } = await import('./src/interfaz/tanda.js');
@@ -601,7 +617,7 @@ async function main() {
         pagina.on('pageerror', (e) => errores.push(`error de la página: ${e.message}`));
         await pagina.goto(URL_APP);
         if (!pantalla.sin || pantalla.hayMonstruo) {
-          await sembrar(pagina, { monstruo: !pantalla.sin || pantalla.hayMonstruo, otroMonstruo: pantalla.otroMonstruo, pin: !pantalla.sin, ajustes: pantalla.ajustes });
+          await sembrar(pagina, { monstruo: !pantalla.sin || pantalla.hayMonstruo, otroMonstruo: pantalla.otroMonstruo, dibujo: pantalla.dibujo, pin: !pantalla.sin, ajustes: pantalla.ajustes });
           await pagina.reload();
         }
         let problemas;

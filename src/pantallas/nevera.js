@@ -3,10 +3,9 @@
 // Cada juego pinta sus miniaturas (`miniaturas[juego]`, ver main.js) y se abre con `ir('acciones', { registro })`;
 // toda creación antes pregunta qué hacer con ella (acciones.js).
 
-import { boton } from '../interfaz/boton.js';
 import { cabecera } from '../interfaz/cabecera.js';
-import { insignia } from '../interfaz/iconos.js';
-import { CANTO, medidasTarjeta } from '../interfaz/tarjetas.js';
+import { medidasTarjeta } from '../interfaz/tarjetas.js';
+import { tarjetaCreacion } from '../interfaz/tarjeta-creacion.js';
 import { listar } from '../datos/nevera.js';
 
 export function nevera(contenedor, { ancho, ir, estado, almacen, perfil, miniaturas }) {
@@ -19,15 +18,7 @@ export function nevera(contenedor, { ancho, ir, estado, almacen, perfil, miniatu
   pantalla.append(cabecera({ titulo: 'LA NEVERA', alVolver: () => ir('casa') }), lista);
   contenedor.append(pantalla);
 
-  const tarjeta = (registro) => {
-    const el = boton({
-      ancho: anchoTarjeta, alto: alto + CANTO, color: 'papel', etiqueta: 'ABRIR', disposicion: 'solo',
-      alPulsar: () => ir('acciones', { registro }),
-    });
-    el.append(miniaturas[registro.juego](registro, anchoTarjeta, alto));
-    if (registro.id === perfil.casa) el.insertAdjacentHTML('beforeend', insignia('casa', 'carbon', 40)); // el monstruo que vive en casa
-    return el;
-  };
+  const tarjeta = (registro) => tarjetaCreacion({ registro, anchoTarjeta, alto, perfil, miniaturas, alPulsar: () => ir('acciones', { registro }) });
   const pintar = (creaciones) => {
     if (!lista.isConnected) return; // la carga llegó cuando ya se había salido o girado
     lista.replaceChildren(...(creaciones.length ? creaciones.map(tarjeta) : ['AQUÍ SE GUARDA LO QUE CREAS']));
