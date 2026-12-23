@@ -106,3 +106,17 @@ test('guardar sobre algo tirado no lo saca de la papelera', async () => {
   assert.equal(await obtener(m, perfil.id, a.id), undefined);
   assert.equal((await listarTiradas(m, perfil.id)).length, 1);
 });
+
+test('un dibujo de Brocha gorda se tira, se recupera y pasa por la copia de seguridad', async () => {
+  const m = crearMemoria();
+  const perfil = await perfilPrincipal(m);
+  const d = await guardar(m, perfil.id, { juego: 'brocha', contenido: { piezas: [], siguiente: 1, fondo: [{ t: 1, color: 'hoja', grosor: 0.1, puntos: [[0.1, 0.1], [0.5, 0.5]] }] }, lienzo: { ancho: 320, alto: 400 } }, 1000);
+  await tirar(m, perfil, d.id, 5000);
+  assert.equal((await listarTiradas(m, perfil.id))[0].juego, 'brocha');
+  await recuperar(m, perfil, d.id);
+  assert.deepEqual((await obtener(m, perfil.id, d.id)).contenido, d.contenido);
+  const destino = crearMemoria();
+  await perfilPrincipal(destino);
+  await juntarCopia(destino, leerCopia(JSON.stringify(await crearCopia(m))));
+  assert.deepEqual((await obtener(destino, perfil.id, d.id)).contenido, d.contenido);
+});

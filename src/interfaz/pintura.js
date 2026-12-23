@@ -12,6 +12,7 @@ import { GOMA, LADOS } from './escena.js';
 import { contornosDe, piezaDe } from './monstruo.js';
 
 export const GROSOR = { gorda: 28, fina: 12 }; // px de pantalla al pintar
+export const TOPE_ESCALA = 1.5; // hasta cuánto crece una escena en el papel
 const TOLERANCIA = 1.5; // px de pantalla que se pierden al simplificar un trazo
 const DECIMALES = 1000;
 const LADO_PRUEBA = 128; // lado con que se mide si un punto cae dentro de una pieza
@@ -20,7 +21,7 @@ const esCuerpo = ({ pieza }) => piezaDe(pieza)?.cajon === 'cuerpos';
 
 // Cómo se ve la escena en el papel: `k` es la escala (hasta `tope`, también se encoge) y (ox, oy) la esquina de la escena
 // centrada; `w` y `h`, su tamaño. Es el mismo reparto que la miniatura de la casa.
-export function geometria(lienzo, ancho, alto, tope = 1.5) {
+export function geometria(lienzo, ancho, alto, tope = TOPE_ESCALA) {
   const k = Math.min(ancho / lienzo.ancho, alto / lienzo.alto, tope);
   const [w, h] = [lienzo.ancho * k, lienzo.alto * k];
   return { k, w, h, ox: (ancho - w) / 2, oy: (alto - h) / 2 };

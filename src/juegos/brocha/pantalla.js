@@ -1,56 +1,38 @@
-// LABO — Brocha gorda (Crear): pintar encima del monstruo que vive en casa y en toda su hoja. Lo pintado sobre los cuerpos
-// se guarda en cada cuerpo y lo que sale de ellos, en el fondo de la escena (interfaz/pintura.js); ojos y bocas van siempre
-// encima. Así se ve en casa y en la nevera (en el Robot, nunca el fondo).
-// Todo lo que importa vive en `estado`: girar el móvil redibuja desde él sin perder trazos. LISTO guarda el mismo
-// monstruo (mismo id); VOLVER con cambios sin guardar pregunta antes de salir. Sin monstruo en casa, se ofrece hacerlo.
+// LABO — Brocha gorda (Crear): pintar un monstruo, un dibujo guardado o una hoja en blanco (la elige elegir.js). Lo pintado
+// sobre los cuerpos se guarda en cada cuerpo y lo que sale de ellos, en el fondo de la escena (interfaz/pintura.js); ojos y
+// bocas van siempre encima. Así se ve en casa y en la nevera (en el Robot, nunca el fondo).
+// Todo lo que importa vive en `estado`: girar el móvil redibuja desde él sin perder trazos. `estado.registro` es lo que se
+// pinta (sin él, una hoja nueva, con el lienzo fijado la primera vez que se mide el papel). LISTO sustituye ese registro o crea
+// el dibujo (mismo id, sin traer a casa a otro monstruo); VOLVER con cambios sin guardar pregunta antes de salir.
 
 import { PALETA } from '../../recortes/recortes.js';
-import { boton, LADO_TACTIL } from '../../interfaz/boton.js';
 import { brocha } from '../../interfaz/brocha.js';
 import { cabecera } from '../../interfaz/cabecera.js';
 import { consigna } from '../../interfaz/consigna.js';
 import { accionDemo, demostrarLaPrimeraVez } from '../../interfaz/demo.js';
-import { div, esApaisado, espacioDe } from '../../interfaz/dom.js';
+import { div, esApaisado } from '../../interfaz/dom.js';
 import { fondoHtml } from '../../interfaz/fondo.js';
 import { herramientas, ANCHO_HERRAMIENTAS_APAISADO } from '../../interfaz/herramientas.js';
 import { manoUnica } from '../../interfaz/mano.js';
-import { capas, contornosDe, fichaPieza, silueta } from '../../interfaz/monstruo.js';
+import { capas, contornosDe, fichaPieza } from '../../interfaz/monstruo.js';
 import { paleta, NOMBRES_COLOR } from '../../interfaz/paleta.js';
 import { crearPlazos } from '../../interfaz/plazos.js';
 import { preguntaSalirSinGuardar } from '../../interfaz/pregunta.js';
 import { situar } from '../../interfaz/pintura.js';
-import { guardarMonstruo, monstruoDeCasa } from '../../datos/monstruos.js';
+import { guardarMonstruo } from '../../datos/monstruos.js';
+import { guardar } from '../../datos/nevera.js';
 import {
-  COLORES_BROCHA, CONSIGNA, GOMA, GROSOR, GROSOR_INICIAL, anadirTrazo, colorInicial, deshacerTrazo, geometria, hayPintura,
+  COLORES_BROCHA, GOMA, GROSOR, GROSOR_INICIAL, anadirTrazo, colorInicial, consignaDe, deshacerTrazo, escenaDe, geometria, esMonstruo, hayPintura, lienzoDeHoja,
 } from './logica.js';
 
-const ANCHO_HAZ = 320;
-const ANCHO_HAZ_APAISADO = 240;
-const ALTO_HAZ = 104;
-const LADO_SILUETA = { min: 96, max: 192 };
-const MARCO_SILUETA = 8; // lo que el contorno discontinuo añade al alto de la silueta
-const ALTO_TEXTO = 80; // dos líneas de texto grande
 const ZIGZAG = [[0.1, 0.2], [0.9, 0.32], [0.1, 0.5], [0.9, 0.66], [0.2, 0.85]]; // de la mano que enseña a pintar, en fracciones de la hoja: cruza el monstruo y sale por los lados
 
-export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perfil }) {
-  const alVolver = () => ir('area', { area: 'crear' });
+export function pintar(contenedor, { ancho, ir, estado, almacen, perfil }) {
+  const alVolver = () => (estado.desde === 'nevera' ? ir('nevera') : ir('brocha'));
+  const { registro } = estado; // sin él, una hoja nueva
+  estado.lienzo ??= registro?.lienzo; // la hoja nueva lo fija con el primer papel medido
 
-  // El monstruo de casa se lee una vez por visita; mientras llega, solo se ve VOLVER.
-  if (estado.registro === undefined) {
-    estado.lectura ??= monstruoDeCasa(almacen, perfil).catch((error) => {
-      console.error('No se pudo leer el monstruo de casa', error);
-      return null;
-    }).then((registro) => { estado.registro = registro ?? null; });
-    const espera = div('pantalla area');
-    espera.append(cabecera({ titulo: 'BROCHA\nGORDA', alVolver }));
-    contenedor.append(espera);
-    estado.lectura.then(() => { if (espera.isConnected) ir('brocha', estado); }); // ya con el monstruo (o sin él) en `estado`
-    return;
-  }
-  if (estado.registro === null) return sinMonstruo(contenedor, { ancho, alto, ir, alVolver });
-
-  const { lienzo } = estado.registro;
-  estado.escena ??= estado.registro.contenido;
+  estado.escena ??= escenaDe(registro);
   estado.base ??= JSON.stringify(estado.escena);
   estado.color ??= colorInicial(estado.escena);
   estado.grosor ??= GROSOR_INICIAL;
@@ -58,7 +40,7 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
   const hayCambios = () => JSON.stringify(estado.escena) !== estado.base;
 
   if (estado.preguntaSalir) {
-    contenedor.append(preguntaSalirSinGuardar({ ancho, alSeguir: () => ir('brocha', { ...estado, preguntaSalir: false }), alSalir: alVolver }));
+    contenedor.append(preguntaSalirSinGuardar({ ancho, alSeguir: () => ir('pintar', { ...estado, preguntaSalir: false }), alSalir: alVolver }));
     return;
   }
 
@@ -73,16 +55,18 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
     if (estado.guardando || !hayCambios()) return;
     estado.guardando = true;
     try {
-      await guardarMonstruo(almacen, perfil, { id: estado.registro.id, contenido: estado.escena, lienzo });
+      const datos = { id: registro?.id, contenido: estado.escena, lienzo: estado.lienzo };
+      if (esMonstruo(registro)) await guardarMonstruo(almacen, perfil, datos);
+      else await guardar(almacen, perfil.id, { ...datos, juego: 'brocha' });
       ir('nevera');
     } catch (error) {
-      console.error('No se pudo guardar el monstruo', error); // sin guardar no se sale: se puede volver a intentar
+      console.error('No se pudo guardar', error); // sin guardar no se sale: se puede volver a intentar
       estado.guardando = false;
     }
   }
   const volver = () => {
     if (estado.guardando) return;
-    return hayCambios() ? ir('brocha', { ...estado, preguntaSalir: true }) : alVolver();
+    return hayCambios() ? ir('pintar', { ...estado, preguntaSalir: true }) : alVolver();
   };
   const hacerCabecera = () => cabecera({
     titulo: 'BROCHA\nGORDA',
@@ -92,7 +76,7 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
       { etiqueta: 'LISTO', color: 'calendula', inactivo: !hayCambios(), alPulsar: terminar },
     ],
   });
-  pantalla.append(hacerCabecera(), consigna(CONSIGNA), papel, inferior);
+  pantalla.append(hacerCabecera(), consigna(consignaDe(registro)), papel, inferior);
   contenedor.append(pantalla);
 
   const cambiar = (escena) => { estado.escena = escena; estado.paleta = false; dibujar(); };
@@ -123,7 +107,8 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
     hoja = null;
     const { width, height } = papel.getBoundingClientRect();
     if (!(width > 0 && height > 0)) return;
-    const { ox, oy, ...medidas } = geometria(lienzo, width, height);
+    estado.lienzo ??= lienzoDeHoja(width, height); // girar no estira la hoja nueva
+    const { ox, oy, ...medidas } = geometria(estado.lienzo, width, height);
     const g = { ...medidas, ox: 0, oy: 0 }; // dentro de la hoja, el origen es su esquina
     hoja = div('hoja-brocha');
     hoja.style.cssText = `left:${ox}px;top:${oy}px;width:${g.w}px;height:${g.h}px`;
@@ -166,27 +151,4 @@ export function brochaGorda(contenedor, { ancho, alto, ir, estado, almacen, perf
   dibujar();
   demostrarLaPrimeraVez({ estado, almacen, perfil, juego: 'brocha', pantalla, esperar: plazos.esperar, demostrar, aunPuede: () => !hayPintura(estado.escena) && !estado.paleta });
   return () => { mano.quitar(); plazos.cancelar(); };
-}
-
-// Sin monstruo en casa (el niño salió del editor sin guardar): el hueco y un botón que abre el editor.
-function sinMonstruo(contenedor, { ancho, alto, ir, alVolver }) {
-  const pantalla = div('pantalla primera-vez');
-  contenedor.append(pantalla);
-  const { libre, hueco } = espacioDe(pantalla, alto);
-  const apaisado = esApaisado();
-  const sitio = apaisado ? libre - hueco - ALTO_HAZ : libre - 3 * hueco - LADO_TACTIL - ALTO_TEXTO - ALTO_HAZ;
-  const lado = Math.max(LADO_SILUETA.min, Math.min(LADO_SILUETA.max, ancho - 16, sitio - MARCO_SILUETA));
-  const texto = div('texto-grande');
-  texto.innerHTML = 'PRIMERO HAZ<br>TU MONSTRUO';
-  const sitioMonstruo = div('monstruo-casa');
-  sitioMonstruo.innerHTML = silueta(lado);
-  pantalla.append(
-    cabecera({ titulo: 'BROCHA\nGORDA', alVolver }),
-    texto,
-    sitioMonstruo,
-    boton({
-      ancho: Math.min(ancho, apaisado ? ANCHO_HAZ_APAISADO : ANCHO_HAZ), alto: ALTO_HAZ, color: 'calendula', etiqueta: 'HAZ TU MONSTRUO', texto: 'grande',
-      alPulsar: () => ir('monstruo'),
-    }),
-  );
 }

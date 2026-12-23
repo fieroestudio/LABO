@@ -5,7 +5,8 @@ import { boton } from '../interfaz/boton.js';
 import { pantallaVitrina } from '../interfaz/vitrina.js';
 import { fijarMonstruoCasa } from '../datos/monstruos.js';
 
-const TITULOS = { monstruo: 'TU MONSTRUO', mesa: 'TU ESCENA' };
+const TITULOS = { monstruo: 'TU MONSTRUO', mesa: 'TU ESCENA', brocha: 'TU DIBUJO' };
+const EDITOR = { brocha: 'pintar' }; // la pantalla que abre EDITAR, si no es la del juego
 
 export function acciones(contenedor, { ancho, alto, ir, estado, almacen, perfil, miniaturas }) {
   const { registro } = estado;
@@ -31,7 +32,7 @@ export function acciones(contenedor, { ancho, alto, ir, estado, almacen, perfil,
           }
         },
       }),
-      boton({ ancho: anchoB, alto: altoB, color: 'papel', etiqueta: 'EDITAR', icono: esMonstruo ? 'monstruo' : 'crear', disposicion: 'fila', alPulsar: () => ir(registro.juego, { registro, desde: 'nevera' }) }),
+      boton({ ancho: anchoB, alto: altoB, color: 'papel', etiqueta: 'EDITAR', icono: esMonstruo ? 'monstruo' : 'crear', disposicion: 'fila', alPulsar: () => ir(EDITOR[registro.juego] ?? registro.juego, { registro, desde: 'nevera' }) }),
       !viveEnCasa && boton({ ancho: anchoB, alto: altoB, color: 'tomate', etiqueta: 'TIRAR', icono: 'papelera', disposicion: 'fila', alPulsar: () => ir('tirar', { registro }) }),
     ].filter(Boolean),
   });

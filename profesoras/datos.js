@@ -71,7 +71,7 @@ const BASE = [
     preguntas: [{ id: 'cuantos', tipo: 'uno', texto: 'Sonidos seguidos que recuerda un niño de 6 años (Eco y Collar)', opciones: ['3', '4-5', '6-7', 'Más'] }] },
   { id: 'crear', area: 'crear', titulo: 'Monstruos, Brocha y Mesa',
     practica: 'Creatividad, formas, colores y motricidad fina.',
-    juega: 'El niño monta un monstruo con cuerpos, ojos y bocas y lo pinta con una brocha gorda, o compone figuras con recortes sobre una mesa. Lo que crea se guarda en la nevera.', preguntas: [] },
+    juega: 'El niño monta un monstruo con cuerpos, ojos y bocas y lo pinta con una brocha gorda (también pinta cualquier otro monstruo o una hoja en blanco), o compone figuras con recortes sobre una mesa. Lo que crea se guarda en la nevera.', preguntas: [] },
 ];
 
 export const JUEGOS = BASE.map((j) => ({ ...j, preguntas: [...j.preguntas, CONSEJO] }));
