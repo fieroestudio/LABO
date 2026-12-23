@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { COMPLETA } from '../../../src/juegos/taller-palabras/completa.js';
 import { palabrasConDibujo } from '../../../src/interfaz/dibujos/index.js';
 import {
-  avanzar, colocar, DISTINTOS, elegirPalabras, nuevaTandaPrimera, nuevoRetoPrimera, pista, posicionesDistintas, retoCompleto, retosPropios, siguienteJugada,
+  avanzar, colocar, DISTINTOS, elegirPalabras, nuevaTandaPrimera, nuevoRetoPrimera, pista, posicionesDistintas, retoCompleto, siguienteJugada, totalRetos,
 } from '../../../src/juegos/taller-palabras/logica.js';
+import { NIVELES as NIVELES_PROGRESO, siguienteProgreso } from '../../../src/datos/progreso.js';
+import { resumenTanda } from '../../../src/interfaz/pista.js';
 import { PALABRAS } from '../../../src/juegos/taller-palabras/palabras.js';
 import { FORMA, LETRAS, ORTOGRAFIA, PRIMERA, SONIDO, suenaIgual, textoDe, TRAMPAS, trampasDe } from '../../../src/juegos/taller-palabras/primera.js';
 
@@ -21,7 +23,7 @@ const NIVELES = ['facil', 'dificil'];
 const SEMILLAS = Array.from({ length: 60 }, (_, i) => i + 1);
 const sinTilde = (texto) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const palabra = (clave) => PRIMERA.find((p) => p.clave === clave);
-const TAMANO = { facil: 4, dificil: 6, ortografia: 6 }; // letras en la bandeja
+const TAMANO = { facil: 6, dificil: 8, ortografia: 8 }; // letras en la bandeja
 
 test('los datos: 79 palabras de oído (60 del Taller y 19 nuevas), claves únicas sin tilde, y todas con dibujo', () => {
   assert.equal(PRIMERA.length, 79);
@@ -91,7 +93,7 @@ test('las tablas de sonido y de forma son simétricas y solo usan letras de la b
   for (const [a, otras] of Object.entries(SONIDO)) for (const b of otras) assert.ok(!suenaIgual(a, b, 'A') && !suenaIgual(a, b, 'E'), `${a}–${b} suena igual`);
 });
 
-test('regla de oro: 4 letras en FÁCIL y 6 en DIFÍCIL, distintas; la buena está y ninguna trampa suena igual ni es de las prohibidas', () => {
+test('regla de oro: 6 letras en FÁCIL y 8 en DIFÍCIL, distintas; la buena está y ninguna trampa suena igual ni es de las prohibidas', () => {
   for (const nivel of NIVELES) {
     for (const p of PRIMERA) {
       const buena = p.clave[0];
@@ -115,19 +117,19 @@ test('regla de oro: 4 letras en FÁCIL y 6 en DIFÍCIL, distintas; la buena est�
         if (nivel === 'dificil') {
           assert.ok(parecidas.length >= 2 && trampas.some((t) => FORMA[buena].includes(t)), `${p.clave}: DIFÍCIL lleva una de sonido y otra de forma`);
           assert.ok(parecidas.length <= 4);
-        } else assert.equal(parecidas.length, 1, `${p.clave}: FÁCIL lleva una parecida y dos lejanas`);
+        } else assert.equal(parecidas.length, 1, `${p.clave}: FÁCIL lleva una parecida y cuatro lejanas`);
       }
     }
   }
 });
 
-test('ortografía: la buena, su gemela y cuatro que no suenan igual que ninguna de las dos; solo una suena como la buena', () => {
+test('ortografía: la buena, su gemela y seis que no suenan igual que ninguna de las dos; solo una suena como la buena', () => {
   for (const p of ORTOGRAFIA) {
     for (const semilla of SEMILLAS) {
       const reto = nuevoRetoPrimera(p.clave, 'ortografia', azarCon(semilla), 'dificil');
       const letras = reto.bandeja.map((f) => f.letra);
-      assert.equal(letras.length, 6, p.clave);
-      assert.equal(new Set(letras).size, 6, `${p.clave}: letras repetidas`);
+      assert.equal(letras.length, 8, p.clave);
+      assert.equal(new Set(letras).size, 8, `${p.clave}: letras repetidas`);
       assert.ok(letras.includes(p.clave[0]) && letras.includes(p.gemela), p.clave);
       assert.deepEqual(reto.gemelas, [p.clave[0], p.gemela]);
       assert.equal(reto.tipo, 'ortografia');
@@ -143,8 +145,8 @@ test('ortografía: la buena, su gemela y cuatro que no suenan igual que ninguna 
 
 test('cada palabra tiene su trampa de sonido (y la de forma, en difícil) aunque se descarten las prohibidas', () => {
   for (const p of PRIMERA) for (const nivel of NIVELES) assert.doesNotThrow(() => trampasDe(p, nivel, Math.random), `${p.clave} ${nivel}`);
-  assert.equal(TRAMPAS.facil + 1, 4);
-  assert.equal(TRAMPAS.dificil + 1, 6);
+  assert.equal(TRAMPAS.facil + 1, 6);
+  assert.equal(TRAMPAS.dificil + 1, 8);
 });
 
 test('una tanda: los retos que pide el ajuste (3, 5 u 8), palabras distintas y un reto armado en cada nivel', () => {
@@ -196,13 +198,11 @@ test('FÁCIL: sin conDificiles todos los retos son fáciles; con él salen los r
     for (const semilla of SEMILLAS) {
       const sin = nuevaTandaPrimera({ nivel: 'facil', retos, azar: azarCon(semilla) });
       assert.deepEqual(sin.tipos, Array(retos).fill('facil'));
-      assert.equal(retosPropios(sin), retos);
       const con = nuevaTandaPrimera({ nivel: 'facil', retos, azar: azarCon(semilla), conDificiles: true });
       assert.equal(con.tipos[0], 'facil');
       assert.equal(con.tipos.filter((t) => t === 'dificil').length, DISTINTOS[retos]);
       assert.ok(!con.tipos.includes('ortografia'));
-      assert.equal(retosPropios(con), retos - DISTINTOS[retos]);
-      assert.equal(con.reto.bandeja.length, 4);
+      assert.equal(con.reto.bandeja.length, 6);
     }
   }
 });
@@ -213,7 +213,6 @@ test('DIFÍCIL: la ortografía sale siempre (también sin conDificiles), con pal
       const tanda = nuevaTandaPrimera({ nivel: 'dificil', retos, azar: azarCon(semilla) });
       assert.equal(tanda.tipos[0], 'dificil');
       assert.equal(tanda.tipos.filter((t) => t === 'ortografia').length, DISTINTOS[retos]);
-      assert.equal(retosPropios(tanda), retos - DISTINTOS[retos]);
       tanda.palabras.forEach((clave, i) => {
         const lista = tanda.tipos[i] === 'ortografia' ? ORTOGRAFIA : PRIMERA;
         assert.ok(lista.some((p) => p.clave === clave), `${clave} no es de ${tanda.tipos[i]}`);
@@ -252,7 +251,7 @@ test('colocar: solo la primera letra vale; un fallo suma uno; a 2 fallos hay pis
   r = colocar(tanda, ficha.id, 0);
   assert.equal(r.acierto, true);
   assert.equal(retoCompleto(r.tanda), true);
-  assert.equal(r.tanda.reto.bandeja.length, 5);
+  assert.equal(r.tanda.reto.bandeja.length, 7);
   assert.equal(r.tanda.reto.conPista, true);
 });
 
@@ -266,7 +265,7 @@ test('avanzar: el reto siguiente es de la palabra que toca, y la tanda acaba tra
     if (i < 2) {
       assert.equal(tanda.terminada, false);
       assert.equal(tanda.indice, i + 1);
-      assert.equal(tanda.reto.bandeja.length, 4);
+      assert.equal(tanda.reto.bandeja.length, 6);
       assert.ok(tanda.reto.bandeja.some((f) => f.letra === buena(tanda)));
     }
   }
@@ -290,5 +289,9 @@ test('un reto de otro nivel no cuenta para la dificultad automática: ni su pist
   }
   assert.equal(tanda.terminada, true);
   assert.equal(tanda.conPista, 2); // el de ortografía no suma
-  assert.equal(retosPropios(tanda), 2);
+  // Baja de nivel con pistas en la mitad de la tanda ENTERA (2 de 3), no de los retos propios (1 de 2): con 1 sola pista se queda.
+  const lista = NIVELES_PROGRESO.primera.lista;
+  const estado = { modo: 'auto', minimo: 'facil', nivel: 'dificil', limpias: 0 };
+  assert.equal(siguienteProgreso(estado, resumenTanda(tanda, totalRetos(tanda)), lista).nivel, 'facil', '2 de 3: baja');
+  assert.equal(siguienteProgreso(estado, resumenTanda({ ...tanda, conPista: 1 }, totalRetos(tanda)), lista).nivel, 'dificil', '1 de 3 (con uno de otro nivel): no baja');
 });

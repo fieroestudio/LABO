@@ -277,7 +277,5 @@ export function avanzar(tanda, azar = Math.random) {
 }
 
 export const totalRetos = (tanda) => tanda.formas.length;
-// Los retos que cuentan para la dificultad automática: el reto de dibujos de un nivel de números no cuenta, ni él ni su pista.
-export const retosPropios = (tanda) => tanda.formas.filter((forma) => !deOtroNivel(forma, tanda.nivel)).length;
 // Retos terminados: los que quedan atrás, y el actual si ya está completo.
 export const retosHechos = (tanda) => tanda.indice + (retoCompleto(tanda) ? 1 : 0);

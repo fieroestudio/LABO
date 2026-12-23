@@ -3,7 +3,7 @@
 // Tras dos fallos en el reto, el hueco que toca se rodea de caléndula (nunca por tiempo ni se resuelve solo).
 // Todo lo que importa vive en `estado` (la tanda): girar el móvil redibuja desde él.
 // Con `modo: 'completa'` es COMPLETA LA PALABRA: sin dibujo ni ESCUCHAR, la palabra con huecos y las letras que faltan en la bandeja.
-// Con `modo: 'primera'` es LA PRIMERA LETRA: el dibujo con ESCUCHAR, un solo hueco y 4 letras (6 en DIFÍCIL); al acertar aparece la palabra entera escrita.
+// Con `modo: 'primera'` es LA PRIMERA LETRA: el dibujo con ESCUCHAR, un solo hueco y 6 letras (8 en DIFÍCIL); al acertar aparece la palabra entera escrita.
 // La mano fantasma sale sola la primera vez que el perfil entra y después con el botón de la mano.
 
 import { bandeja, medidasBandeja } from '../../interfaz/bandeja.js';
@@ -26,7 +26,7 @@ import { dibujo } from './dibujo.js';
 import { fichaLetra, huecoLetra } from './letra.js';
 import { CAJA_DIBUJO } from '../../interfaz/dibujos/index.js';
 import {
-  avanzar, colocar, CONSIGNA, CONSIGNA_COMPLETA, CONSIGNA_PRIMERA, FICHAS_COMPLETA, nuevaTanda, nuevaTandaCompleta, nuevaTandaPrimera, palabraActual, pista, retoCompleto, retosHechos, retosPropios, siguienteJugada, totalRetos,
+  avanzar, colocar, CONSIGNA, CONSIGNA_COMPLETA, CONSIGNA_PRIMERA, FICHAS_COMPLETA, nuevaTanda, nuevaTandaCompleta, nuevaTandaPrimera, palabraActual, pista, retoCompleto, retosHechos, siguienteJugada, totalRetos,
 } from './logica.js';
 import { textoDe } from './primera.js';
 
@@ -41,7 +41,8 @@ const ANCHO_CASILLA = 72;     // zona táctil de cada casilla de la bandeja
 const ALTO_SIGUIENTE = 96;
 const COLUMNAS = 3;
 const HUECO_ENTRE = 8;        // entre huecos
-const FICHAS_EN_FILA = 4;     // FÁCIL de LA PRIMERA LETRA: 4 × 72 = 288 en una fila (a 320 de ancho no sobra aire: `medidasBandeja`)
+const COLUMNAS_ANCHAS = 4;    // DIFÍCIL de LA PRIMERA LETRA en vertical: 8 letras en 2 filas de 4 (4 × 72 = 288: a 320 de ancho no sobra aire, `medidasBandeja`)
+const FICHAS_ANCHAS = 8;
 const ESCALA_MAX = 1.6;       // el dibujo no se agranda más que esto
 // En apaisado la bandeja va a la derecha: 3 casillas + 2 huecos + el relleno de .bandeja (8 por lado), y el gap de la pantalla.
 const ANCHO_BANDEJA_APAISADO = COLUMNAS * ANCHO_CASILLA + (COLUMNAS - 1) * HUECO_ENTRE + 2 * 8;
@@ -92,7 +93,7 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
       if (!estado.finSonado) {
         estado.finSonado = true;
         finalDeTanda();
-        registrarTanda(almacen, perfil.id, ajustes.progreso, ajuste, resumenTanda(tanda, retosPropios(tanda)));
+        registrarTanda(almacen, perfil.id, ajustes.progreso, ajuste, resumenTanda(tanda, totalRetos(tanda)));
       }
       contenedor.append(finDeTanda({
         ancho, color: 'tomate', propuesta: tanda.propuesta,
@@ -118,9 +119,9 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
     const botonEscuchar = (ayuda) => boton({ ancho: ANCHO_CASILLA, alto: ANCHO_CASILLA, color: 'kraft', fondo: 'papel', etiqueta: 'ESCUCHAR', icono: 'escuchar', disposicion: 'solo', ayuda, alPulsar: () => decir(dicha) });
     let escuchar = null;
     const jugada = siguienteJugada(tanda);
-    // Las 4 letras de FÁCIL (La primera letra) van en una sola fila si el móvil está en vertical; las demás bandejas, en columnas de 3.
+    // Las 8 letras de DIFÍCIL (La primera letra) van en 2 filas de 4 si el móvil está en vertical; las demás bandejas, en columnas de 3.
     const letrasAlEmpezar = !conDibujo ? FICHAS_COMPLETA : tanda.reto.bandeja.length + tanda.reto.huecos.filter((l) => l !== null).length;
-    const enFila = esPrimera && !apaisado && letrasAlEmpezar === FICHAS_EN_FILA;
+    const enFila = esPrimera && !apaisado && letrasAlEmpezar === FICHAS_ANCHAS;
     const mano = manoUnica();
     const fichaLetra = (letra) => ({ html: letraEn(letra, 'arrastrada'), ancho: LADO_LETRA, alto: LADO_LETRA });
     const plazos = crearPlazos();
@@ -196,7 +197,7 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
       if (habiaVoz) { escuchar = botonEscuchar(esPrimera && pistaEn !== null); tarjeta.append(escuchar); }
     } else huecos.classList.add('huecos-solos');
 
-    const medidas = enFila && medidasBandeja(anchoIzquierda, FICHAS_EN_FILA);
+    const medidas = enFila && medidasBandeja(anchoIzquierda, COLUMNAS_ANCHAS);
     const contenido = completo
       ? boton({
         ancho: apaisado ? ANCHO_BANDEJA_APAISADO : ancho, alto: ALTO_SIGUIENTE, color: 'tomate', icono: 'siguiente', disposicion: 'fila',
@@ -207,12 +208,12 @@ function jugar(contenedor, { ancho, ir, estado, almacen, perfil, ajustes }, { ru
         },
       })
       : bandeja({ piezas: fichas, ...(enFila && { medidas }) });
-    if (enFila && !completo) contenido.style.width = `${FICHAS_EN_FILA * ANCHO_CASILLA + (FICHAS_EN_FILA - 1) * medidas.hueco + 2 * medidas.relleno}px`;
+    if (enFila && !completo) contenido.style.width = `${COLUMNAS_ANCHAS * ANCHO_CASILLA + (COLUMNAS_ANCHAS - 1) * medidas.hueco + 2 * medidas.relleno}px`;
     const inferior = div('taller-inferior');
     inferior.append(contenido);
     // La zona de abajo mide siempre lo que midió la bandeja entera al empezar el reto: al gastar letras (o al salir SIGUIENTE)
     // no se encoge, así que el dibujo no crece y los huecos y las letras no se mueven.
-    const filas = enFila ? 1 : Math.ceil(letrasAlEmpezar / COLUMNAS);
+    const filas = Math.ceil(letrasAlEmpezar / (enFila ? COLUMNAS_ANCHAS : COLUMNAS));
     inferior.style.minHeight = `${Math.max(filas * LADO_TACTIL + (filas - 1) * HUECO_ENTRE + 2 * HUECO_ENTRE, ALTO_SIGUIENTE)}px`;
 
     // La demostración enseña la jugada que tocaría ahora; no toca la partida.

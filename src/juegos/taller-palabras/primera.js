@@ -50,8 +50,8 @@ export const textoDe = (clave) => TEXTO_DE.get(clave);
 // La palabra de un reto: BOTA, BARCO y BRUJA están en los dos mazos, con distinta trampa.
 export const palabraDe = (clave, tipo) => (tipo === 'ortografia' ? ORTOGRAFIA : PRIMERA).find((p) => p.clave === clave);
 
-// Cuántas trampas lleva un reto (la bandeja es la buena y estas): 4 letras en FÁCIL, 6 en DIFÍCIL y en ortografía.
-export const TRAMPAS = { facil: 3, dificil: 5, ortografia: 5 };
+// Cuántas trampas lleva un reto (la bandeja es la buena y estas): 6 letras en FÁCIL, 8 en DIFÍCIL y en ortografía.
+export const TRAMPAS = { facil: 5, dificil: 7, ortografia: 7 };
 
 // Las letras de relleno posibles (las del Taller). Q, V y W solo salen de trampa de forma (P–Q, A–V, M–W).
 export const LETRAS = [...'ABCDEFGILMNOPRSTUZ'];
@@ -96,8 +96,8 @@ const lejanasDe = (palabra) => {
 };
 
 // Las trampas de un reto de oído, sin la buena y sin barajar. `azar` es una función () => número en [0, 1).
-//   FÁCIL (bandeja de 4): una que suena parecido y dos lejanas (ni suena ni se parece).
-//   DIFÍCIL (bandeja de 6): hasta dos que suenan parecido y hasta dos de forma parecida (al menos una de cada); las que falten, lejanas.
+//   FÁCIL (bandeja de 6): una que suena parecido y cuatro lejanas (ni suena ni se parece).
+//   DIFÍCIL (bandeja de 8): hasta dos que suenan parecido y hasta dos de forma parecida (al menos una de cada); las que falten, lejanas.
 export function trampasDe(palabra, nivel, azar) {
   const inicial = palabra.clave[0];
   const sonido = barajar((SONIDO[inicial] ?? []).filter((l) => !prohibida(palabra, l)), azar);
@@ -116,7 +116,7 @@ export function trampasDe(palabra, nivel, azar) {
   return [sonido[0], ...lejanas.slice(0, TRAMPAS.facil - 1)];
 }
 
-// Las trampas de un reto de ortografía: su gemela y cuatro letras que no suenan igual que la buena ni que la gemela, ni son de `nunca`.
+// Las trampas de un reto de ortografía: su gemela y seis letras que no suenan igual que la buena ni que la gemela, ni son de `nunca`.
 export function trampasDeOrtografia(palabra, azar) {
   const { clave, gemela } = palabra;
   const lejanas = LETRAS.filter((l) => l !== gemela && !prohibida(palabra, l) && !suenaIgual(gemela, l, clave[1]));

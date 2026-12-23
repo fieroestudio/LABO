@@ -72,7 +72,7 @@ const PANTALLAS = [
   { nombre: 'primera letra: con la pista (tras 2 fallos)', montar: 'primera-ayuda', pasos: ['JUGAR'] },
   { nombre: 'primera letra: DINOSAURIO acertado (la palabra entera)', montar: 'primera-dinosaurio-completo', pasos: ['JUGAR'] },
   { nombre: 'primera letra: ÁRBOL acertado (con tilde)', montar: 'primera-arbol-completo', pasos: ['JUGAR'] },
-  { nombre: 'primera letra: FÁCIL (4 letras en fila)', montar: 'primera-facil', pasos: ['JUGAR'] },
+  { nombre: 'primera letra: FÁCIL (6 letras)', montar: 'primera-facil', pasos: ['JUGAR'] },
   { nombre: 'primera letra: ortografía HELICÓPTERO con la pista (las dos letras que suenan igual)', montar: 'primera-helicoptero-ayuda', pasos: ['JUGAR'] },
   { nombre: 'primera letra: ortografía HELICÓPTERO acertado (la palabra más larga)', montar: 'primera-helicoptero-completo', pasos: ['JUGAR'] },
   { nombre: 'completa la palabra', pasos: ['JUGAR', 'LETRAS', 'COMPLETA LA PALABRA'] },

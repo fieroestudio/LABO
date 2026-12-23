@@ -218,5 +218,3 @@ export function avanzar(tanda, azar = Math.random) {
 export const totalRetos = (tanda) => tanda.signos.length;
 // Retos terminados: los que quedan atrás, y el actual si ya está completo.
 export const retosHechos = (tanda) => tanda.indice + (retoCompleto(tanda) ? 1 : 0);
-// Los retos que cuentan para la dificultad automática: todos menos los del nivel siguiente.
-export const retosPropios = (tanda) => tanda.niveles.filter((nivel) => nivel === tanda.nivel).length;
