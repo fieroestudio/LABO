@@ -1,4 +1,4 @@
-// LABO — los dibujos planos del Taller (71, uno por palabra) y los 15 más de PRIMERA LETRA, fuera del generador de recortes: excepción aprobada por Adrian
+// LABO — los dibujos planos del Taller (71, uno por palabra) y los 25 más de PRIMERA LETRA (15 y 10), fuera del generador de recortes: excepción aprobada por Adrian
 // el 07/12/2026 (ver decisiones). Cada dibujo es una función que devuelve el SVG interior de una caja de 200 × 150.
 
 import { DIBUJOS as ESTILO } from './estilo.js';
@@ -9,11 +9,12 @@ import { LOTE4 } from './lote4.js';
 import { LOTE5 } from './lote5.js';
 import { LOTE6 } from './lote6.js';
 import { LOTE7 } from './lote7.js';
+import { LOTE8 } from './lote8.js';
 
 export const CAJA_DIBUJO = { ancho: 200, alto: 150 };
 
 // GATO es el gris de la hoja de dibujos (lote 5); en el estilo solo se usan DADO, VACA y JIRAFA, y HUEVO va en el lote 4.
-const DIBUJOS = { ...LOTE1, ...LOTE2, ...LOTE3, ...LOTE4, ...LOTE5, ...LOTE6, ...LOTE7, DADO: ESTILO.DADO, VACA: ESTILO.VACA, JIRAFA: ESTILO.JIRAFA };
+const DIBUJOS = { ...LOTE1, ...LOTE2, ...LOTE3, ...LOTE4, ...LOTE5, ...LOTE6, ...LOTE7, ...LOTE8, DADO: ESTILO.DADO, VACA: ESTILO.VACA, JIRAFA: ESTILO.JIRAFA };
 
 export const palabrasConDibujo = () => Object.keys(DIBUJOS);
 

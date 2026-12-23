@@ -64,6 +64,9 @@ const PANTALLAS = [
   { nombre: 'primera letra: con la pista (tras 2 fallos)', montar: 'primera-ayuda', pasos: ['JUGAR'] },
   { nombre: 'primera letra: DINOSAURIO acertado (la palabra entera)', montar: 'primera-dinosaurio-completo', pasos: ['JUGAR'] },
   { nombre: 'primera letra: ÁRBOL acertado (con tilde)', montar: 'primera-arbol-completo', pasos: ['JUGAR'] },
+  { nombre: 'primera letra: FÁCIL (4 letras en fila)', montar: 'primera-facil', pasos: ['JUGAR'] },
+  { nombre: 'primera letra: ortografía HELICÓPTERO con la pista (las dos letras que suenan igual)', montar: 'primera-helicoptero-ayuda', pasos: ['JUGAR'] },
+  { nombre: 'primera letra: ortografía HELICÓPTERO acertado (la palabra más larga)', montar: 'primera-helicoptero-completo', pasos: ['JUGAR'] },
   { nombre: 'completa la palabra', pasos: ['JUGAR', 'LETRAS', 'COMPLETA LA PALABRA'] },
   { nombre: 'completa la palabra: dos huecos y 8 retos', ajustes: { retos: 8, completa: 'dos-huecos' }, pasos: ['JUGAR', 'LETRAS', 'COMPLETA LA PALABRA'] },
   { nombre: 'música: aviso de volumen', pasos: ['JUGAR', 'MÚSICA'] },
@@ -316,14 +319,16 @@ async function montar(cual) {
     const { perfilPrincipal } = await import('./src/datos/perfiles.js');
     const almacen = await abrirAlmacen();
     const perfil = await perfilPrincipal(almacen);
-    const clave = cual.startsWith('primera-arbol') ? 'ARBOL' : 'DINOSAURIO';
-    const base = logica.nuevaTandaPrimera({ retos: 3, nivel: 'dificil' });
-    const reto = logica.nuevoRetoPrimera(clave, 'dificil', Math.random);
+    const clave = cual.startsWith('primera-arbol') ? 'ARBOL' : cual.startsWith('primera-helicoptero') ? 'HELICOPTERO' : 'DINOSAURIO';
+    const nivel = cual === 'primera-facil' ? 'facil' : 'dificil';
+    const tipo = clave === 'HELICOPTERO' ? 'ortografia' : nivel;
+    const base = logica.nuevaTandaPrimera({ retos: 3, nivel });
+    const reto = logica.nuevoRetoPrimera(clave, tipo, Math.random, nivel);
     const conFallos = { ...reto, fallos: 2 };
-    let tanda = { ...base, palabras: [clave, ...base.palabras.slice(1)], reto: cual.endsWith('-ayuda') ? conFallos : reto };
+    let tanda = { ...base, palabras: [clave, ...base.palabras.slice(1)], tipos: [tipo, ...base.tipos.slice(1)], reto: cual.endsWith('-ayuda') ? conFallos : reto };
     if (cual.endsWith('-completo')) tanda = logica.colocar(tanda, reto.bandeja.find((f) => f.letra === clave[0]).id, 0).tanda;
     app.replaceChildren();
-    primera(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { 'primera-letra': Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 3, progreso: { primera: { nivel: 'dificil' } }, vistas: { primera: [] } } });
+    primera(app, { ancho, alto: app.clientHeight, ir() {}, estado: { tanda, vistos: { 'primera-letra': Promise.resolve(true) } }, almacen, perfil, ajustes: { retos: 3, progreso: { primera: { nivel } }, vistas: { primera: [] } } });
   }
   if (cual === 'eco-6') { // el último reto de 8 largos: 6 notas bajo la tira de 8 marcas
     const { eco } = await import('./src/juegos/eco-ritmos/pantalla.js');

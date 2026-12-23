@@ -129,10 +129,10 @@ export const JUEGO = {
     },
   },
   primera: {
-    intro: 'Ve un dibujo, puede oír la palabra y arrastra la letra por la que empieza.',
+    intro: 'Ve un dibujo, puede oír la palabra y arrastra la letra por la que empieza. A veces sale un reto más difícil: no cuenta para subir ni bajar.',
     niveles: {
-      facil: 'una de las letras se le parece al oído (E e I) y la otra no se parece en nada.',
-      dificil: 'una se le parece al oído y otra de forma (B y D).',
+      facil: '4 letras: una se le parece al oído (E e I) y dos no se parecen en nada. Si le va bien, a veces sale un reto de DIFÍCIL.',
+      dificil: '6 letras: algunas se le parecen al oído y otras de forma (B y D). A veces la primera letra no se oye (B o V, H): sale una sola que suena igual.',
     },
   },
 };
