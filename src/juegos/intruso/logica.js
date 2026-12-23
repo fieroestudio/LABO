@@ -28,34 +28,42 @@ export const PROPUESTAS_DIBUJOS = [
   '¿QUÉ COSAS DEL CIELO\nVES HOY?',
 ];
 
-// Cuántas fichas lleva cada nivel (la forma 'pares' dentro de MEZCLA lleva las del nivel: 8). Con 9 no cabían a 72 px táctiles en un móvil girado de 568 de ancho: 8 son 2 × 4 girado y 3 × 3 (con la última fila de 2) en vertical.
-export const FICHAS = { dibujos: 5, 'una-decena': 6, decenas: 8, cien: 8, pasajeros: 5, 'par-impar': 6, mezcla: 8 };
+// Cuántas fichas lleva cada forma de reto (no cada nivel: en un nivel conviven varias formas). Con 9 no cabían a 72 px táctiles en un móvil girado de 568 de ancho: 8 son 2 × 4 girado y 3 × 3 (con la última fila de 2) en vertical.
+export const FICHAS = { grupos: 5, sitios: 5, parejas: 5, pares: 6, 'una-decena': 6, decenas: 8, cien: 8 };
 
-// Las formas de los retos de cada tanda según sus retos. En los niveles de números el primero (y el quinto con 8 retos) es de dibujos ('grupos'): recuerda qué es un intruso con algo que el niño entiende.
-// DECENAS mezcla retos fáciles ('una-decena': un intruso de una cifra o lejano) con los de trampa (3 retos: 1 fácil, 5: 2, 8: 3), y el primero de números es fácil.
-// En MEZCLA alternan las reglas sin que salgan tres seguidas de la misma (los dibujos no cuentan).
-const POSICIONES_DIBUJOS = { 3: [0], 5: [0], 8: [0, 4] };
-const conGrupos = (formas) => formas.map((f, i) => (POSICIONES_DIBUJOS[formas.length].includes(i) ? 'grupos' : f));
-const toda = (forma) => Object.fromEntries([3, 5, 8].map((retos) => [retos, conGrupos(Array(retos).fill(forma))]));
+// Las formas de los retos de cada tanda. Cada nivel = lo de los anteriores + un tipo nuevo, que sale pocas veces (1 de 3, 2 de 5, 3 de 8) para que el niño coja confianza.
+// El primer reto de números (y el quinto con 8 retos) es de dibujos ('grupos'). Cuando el tipo nuevo tiene puente, justo antes sale la versión fácil de su regla:
+// una-decena antes de decenas, parejas (con pasajeros) antes de pares (solo cifras), decenas antes de cien.
 export const REPARTO = {
   dibujos: { // lo fácil (grupos muy distintos) primero y los animales por sitio al final
     3: ['grupos', 'grupos', 'sitios'],
     5: ['grupos', 'grupos', 'grupos', 'sitios', 'sitios'],
     8: ['grupos', 'grupos', 'grupos', 'grupos', 'grupos', 'sitios', 'sitios', 'sitios'],
   },
-  'una-decena': toda('una-decena'),
+  'una-decena': { // sin tipo anterior de números; con 8 retos el segundo de dibujos es de sitios, por variar
+    3: ['grupos', 'una-decena', 'una-decena'],
+    5: ['grupos', 'una-decena', 'una-decena', 'una-decena', 'una-decena'],
+    8: ['grupos', 'una-decena', 'una-decena', 'una-decena', 'sitios', 'una-decena', 'una-decena', 'una-decena'],
+  },
   decenas: {
     3: ['grupos', 'una-decena', 'decenas'],
     5: ['grupos', 'una-decena', 'decenas', 'una-decena', 'decenas'],
     8: ['grupos', 'una-decena', 'decenas', 'una-decena', 'grupos', 'decenas', 'una-decena', 'decenas'],
   },
-  cien: toda('cien'),
-  pasajeros: toda('parejas'),
-  'par-impar': toda('pares'),
-  mezcla: {
-    3: ['grupos', 'pares', 'decenas'],
-    5: ['grupos', 'decenas', 'pares', 'cien', 'decenas'],
-    8: ['grupos', 'decenas', 'pares', 'cien', 'grupos', 'pares', 'cien', 'pares'],
+  pasajeros: {
+    3: ['grupos', 'una-decena', 'parejas'],
+    5: ['grupos', 'decenas', 'parejas', 'una-decena', 'parejas'],
+    8: ['grupos', 'una-decena', 'parejas', 'decenas', 'grupos', 'parejas', 'una-decena', 'parejas'],
+  },
+  'par-impar': {
+    3: ['grupos', 'parejas', 'pares'],
+    5: ['grupos', 'parejas', 'pares', 'decenas', 'pares'],
+    8: ['grupos', 'parejas', 'pares', 'decenas', 'grupos', 'pares', 'una-decena', 'pares'],
+  },
+  cien: {
+    3: ['grupos', 'decenas', 'cien'],
+    5: ['grupos', 'decenas', 'cien', 'pares', 'cien'],
+    8: ['grupos', 'decenas', 'cien', 'pares', 'grupos', 'cien', 'parejas', 'cien'],
   },
 };
 
@@ -114,7 +122,7 @@ function retoParejas(n, azar) {
 }
 
 // PARES: cifras, todas de una decena (cada decena tiene 5 pares y 5 impares).
-const retoPares = (n, azar) => retoParidad('pares', n, n > FICHAS['par-impar'] ? tomar(rango(1, 9), 2, azar) : [elegir(rango(1, 9), azar)], azar);
+const retoPares = (n, azar) => retoParidad('pares', n, [elegir(rango(1, 9), azar)], azar);
 
 // Decena: `n − 1` fichas de la decena `d` (con las `obligadas`) y un intruso de otra; entre las fichas del grupo hay al menos 2 pares y 2 impares.
 function retoDecena(forma, n, d, intruso, obligadas, azar) {
@@ -219,7 +227,7 @@ const clave = (fichas) => fichas.map(String).sort().join(',');
 export function nuevoReto(forma, nivel, usados = [], azar = Math.random, temas = []) {
   let reto;
   for (let intento = 0; intento < 30; intento++) {
-    reto = GENERADORES[forma](FICHAS[nivel], azar, temas);
+    reto = GENERADORES[forma](FICHAS[forma], azar, temas);
     if (!usados.includes(clave(reto.fichas))) break;
   }
   return { ...reto, colocada: false, fallos: 0, deOtroNivel: deOtroNivel(forma, nivel) };

@@ -161,7 +161,7 @@ test('el Taller de 9 letras de antes ("relleno") pasa a "medio", guardado o como
   assert.deepEqual((await leerProgreso(crearMemoria(), 'principal', { taller: 'relleno' })).taller, estadoSolo('medio'), 'ajuste de antes de la dificultad automática');
 });
 
-test('El intruso: quien estaba en PAREJAS o PARES pasa a MISMA DECENA (que ahora va antes); lo demás no cambia', async () => {
+test('El intruso: quien estaba en PAREJAS o PARES pasa a MISMA DECENA (que ahora va antes) y quien estaba en MEZCLA, a PASAR 100; lo demás no cambia', async () => {
   const m = crearMemoria();
   const guardar = (intruso) => m.put('ajustes/progreso/principal', { versionEsquema: 1, juegos: { intruso } });
   await guardar({ modo: 'auto', minimo: 'dibujos', nivel: 'pares', limpias: 1 });
@@ -171,5 +171,9 @@ test('El intruso: quien estaba en PAREJAS o PARES pasa a MISMA DECENA (que ahora
   await guardar({ modo: 'auto', minimo: 'parejas', nivel: 'decenas', limpias: 0 });
   assert.deepEqual((await leerProgreso(m, 'principal')).intruso, { modo: 'auto', minimo: 'una-decena', nivel: 'decenas', limpias: 0 });
   await guardar({ modo: 'auto', minimo: 'dibujos', nivel: 'mezcla', limpias: 0 });
-  assert.equal((await leerProgreso(m, 'principal')).intruso.nivel, 'mezcla');
+  assert.equal((await leerProgreso(m, 'principal')).intruso.nivel, 'cien', 'MEZCLA desapareció: PASAR 100 lleva de todo');
+  await guardar({ modo: 'solo', minimo: 'mezcla', nivel: 'mezcla', limpias: 0 });
+  assert.deepEqual((await leerProgreso(m, 'principal')).intruso, estadoSolo('cien'));
+  await guardar({ modo: 'auto', minimo: 'dibujos', nivel: 'pasajeros', limpias: 0 });
+  assert.equal((await leerProgreso(m, 'principal')).intruso.nivel, 'pasajeros');
 });
