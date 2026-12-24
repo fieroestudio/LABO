@@ -1,4 +1,4 @@
-// LABO — "¿TIRAR ESTO?": la creación en grande, NO ME LO QUEDO (carbón) y SÍ, TIRAR (tomate) que hay que mantener 2 s.
+// LABO — "¿TIRAR ESTO?": la creación en grande, ME LO QUEDO (carbón) y SÍ, TIRAR (tomate) que hay que mantener 2 s.
 // Tirar la manda a la papelera (datos/papelera.js); se recupera desde el rincón de mayores.
 
 import { boton } from '../interfaz/boton.js';
@@ -33,7 +33,7 @@ export function tirar(contenedor, { ancho, alto, ir, estado, almacen, perfil, mi
         },
       });
       cancelar = si.cancelar;
-      return [boton({ ancho: anchoB, alto: altoB, color: 'carbon', etiqueta: 'NO, ME LO QUEDO', alPulsar: volver }), si.caja];
+      return [boton({ ancho: anchoB, alto: altoB, color: 'carbon', etiqueta: 'ME LO QUEDO', alPulsar: volver }), si.caja];
     },
   });
   return () => cancelar?.(); // una pulsación a medias no debe completarse al girar o salir
