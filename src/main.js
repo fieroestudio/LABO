@@ -26,6 +26,9 @@ import { miniatura as miniaturaMonstruo } from './interfaz/monstruo.js';
 import { iniciarDatos } from './datos/inicio.js';
 import { purgar } from './datos/papelera.js';
 
+// Safari de iPhone/iPad ignora el bloqueo del viewport: el gesto de pellizcar se cancela aquí.
+for (const gesto of ['gesturestart', 'gesturechange']) document.addEventListener(gesto, (e) => e.preventDefault());
+
 // Pide que el navegador no borre lo guardado por falta de espacio (puede negarlo: no pasa nada).
 navigator.storage?.persist?.();
 
